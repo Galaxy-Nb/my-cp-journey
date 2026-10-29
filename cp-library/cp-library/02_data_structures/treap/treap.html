@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Implicit treap (rope)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Data structures</span></div></header><main>
+<span class="badge" style="background:#e08a00">Master</span> <span class="path">02_data_structures/treap/treap.cpp</span>
+<h1>Implicit treap (rope)</h1>
+<p class="lede">A sequence you can cut and glue anywhere — insert, delete, reverse, add and sum on ranges in O(log n).</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> The array itself changes shape: insert/delete in the middle, <strong>reverse a range</strong>, move a block to another place (cut &amp; paste), rotate a range — while also asking range sums/minimums. A segment tree can't do insertions or reversals; a treap can.</p>
+<pre><code class="language-cpp">ImplicitTreap&lt;long long&gt; tr(a);    // or empty: ImplicitTreap&lt;long long&gt; tr;
+tr.insert(pos, x);                 // x becomes element number pos
+tr.erase(pos);
+tr.get(pos);  tr.set(pos, x);
+tr.reverse(l, r);                  // reverse a[l..r)
+tr.add(l, r, v);                   // a[i] += v on [l, r)
+tr.sum(l, r);  tr.min(l, r);
+tr.size();  tr.to_vector();
+
+// cut &amp; paste block [l, r) to the front:
+auto [A, BC] = tr.split(tr.root, l);
+auto [B, C] = tr.split(BC, r - l);
+tr.root = tr.merge(B, tr.merge(A, C));
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time (expected)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>every operation above</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>to_vector</code></td>
+<td>O(n)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotchas.</strong> Constant factor is ~5× a segment tree; for n = 2·10⁵ and 2·10⁵ operations expect ≈ 0.3–1 s. The recursion depth is O(log n) on average, so no stack problems. Add your own fields (max, hash…) in <code>Node</code>, <code>pull</code>, <code>push</code>.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Treap = tree + heap.</strong> Each node gets a random <em>priority</em>. The tree is ordered like a binary search tree by <strong>position</strong> (in-order traversal gives the array), and like a heap by priority (parent's priority &gt; children's). Random priorities make the tree look like a random BST, whose height is O(log n) with high probability.</p>
+<p><strong>Implicit keys.</strong> We never store positions — they would all shift after an insertion. Instead each node stores the <strong>size</strong> of its subtree; the position of a node = size of everything to its left. That's why it's called <em>implicit</em>.</p>
+<p><strong>Two primitives do everything:</strong></p>
+<ul>
+<li><code>split(v, k)</code> → (first k elements, the rest). At node v with left size L: if k ≤ L, the cut is inside the left subtree, so split it and v keeps the right piece as its new left child; otherwise split the right subtree with k − L − 1.</li>
+<li><code>merge(a, b)</code> (all of a before all of b) → whichever root has the higher priority stays on top, and we merge the other tree into its inner side.</li>
+</ul>
+<p>Every operation is "split into pieces, work on the middle piece's root, merge back". Reverse [l, r): split out the middle and toggle its <code>rev</code> flag.</p>
+<p><strong>Lazy flags.</strong> Like the lazy segment tree, work is postponed. <code>add</code> is applied to a node's own value/sum/min at once and remembered for its children; <code>rev</code> means "this subtree still has to be mirrored". Both are handed down only when <code>push(v)</code> runs — right before we look inside v (push swaps v's two children and passes the flags on). <code>pull</code> recomputes size, sum and min from the children.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/702/F">CF 702F — T-Shirts</a> — treap with lazy subtract and split/merge by value.</li>
+<li><a href="https://codeforces.com/problemset/problem/863/D">CF 863D — Yet Another Array Queries Problem</a> — cyclic shifts and reversals of ranges.</li>
+<li><a href="https://codeforces.com/problemset/problem/899/F">CF 899F — Letters Removing</a> — delete by position, find by value.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>02_data_structures/treap/treap.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>treap.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Implicit treap (&quot;rope&quot;): a sequence supporting, all in O(log n) expected:
+//   insert(pos, x), erase(pos), get(pos), set(pos, x)
+//   reverse(l, r), add(l, r, v), sum(l, r), min(l, r)   on [l, r)
+//   move a block anywhere via split / merge.
+// Nodes live in vectors (index based) -&gt; fast and no memory leaks.
+
+template &lt;class T&gt;
+struct ImplicitTreap {
+    struct Node {
+        T val, sum, mn, add = T(0);
+        unsigned priority;
+        int left = 0, right = 0, size = 1;
+        bool rev = false;
+    };
+    std::vector&lt;Node&gt; t;  // t[0] is the null node
+    int root = 0;
+    std::mt19937 rng{(unsigned)std::chrono::steady_clock::now().time_since_epoch().count()};
+
+    ImplicitTreap() {
+        t.push_back(Node{T(0), T(0), std::numeric_limits&lt;T&gt;::max(), T(0), 0, 0, 0, 0, false});
+    }
+    explicit ImplicitTreap(const std::vector&lt;T&gt;&amp; a) : ImplicitTreap() {
+        for (const T&amp; x : a) root = merge(root, make(x));
+    }
+
+    int size() const { return t[root].size; }
+
+    void insert(int pos, const T&amp; x) {
+        auto [a, b] = split(root, pos);
+        root = merge(merge(a, make(x)), b);
+    }
+    void erase(int pos) {
+        auto [a, bc] = split(root, pos);
+        auto [b, c] = split(bc, 1);
+        (void)b;
+        root = merge(a, c);
+    }
+    T get(int pos) {
+        auto [a, bc] = split(root, pos);
+        auto [b, c] = split(bc, 1);
+        T res = t[b].val;
+        root = merge(a, merge(b, c));
+        return res;
+    }
+    void set(int pos, const T&amp; x) {
+        auto [a, bc] = split(root, pos);
+        auto [b, c] = split(bc, 1);
+        t[b].val = t[b].sum = t[b].mn = x;
+        root = merge(a, merge(b, c));
+    }
+    void reverse(int l, int r) { on_range(l, r, [&amp;](int v) { t[v].rev ^= 1; }); }
+    void add(int l, int r, const T&amp; v) { on_range(l, r, [&amp;](int x) { apply_add(x, v); }); }
+    T sum(int l, int r) {
+        T res = T(0);
+        on_range(l, r, [&amp;](int v) { res = t[v].sum; });
+        return res;
+    }
+    T min(int l, int r) {
+        T res = std::numeric_limits&lt;T&gt;::max();
+        on_range(l, r, [&amp;](int v) { res = t[v].mn; });
+        return res;
+    }
+    std::vector&lt;T&gt; to_vector() {
+        std::vector&lt;T&gt; out;
+        out.reserve(size());
+        collect(root, out);
+        return out;
+    }
+
+    // Low-level API (use these to cut / paste blocks).
+    // split(v, k): first k elements go left, the rest go right.
+    std::pair&lt;int, int&gt; split(int v, int k) {
+        if (!v) return {0, 0};
+        push(v);
+        if (t[t[v].left].size &gt;= k) {
+            auto [a, b] = split(t[v].left, k);
+            t[v].left = b;
+            pull(v);
+            return {a, v};
+        } else {
+            auto [a, b] = split(t[v].right, k - t[t[v].left].size - 1);
+            t[v].right = a;
+            pull(v);
+            return {v, b};
+        }
+    }
+    int merge(int a, int b) {
+        if (!a || !b) return a ? a : b;
+        if (t[a].priority &gt; t[b].priority) {
+            push(a);
+            t[a].right = merge(t[a].right, b);
+            pull(a);
+            return a;
+        } else {
+            push(b);
+            t[b].left = merge(a, t[b].left);
+            pull(b);
+            return b;
+        }
+    }
+
+private:
+    int make(const T&amp; x) {
+        t.push_back(Node{x, x, x, T(0), (unsigned)rng(), 0, 0, 1, false});
+        return (int)t.size() - 1;
+    }
+    void apply_add(int v, const T&amp; x) {
+        if (!v) return;
+        t[v].val += x, t[v].mn += x, t[v].add += x;
+        t[v].sum += x * T(t[v].size);
+    }
+    void push(int v) {
+        if (t[v].rev) {
+            std::swap(t[v].left, t[v].right);
+            if (t[v].left) t[t[v].left].rev ^= 1;
+            if (t[v].right) t[t[v].right].rev ^= 1;
+            t[v].rev = false;
+        }
+        if (t[v].add != T(0)) {
+            apply_add(t[v].left, t[v].add);
+            apply_add(t[v].right, t[v].add);
+            t[v].add = T(0);
+        }
+    }
+    void pull(int v) {
+        const Node&amp; L = t[t[v].left];
+        const Node&amp; R = t[t[v].right];
+        t[v].size = 1 + L.size + R.size;
+        t[v].sum = t[v].val + L.sum + R.sum;
+        t[v].mn = std::min({t[v].val, L.mn, R.mn});
+    }
+    template &lt;class F&gt;
+    void on_range(int l, int r, F f) {
+        auto [a, bc] = split(root, l);
+        auto [b, c] = split(bc, r - l);
+        if (b) f(b);
+        root = merge(a, merge(b, c));
+    }
+    void collect(int v, std::vector&lt;T&gt;&amp; out) {
+        if (!v) return;
+        push(v);
+        collect(t[v].left, out);
+        out.push_back(t[v].val);
+        collect(t[v].right, out);
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../02_data_structures/persistent_segment_tree/persistent_segment_tree.html">← Persistent segment tree</a></span><span><a href="../../03_trees/euler_tour/euler_tour.html">Euler tour (tree flattening) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

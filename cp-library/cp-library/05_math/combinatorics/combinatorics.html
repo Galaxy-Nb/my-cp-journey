@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Combinatorics (n choose k mod p)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Math</span></div></header><main>
+<span class="badge" style="background:#03a89e">Specialist</span> <span class="path">05_math/combinatorics/combinatorics.cpp</span>
+<h1>Combinatorics (n choose k mod p)</h1>
+<p class="lede">Factorials, inverse factorials, C(n, k), permutations, Catalan, stars and bars — O(1) per query; Lucas for huge n.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<pre><code class="language-cpp">// Requires ModInt (05_math/modint/modint.cpp)
+using mint = ModInt&lt;1000000007&gt;;
+Combinatorics&lt;mint&gt; comb(2000000);     // precompute up to N (choose N &gt;= largest n you will use)
+comb.C(n, k);                          // n choose k (0 if k &lt; 0 or k &gt; n)
+comb.P(n, k);                          // n! / (n-k)!
+comb.fact[n];  comb.inv_fact[n];  comb.inv(n);   // n!, 1/n!, 1/n
+comb.catalan(n);                       // C(2n, n) / (n + 1)
+comb.stars_and_bars(n, k);             // ways to put n identical balls into k boxes = C(n+k-1, k-1)
+lucas(n, k, p);                        // C(n, k) mod small prime p, n and k up to 1e18
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>constructor</td>
+<td>O(N)</td>
+</tr>
+<tr>
+<td><code>C</code>, <code>P</code>, <code>inv</code>, <code>catalan</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>lucas</code></td>
+<td>O(p · log_p n) worst case per call (p small)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotcha.</strong> The modulus must be prime and larger than N (otherwise N! ≡ 0 and inverses don't exist).</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Formula.</strong> C(n, k) = n! / (k! (n−k)!). Division mod p means multiplying by inverses, so we precompute <code>fact[i] = i!</code> and <code>inv_fact[i] = 1 / i!</code>.</p>
+<p><strong>Inverse factorials in O(N) total.</strong> Computing each inverse with a pow would be O(N log p). Instead compute only <code>inv_fact[N] = 1 / N!</code> with one pow, then go down: <code>1/(i−1)! = i · (1/i!)</code>. So every step is a single multiplication.</p>
+<p><strong>1/n for free.</strong> <code>1/n = (n−1)! / n! = fact[n−1] · inv_fact[n]</code>.</p>
+<p><strong>Catalan numbers.</strong> Count balanced bracket sequences, binary tree shapes, monotone lattice paths under the diagonal: <code>Cat(n) = C(2n, n) − C(2n, n+1)</code>.</p>
+<p><strong>Stars and bars.</strong> n identical balls into k boxes = arrange n stars and k−1 bars in a row: C(n+k−1, k−1).</p>
+<p><strong>Lucas' theorem.</strong> For prime p, write n and k in base p; then C(n, k) ≡ Π C(nᵢ, kᵢ) (mod p) digit by digit. So huge n reduce to many small binomials with numbers &lt; p.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1288/C">CF 1288C — Two Arrays</a> — answer is a single binomial.</li>
+<li><a href="https://codeforces.com/problemset/problem/869/C">CF 869C — The Intriguing Obsession</a> — sums of C·C·k! between colour groups.</li>
+<li><a href="https://codeforces.com/problemset/problem/1000/D">CF 1000D — Yet Another Problem On a Subsequence</a> — DP with binomial transitions.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>05_math/combinatorics/combinatorics.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>combinatorics.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Factorials, inverse factorials and binomial coefficients modulo a prime. O(N) precompute, O(1) per query.
+//
+//   using mint = ModInt&lt;998244353&gt;;
+//   Combinatorics&lt;mint&gt; comb(1000000);
+//   comb.C(n, k)  comb.P(n, k)  comb.fact[n]  comb.inv_fact[n]  comb.inv(n)
+//   comb.catalan(n)  comb.stars_and_bars(n, k)   // ways to put n identical balls into k boxes
+//   lucas(n, k, p)  -&gt; C(n, k) mod small prime p for HUGE n (n, k up to 1e18)
+// Requires: ModInt (05_math/modint/modint.cpp) or any type with +, *, / and construction from int.
+template &lt;class Mint&gt;
+struct Combinatorics {
+    std::vector&lt;Mint&gt; fact, inv_fact;
+
+    explicit Combinatorics(int max_n) : fact(max_n + 1), inv_fact(max_n + 1) {
+        fact[0] = 1;
+        for (int i = 1; i &lt;= max_n; i++) fact[i] = fact[i - 1] * Mint(i);
+        inv_fact[max_n] = Mint(1) / fact[max_n];
+        for (int i = max_n; i &gt; 0; i--) inv_fact[i - 1] = inv_fact[i] * Mint(i);  // 1/(i-1)! = i/i!
+    }
+
+    Mint C(long long n, long long k) const {
+        if (k &lt; 0 || k &gt; n || n &lt; 0) return Mint(0);
+        return fact[n] * inv_fact[k] * inv_fact[n - k];
+    }
+    Mint P(long long n, long long k) const {
+        if (k &lt; 0 || k &gt; n || n &lt; 0) return Mint(0);
+        return fact[n] * inv_fact[n - k];
+    }
+    Mint inv(int n) const { return inv_fact[n] * fact[n - 1]; }  // 1/n for n &gt;= 1
+    Mint catalan(int n) const { return C(2 * n, n) - C(2 * n, n + 1); }
+    Mint stars_and_bars(int n, int k) const { return k == 0 ? Mint(n == 0 ? 1 : 0) : C(n + k - 1, k - 1); }
+};
+
+// C(n, k) mod p for prime p (small, e.g. p &lt;= 1e6) and huge n, k.
+inline long long lucas(long long n, long long k, long long p) {
+    auto small_c = [&amp;](long long a, long long b) -&gt; long long {
+        if (b &lt; 0 || b &gt; a) return 0;
+        long long num = 1, den = 1;
+        for (long long i = 0; i &lt; b; i++) num = num * ((a - i) % p) % p, den = den * ((i + 1) % p) % p;
+        long long e = p - 2, inv = 1;
+        for (; e; e &gt;&gt;= 1, den = den * den % p) if (e &amp; 1) inv = inv * den % p;
+        return num * inv % p;
+    };
+    long long res = 1;
+    while (n || k) {
+        res = res * small_c(n % p, k % p) % p;
+        if (res == 0) return 0;
+        n /= p, k /= p;
+    }
+    return res;
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../05_math/sieve/sieve.html">← Sieve (linear sieve, smallest prime factor)</a></span><span><a href="../../05_math/number_theory/number_theory.html">Number theory toolkit →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

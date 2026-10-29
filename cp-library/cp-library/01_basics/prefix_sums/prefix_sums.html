@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prefix sums &amp; difference arrays</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Basics</span></div></header><main>
+<span class="badge" style="background:#8a8a8a">Newbie</span> <span class="path">01_basics/prefix_sums/prefix_sums.cpp</span>
+<h1>Prefix sums &amp; difference arrays</h1>
+<p class="lede">O(1) range sums after O(n) preparation, and O(1) range additions when you read the array only at the end.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> The array doesn't change and you need many "sum of a[l..r)" answers → <strong>prefix sums</strong>. Or you get many "add v to a[l..r)" updates and only need the final array → <strong>difference array</strong>. Both in 1D and 2D (rectangles).</p>
+<pre><code class="language-cpp">PrefixSum&lt;long long&gt; ps(a);          ps.sum(l, r);                 // a[l] + ... + a[r-1]
+PrefixSum2D&lt;long long&gt; p2(grid);     p2.sum(r1, c1, r2, c2);       // rows [r1,r2) x cols [c1,c2)
+DifferenceArray&lt;long long&gt; d(n);     d.add(l, r, v);  auto a = d.build();
+DifferenceArray2D&lt;long long&gt; d2(n, m);  d2.add(r1, c1, r2, c2, v);  auto g = d2.build();
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>build prefix sums</td>
+<td>O(n) / O(nm)</td>
+</tr>
+<tr>
+<td><code>sum</code> query</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>difference <code>add</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>difference <code>build</code></td>
+<td>O(n) / O(nm)</td>
+</tr>
+</tbody>
+</table>
+<p>All ranges are <strong>0-indexed, half-open</strong> <code>[l, r)</code> — the library-wide convention. "Elements 2..5 inclusive" is <code>sum(2, 6)</code>.</p>
+<blockquote>
+<p><strong>Gotchas.</strong> Use <code>long long</code> — 2·10⁵ values of 10⁹ already overflow <code>int</code>. Need updates <em>and</em> queries mixed together? Use a Fenwick tree or segment tree instead.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Prefix sums.</strong> Store <code>pre[i] = a[0] + … + a[i−1]</code> (<code>pre[0] = 0</code>). Then the sum of <code>[l, r)</code> is "everything before r" minus "everything before l":</p>
+<pre><code>a   =    3   1   4   1   5
+pre = 0  3   4   8   9  14
+sum(1, 4) = pre[4] - pre[1] = 9 - 3 = 6  (= 1 + 4 + 1)
+</code></pre>
+<p>Like a car's odometer: distance between two towns = reading at the second − reading at the first.</p>
+<p><strong>2D prefix sums.</strong> <code>pre[i][j]</code> = sum of the rectangle from (0,0) to (i−1, j−1). A rectangle sum uses <em>inclusion–exclusion</em>: take the big rectangle, subtract the strip above and the strip to the left, and add back the corner you subtracted twice:
+<code>sum = pre[r2][c2] − pre[r1][c2] − pre[r2][c1] + pre[r1][c1]</code>.</p>
+<p><strong>Difference array.</strong> The reverse trick. Keep <code>diff</code> where the final array is the prefix sum of <code>diff</code>. Adding v to <code>[l, r)</code> only needs <code>diff[l] += v</code> (starting at l, everything goes up by v) and <code>diff[r] −= v</code> (from r on, cancel it). After all updates, one prefix-sum pass rebuilds the array. 2D works the same with four corners.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/466/C">CF 466C — Number of Ways</a> — split into three equal-sum parts with prefix sums.</li>
+<li><a href="https://codeforces.com/problemset/problem/816/B">CF 816B — Karen and Coffee</a> — difference array + prefix sums.</li>
+<li><a href="https://codeforces.com/problemset/problem/1398/C">CF 1398C — Good Subarrays</a> — prefix sums + counting equal values.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>01_basics/prefix_sums/prefix_sums.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>prefix_sums.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Prefix sums (1D, 2D) and difference arrays (1D, 2D).
+// All ranges are 0-indexed and half-open: [l, r).
+
+template &lt;class T&gt;
+struct PrefixSum {
+    std::vector&lt;T&gt; pre;  // pre[i] = a[0] + ... + a[i-1]
+    PrefixSum() = default;
+    template &lt;class U&gt;
+    explicit PrefixSum(const std::vector&lt;U&gt;&amp; a) : pre(a.size() + 1, T(0)) {
+        for (size_t i = 0; i &lt; a.size(); i++) pre[i + 1] = pre[i] + T(a[i]);
+    }
+    T sum(int l, int r) const { return l &gt;= r ? T(0) : pre[r] - pre[l]; }
+};
+
+template &lt;class T&gt;
+struct PrefixSum2D {
+    int n = 0, m = 0;
+    std::vector&lt;std::vector&lt;T&gt;&gt; pre;  // pre[i][j] = sum of a[0..i) x [0..j)
+    PrefixSum2D() = default;
+    template &lt;class U&gt;
+    explicit PrefixSum2D(const std::vector&lt;std::vector&lt;U&gt;&gt;&amp; a)
+        : n((int)a.size()), m(a.empty() ? 0 : (int)a[0].size()), pre(n + 1, std::vector&lt;T&gt;(m + 1, T(0))) {
+        for (int i = 0; i &lt; n; i++)
+            for (int j = 0; j &lt; m; j++)
+                pre[i + 1][j + 1] = pre[i][j + 1] + pre[i + 1][j] - pre[i][j] + T(a[i][j]);
+    }
+    // Sum over rows [r1, r2) and columns [c1, c2).
+    T sum(int r1, int c1, int r2, int c2) const {
+        if (r1 &gt;= r2 || c1 &gt;= c2) return T(0);
+        return pre[r2][c2] - pre[r1][c2] - pre[r2][c1] + pre[r1][c1];
+    }
+};
+
+// Many &quot;add v to a[l..r)&quot; updates, then read the final array once.
+template &lt;class T&gt;
+struct DifferenceArray {
+    std::vector&lt;T&gt; diff;
+    explicit DifferenceArray(int n) : diff(n + 1, T(0)) {}
+    void add(int l, int r, T v) {
+        if (l &gt;= r) return;
+        diff[l] += v;
+        diff[r] -= v;
+    }
+    std::vector&lt;T&gt; build() const {
+        std::vector&lt;T&gt; a(diff.size() - 1);
+        T run = T(0);
+        for (size_t i = 0; i + 1 &lt; diff.size(); i++) run += diff[i], a[i] = run;
+        return a;
+    }
+};
+
+template &lt;class T&gt;
+struct DifferenceArray2D {
+    int n, m;
+    std::vector&lt;std::vector&lt;T&gt;&gt; diff;
+    DifferenceArray2D(int n_, int m_) : n(n_), m(m_), diff(n_ + 1, std::vector&lt;T&gt;(m_ + 1, T(0))) {}
+    // Add v to every cell in rows [r1, r2) and columns [c1, c2).
+    void add(int r1, int c1, int r2, int c2, T v) {
+        if (r1 &gt;= r2 || c1 &gt;= c2) return;
+        diff[r1][c1] += v;
+        diff[r1][c2] -= v;
+        diff[r2][c1] -= v;
+        diff[r2][c2] += v;
+    }
+    std::vector&lt;std::vector&lt;T&gt;&gt; build() const {
+        std::vector&lt;std::vector&lt;T&gt;&gt; a(n, std::vector&lt;T&gt;(m, T(0)));
+        for (int i = 0; i &lt; n; i++)
+            for (int j = 0; j &lt; m; j++) {
+                T v = diff[i][j];
+                if (i) v += a[i - 1][j];
+                if (j) v += a[i][j - 1];
+                if (i &amp;&amp; j) v -= a[i - 1][j - 1];
+                a[i][j] = v;
+            }
+        return a;
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../01_basics/binary_search/binary_search.html">← Binary search on the answer</a></span><span><a href="../../01_basics/bit_manipulation/bit_manipulation.html">Bit manipulation →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minimum spanning tree (Kruskal &amp; Prim)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Graphs</span></div></header><main>
+<span class="badge" style="background:#3a9b3a">Pupil</span> <span class="path">04_graphs/mst/mst.cpp</span>
+<h1>Minimum spanning tree (Kruskal &amp; Prim)</h1>
+<p class="lede">Connect all vertices with the cheapest set of edges. Kruskal (sort + DSU) or Prim (heap).</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<pre><code class="language-cpp">// Requires DSU (02_data_structures/dsu/dsu.cpp) pasted before this snippet
+vector&lt;tuple&lt;long long, int, int&gt;&gt; edges;        // (weight, u, v)
+auto [total, used] = kruskal(n, edges);          // used = indices into edges
+long long t2 = prim(adj);                        // adj[u] = {(v, w)}; graph must be connected
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kruskal</code></td>
+<td>O(E log E)</td>
+</tr>
+<tr>
+<td><code>prim</code></td>
+<td>O(E log V)</td>
+</tr>
+</tbody>
+</table>
+<p>If the graph is disconnected, <code>kruskal</code> returns a minimum spanning <strong>forest</strong> (<code>used.size() &lt; n − 1</code>).</p>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Kruskal.</strong> Sort edges from cheapest. Go through them and take an edge if it connects two <em>different</em> components (checked with DSU); otherwise it would close a cycle, skip it.</p>
+<p><strong>Why greedy is right — the cut property.</strong> Split the vertices into any two groups. The cheapest edge crossing between them is always safe to include in some MST (if an MST didn't use it, swap it in for the crossing edge the MST does use — the total can only drop). Kruskal's chosen edge is the cheapest crossing edge for the cut "its component vs the rest".</p>
+<p><strong>Prim.</strong> Grow one tree from a start vertex: repeatedly add the cheapest edge leaving the tree (using a priority queue, skipping edges whose endpoint is already inside). Same cut property, with the cut "tree vs the rest". Like Dijkstra, but the key is the edge weight instead of the total distance.</p>
+<p><strong>Useful facts.</strong> The MST minimises the <em>maximum</em> edge on paths too (minimax paths). The maximum edge on the MST path between u and v = the smallest possible "bottleneck" between them — combine with LCA for queries.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1095/F">CF 1095F — Make It Connected</a> — add a star of virtual edges, then Kruskal.</li>
+<li><a href="https://codeforces.com/problemset/problem/609/E">CF 609E — Minimum spanning tree for each edge</a> — MST + path max via LCA.</li>
+<li><a href="https://codeforces.com/problemset/problem/1513/D">CF 1513D — GCD and MST</a> — Kruskal idea with special edges.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>04_graphs/mst/mst.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>mst.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Minimum Spanning Tree.
+//   kruskal(n, edges)  edges = {(w, u, v)}  -&gt; {total weight, ids of chosen edges}   O(E log E)
+//   prim(adj)          adj[v] = {(to, w)}   -&gt; total weight (graph must be connected) O(E log V)
+// If the graph is disconnected, kruskal returns a minimum spanning FOREST (fewer than n-1 edges).
+// Requires: DSU  (02_data_structures/dsu/dsu.cpp) for kruskal.
+template &lt;class W&gt;
+std::pair&lt;W, std::vector&lt;int&gt;&gt; kruskal(int n, const std::vector&lt;std::tuple&lt;W, int, int&gt;&gt;&amp; edges) {
+    std::vector&lt;int&gt; ids(edges.size());
+    std::iota(ids.begin(), ids.end(), 0);
+    std::sort(ids.begin(), ids.end(), [&amp;](int a, int b) { return std::get&lt;0&gt;(edges[a]) &lt; std::get&lt;0&gt;(edges[b]); });
+    DSU dsu(n);
+    W total = W(0);
+    std::vector&lt;int&gt; chosen;
+    for (int id : ids) {
+        auto [w, u, v] = edges[id];
+        if (dsu.unite(u, v)) total += w, chosen.push_back(id);
+    }
+    return {total, chosen};
+}
+
+template &lt;class W&gt;
+W prim(const std::vector&lt;std::vector&lt;std::pair&lt;int, W&gt;&gt;&gt;&amp; adj, int start = 0) {
+    int n = (int)adj.size();
+    std::vector&lt;bool&gt; in_tree(n, false);
+    using Item = std::pair&lt;W, int&gt;;
+    std::priority_queue&lt;Item, std::vector&lt;Item&gt;, std::greater&lt;Item&gt;&gt; pq;
+    pq.push({W(0), start});
+    W total = W(0);
+    while (!pq.empty()) {
+        auto [w, v] = pq.top();
+        pq.pop();
+        if (in_tree[v]) continue;
+        in_tree[v] = true;
+        total += w;
+        for (auto [to, cost] : adj[v])
+            if (!in_tree[to]) pq.push({cost, to});
+    }
+    return total;
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../04_graphs/floyd_warshall/floyd_warshall.html">← Floyd-Warshall (all-pairs shortest paths)</a></span><span><a href="../../04_graphs/topological_sort/topological_sort.html">Topological sort →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

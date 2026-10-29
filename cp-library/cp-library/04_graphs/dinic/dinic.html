@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maximum flow (Dinic) and minimum cut</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Graphs</span></div></header><main>
+<span class="badge" style="background:#e08a00">Master</span> <span class="path">04_graphs/dinic/dinic.cpp</span>
+<h1>Maximum flow (Dinic) and minimum cut</h1>
+<p class="lede">Push as much &quot;water&quot; as possible from s to t through capacitated edges; the bottleneck is the minimum cut.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> Max flow models a surprising number of problems: matchings, assigning people to jobs with limits, edge/vertex-disjoint paths, min cut ("cheapest way to separate s from t"), project selection (take projects with profits, pay for required tools).</p>
+<pre><code class="language-cpp">Dinic&lt;long long&gt; mf(n);
+int id = mf.add_edge(u, v, cap);     // directed. Undirected edge: also add (v, u, cap)
+long long f = mf.max_flow(s, t);     // optionally max_flow(s, t, limit)
+mf.flow_on(id);                      // flow on that edge
+vector&lt;bool&gt; S = mf.min_cut_side();  // S side of a minimum cut (after max_flow)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Graph</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>general</td>
+<td>O(V² E), much faster in practice</td>
+</tr>
+<tr>
+<td>unit capacities</td>
+<td>O(E √V) (bipartite matching)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Modelling tricks.</strong> Vertex capacity → split v into v_in → v_out with that capacity. Many sources/sinks → a super-source/super-sink. Lower bounds and costs → see min-cost flow.</p>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Flow.</strong> Each edge carries flow ≤ capacity; at every vertex except s and t, inflow = outflow.</p>
+<p><strong>Residual graph.</strong> If an edge u→v with capacity c carries flow f, we can still push c − f more forward, <em>and</em> we can push up to f <strong>backwards</strong> (cancel some of it). Every edge is stored with a reverse twin (<code>id</code> and <code>id ^ 1</code>) holding that backward capacity. Augmenting paths in the residual graph can therefore "reroute" earlier decisions — that's what makes greedy augmentation optimal.</p>
+<p><strong>Dinic's phases.</strong>
+1. <strong>BFS</strong> from s on edges with remaining capacity, recording <code>level</code> (distance from s). If t is unreachable, stop: the flow is maximum.
+2. <strong>Blocking flow</strong>: DFS only along edges going from level L to L+1, pushing flow along shortest paths until none remain. The <code>iter[v]</code> pointer remembers which edges of v are already exhausted, so each edge is skipped at most once per phase.</p>
+<p>After each phase the s–t distance in the residual graph strictly increases, so there are at most V phases.</p>
+<p><strong>Max-flow = min-cut.</strong> When the algorithm stops, let S = vertices reachable from s in the residual graph. Every edge from S to outside is saturated and every edge back carries no flow, so the flow equals the total capacity of edges leaving S — a cut. No flow can exceed any cut, so both are optimal. <code>min_cut_side()</code> returns this S.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/653/D">CF 653D — Delivery Bears</a> — binary search the weight, check flow ≥ x.</li>
+<li><a href="https://codeforces.com/problemset/problem/546/E">CF 546E — Soldier and Traveling</a> — flow with reconstruction of the plan.</li>
+<li><a href="https://codeforces.com/problemset/problem/498/C">CF 498C — Array and Operations</a> — one bipartite max flow per prime.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>04_graphs/dinic/dinic.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>dinic.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Dinic&#x27;s maximum flow. O(V^2 E) in general, O(E sqrt V) on unit-capacity / bipartite graphs.
+//
+//   Dinic&lt;long long&gt; mf(n);
+//   int id = mf.add_edge(u, v, cap);    // directed edge; for undirected add (v, u, cap) too
+//   long long f = mf.max_flow(s, t);
+//   mf.flow_on(id)                      // flow currently sent through edge id
+//   mf.min_cut_side()                   // vertices reachable from s in the residual graph (S side of a min cut)
+template &lt;class Cap&gt;
+struct Dinic {
+    struct Edge {
+        int to;
+        Cap cap;  // remaining capacity
+    };
+    int n;
+    std::vector&lt;Edge&gt; edges;               // edge i and i^1 are a pair (forward, backward)
+    std::vector&lt;std::vector&lt;int&gt;&gt; g;       // g[v] = ids of edges leaving v
+    std::vector&lt;int&gt; level, iter;
+    std::vector&lt;Cap&gt; original;
+
+    explicit Dinic(int n_) : n(n_), g(n_), level(n_), iter(n_) {}
+
+    int add_edge(int u, int v, Cap cap) {
+        int id = (int)edges.size();
+        edges.push_back({v, cap});
+        g[u].push_back(id);
+        edges.push_back({u, Cap(0)});
+        g[v].push_back(id + 1);
+        original.push_back(cap);
+        return id / 2;
+    }
+    Cap flow_on(int id) const { return original[id] - edges[2 * id].cap; }
+
+    Cap max_flow(int s, int t, Cap limit = std::numeric_limits&lt;Cap&gt;::max()) {
+        Cap total = Cap(0);
+        while (total &lt; limit &amp;&amp; bfs(s, t)) {
+            std::fill(iter.begin(), iter.end(), 0);
+            while (Cap pushed = dfs(s, t, limit - total)) total += pushed;
+        }
+        return total;
+    }
+
+    std::vector&lt;bool&gt; min_cut_side() const {
+        std::vector&lt;bool&gt; seen(n, false);
+        std::vector&lt;int&gt; q = {last_source};
+        seen[last_source] = true;
+        for (size_t i = 0; i &lt; q.size(); i++)
+            for (int id : g[q[i]])
+                if (edges[id].cap &gt; Cap(0) &amp;&amp; !seen[edges[id].to]) seen[edges[id].to] = true, q.push_back(edges[id].to);
+        return seen;
+    }
+
+private:
+    int last_source = 0;
+    bool bfs(int s, int t) {  // build the level graph
+        last_source = s;
+        std::fill(level.begin(), level.end(), -1);
+        std::vector&lt;int&gt; q = {s};
+        level[s] = 0;
+        for (size_t i = 0; i &lt; q.size(); i++) {
+            int v = q[i];
+            for (int id : g[v])
+                if (edges[id].cap &gt; Cap(0) &amp;&amp; level[edges[id].to] == -1) {
+                    level[edges[id].to] = level[v] + 1;
+                    q.push_back(edges[id].to);
+                }
+        }
+        return level[t] != -1;
+    }
+    Cap dfs(int v, int t, Cap f) {  // one augmenting path in the level graph
+        if (v == t) return f;
+        for (int&amp; i = iter[v]; i &lt; (int)g[v].size(); i++) {
+            int id = g[v][i];
+            Edge&amp; e = edges[id];
+            if (e.cap &gt; Cap(0) &amp;&amp; level[e.to] == level[v] + 1) {
+                Cap d = dfs(e.to, t, std::min(f, e.cap));
+                if (d &gt; Cap(0)) {
+                    edges[id].cap -= d;
+                    edges[id ^ 1].cap += d;
+                    return d;
+                }
+            }
+        }
+        return Cap(0);
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../04_graphs/two_sat/two_sat.html">← 2-SAT</a></span><span><a href="../../04_graphs/min_cost_flow/min_cost_flow.html">Minimum-cost flow →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

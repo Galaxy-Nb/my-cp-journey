@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CP Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><b>CP Library</b><span class="path">C++17 · paste-ready snippets</span></div></header><main>
+<h1>Competitive Programming Library</h1>
+<p class="lede">Every data structure and algorithm is one paste-ready C++ snippet with its own guide. Each guide first shows how to <b>use</b> the thing as a black box, then explains how it works inside, then gives Codeforces problems to practise on.</p>
+<blockquote><p><b>How to use:</b> start every problem from <code>00_setup/template/template.cpp</code>, then paste the snippets you need at the <code>PASTE LIBRARY SNIPPETS HERE</code> line. Snippets never clash with each other; a few say <code>Requires:</code> another snippet — paste that one first.</p></blockquote>
+<p>Colour = the Codeforces rating band where the topic usually starts to matter: <span class="badge" style="background:#8a8a8a">Newbie</span> <span class="badge" style="background:#3a9b3a">Pupil</span> <span class="badge" style="background:#03a89e">Specialist</span> <span class="badge" style="background:#3d6bd6">Expert</span> <span class="badge" style="background:#a24ccf">Candidate Master</span> <span class="badge" style="background:#e08a00">Master</span> <span class="badge" style="background:#e03c3c">Grandmaster</span> <span class="badge" style="background:#b3141e">LGM</span></p>
+<h2>Setup: template, fast I/O, STL</h2><div class="grid">
+<a class="card" href="00_setup/template/template.html"><span class="badge" style="background:#8a8a8a">Newbie</span><b>Contest template (boilerplate)</b><span class="s">The file you start every problem from. All library snippets are pasted into it.</span></a>
+<a class="card" href="00_setup/stl/stl.html"><span class="badge" style="background:#8a8a8a">Newbie</span><b>STL for competitive programming</b><span class="s">Every standard container and algorithm you will use, with complexities and the classic traps. The .cpp is a runnable demo.</span></a>
+<a class="card" href="00_setup/fast_io/fast_io.html"><span class="badge" style="background:#3a9b3a">Pupil</span><b>Fast I/O</b><span class="s">Buffered reading/writing that is several times faster than cin/cout for millions of numbers.</span></a>
+</div>
+<h2>Basics</h2><div class="grid">
+<a class="card" href="01_basics/binary_search/binary_search.html"><span class="badge" style="background:#8a8a8a">Newbie</span><b>Binary search on the answer</b><span class="s">Find the boundary of a yes/no question that flips only once — in O(log range) checks.</span></a>
+<a class="card" href="01_basics/prefix_sums/prefix_sums.html"><span class="badge" style="background:#8a8a8a">Newbie</span><b>Prefix sums &amp; difference arrays</b><span class="s">O(1) range sums after O(n) preparation, and O(1) range additions when you read the array only at the end.</span></a>
+<a class="card" href="01_basics/bit_manipulation/bit_manipulation.html"><span class="badge" style="background:#3a9b3a">Pupil</span><b>Bit manipulation</b><span class="s">Reading, setting and iterating bits; submask enumeration; the handful of tricks that keep coming back.</span></a>
+<a class="card" href="01_basics/coordinate_compression/coordinate_compression.html"><span class="badge" style="background:#3a9b3a">Pupil</span><b>Coordinate compression</b><span class="s">Replace huge or negative values by their rank 0..k-1 so they can index arrays and Fenwick trees.</span></a>
+<a class="card" href="01_basics/merge_sort/merge_sort.html"><span class="badge" style="background:#3a9b3a">Pupil</span><b>Merge sort &amp; counting inversions</b><span class="s">Sort in O(n log n) and count pairs i &lt; j with a[i] &gt; a[j] at the same time.</span></a>
+<a class="card" href="01_basics/two_pointers/two_pointers.html"><span class="badge" style="background:#3a9b3a">Pupil</span><b>Two pointers (sliding window)</b><span class="s">For every left end, find the farthest right end of a &quot;good&quot; window — in O(n) total.</span></a>
+<a class="card" href="01_basics/ternary_search/ternary_search.html"><span class="badge" style="background:#03a89e">Specialist</span><b>Ternary search</b><span class="s">Minimum (or maximum) of a function that goes down and then up, without derivatives.</span></a>
+</div>
+<h2>Data structures</h2><div class="grid">
+<a class="card" href="02_data_structures/dsu/dsu.html"><span class="badge" style="background:#3a9b3a">Pupil</span><b>Disjoint Set Union (Union-Find)</b><span class="s">Merge groups and ask &quot;are x and y in the same group?&quot; in almost O(1). Plus a weighted version for difference constraints.</span></a>
+<a class="card" href="02_data_structures/monotonic_stack_queue/monotonic_stack_queue.html"><span class="badge" style="background:#3a9b3a">Pupil</span><b>Monotonic stack &amp; monotonic queue</b><span class="s">Nearest smaller/greater element for every index, and sliding-window min/max — both in O(n).</span></a>
+<a class="card" href="02_data_structures/fenwick/fenwick.html"><span class="badge" style="background:#03a89e">Specialist</span><b>Fenwick tree (Binary Indexed Tree)</b><span class="s">Point update + prefix/range sum in O(log n) with tiny code. Also range-add/range-sum and 2D versions.</span></a>
+<a class="card" href="02_data_structures/ordered_set/ordered_set.html"><span class="badge" style="background:#03a89e">Specialist</span><b>Ordered set (order statistics tree)</b><span class="s">A std::set that can also answer &quot;k-th smallest&quot; and &quot;how many are smaller than x&quot; in O(log n).</span></a>
+<a class="card" href="02_data_structures/segment_tree/segment_tree.html"><span class="badge" style="background:#03a89e">Specialist</span><b>Segment tree (point update, range query)</b><span class="s">Any associative operation over a changing array — sum, min, max, gcd, matrix product, custom structs — in O(log n).</span></a>
+<a class="card" href="02_data_structures/sparse_table/sparse_table.html"><span class="badge" style="background:#03a89e">Specialist</span><b>Sparse table</b><span class="s">O(1) range minimum / maximum / gcd on a static array after O(n log n) preparation.</span></a>
+<a class="card" href="02_data_structures/trie/trie.html"><span class="badge" style="background:#03a89e">Specialist</span><b>Trie (prefix tree)</b><span class="s">Store many strings so that &quot;how many words start with p?&quot; and &quot;is w present?&quot; take O(|p|).</span></a>
+<a class="card" href="02_data_structures/binary_trie/binary_trie.html"><span class="badge" style="background:#3d6bd6">Expert</span><b>Binary trie (XOR trie)</b><span class="s">A multiset of integers that answers max XOR, min XOR, k-th smallest and &quot;how many XORs are below L&quot; in O(bits).</span></a>
+<a class="card" href="02_data_structures/lazy_segment_tree/lazy_segment_tree.html"><span class="badge" style="background:#3d6bd6">Expert</span><b>Lazy segment tree (range update, range query)</b><span class="s">Apply an update to a whole range and query a range, both in O(log n), by postponing work.</span></a>
+<a class="card" href="02_data_structures/dsu_rollback/dsu_rollback.html"><span class="badge" style="background:#a24ccf">Candidate Master</span><b>DSU with rollback</b><span class="s">A union-find that can undo its last unions — the engine of offline dynamic connectivity.</span></a>
+<a class="card" href="02_data_structures/li_chao_tree/li_chao_tree.html"><span class="badge" style="background:#a24ccf">Candidate Master</span><b>Li Chao tree (lines, min/max at a point)</b><span class="s">Insert lines y = kx + m in any order and ask for the minimum (or maximum) value at any x — O(log range) each.</span></a>
+<a class="card" href="02_data_structures/mo_algorithm/mo_algorithm.html"><span class="badge" style="background:#a24ccf">Candidate Master</span><b>Mo&#x27;s algorithm</b><span class="s">Answer many offline range queries when you can only add/remove one element at a time — O((n + q)·√n) moves.</span></a>
+<a class="card" href="02_data_structures/persistent_segment_tree/persistent_segment_tree.html"><span class="badge" style="background:#a24ccf">Candidate Master</span><b>Persistent segment tree</b><span class="s">Keep every past version of a segment tree for O(log n) extra memory per update. Classic use: k-th smallest in a range.</span></a>
+<a class="card" href="02_data_structures/treap/treap.html"><span class="badge" style="background:#e08a00">Master</span><b>Implicit treap (rope)</b><span class="s">A sequence you can cut and glue anywhere — insert, delete, reverse, add and sum on ranges in O(log n).</span></a>
+</div>
+<h2>Trees</h2><div class="grid">
+<a class="card" href="03_trees/euler_tour/euler_tour.html"><span class="badge" style="background:#03a89e">Specialist</span><b>Euler tour (tree flattening)</b><span class="s">Number the vertices in DFS order so that every subtree becomes one contiguous range of an array.</span></a>
+<a class="card" href="03_trees/lca/lca.html"><span class="badge" style="background:#03a89e">Specialist</span><b>Lowest Common Ancestor (binary lifting)</b><span class="s">Deepest shared ancestor of two vertices, distances in a tree, k-th ancestor — O(log n) each.</span></a>
+<a class="card" href="03_trees/rerooting/rerooting.html"><span class="badge" style="background:#3d6bd6">Expert</span><b>Rerooting DP</b><span class="s">Compute a tree DP for every possible root at once, in O(n) instead of O(n²).</span></a>
+<a class="card" href="03_trees/dsu_on_tree/dsu_on_tree.html"><span class="badge" style="background:#a24ccf">Candidate Master</span><b>DSU on tree (small-to-large, &quot;sack&quot;)</b><span class="s">Answer a question about every subtree&#x27;s multiset of values in O(n log n) add/remove steps.</span></a>
+<a class="card" href="03_trees/hld/hld.html"><span class="badge" style="background:#a24ccf">Candidate Master</span><b>Heavy-Light Decomposition</b><span class="s">Turn any tree path into O(log n) array ranges, so path updates/queries run on a segment tree in O(log² n).</span></a>
+<a class="card" href="03_trees/centroid_decomposition/centroid_decomposition.html"><span class="badge" style="background:#e08a00">Master</span><b>Centroid decomposition</b><span class="s">Recursively split a tree at its centre; every path passes through exactly one &quot;centroid ancestor&quot; — counting paths and nearest-marked-vertex queries in O(n log n).</span></a>
+<a class="card" href="03_trees/link_cut_tree/link_cut_tree.html"><span class="badge" style="background:#b3141e">LGM</span><b>Link-Cut Tree</b><span class="s">A forest that supports adding and removing edges online, with path aggregates — all in O(log n) amortised.</span></a>
+</div>
+<h2>Graphs</h2><div class="grid">
+<a class="card" href="04_graphs/bfs_dfs/bfs_dfs.html"><span class="badge" style="background:#8a8a8a">Newbie</span><b>BFS, DFS and graph basics</b><span class="s">Shortest paths in unweighted graphs, 0-1 BFS, components, bipartite check, cycle finding, grid BFS.</span></a>
+<a class="card" href="04_graphs/dijkstra/dijkstra.html"><span class="badge" style="background:#3a9b3a">Pupil</span><b>Dijkstra&#x27;s shortest paths</b><span class="s">Shortest paths from a source when edge weights are non-negative — O((V + E) log V).</span></a>
+<a class="card" href="04_graphs/floyd_warshall/floyd_warshall.html"><span class="badge" style="background:#3a9b3a">Pupil</span><b>Floyd-Warshall (all-pairs shortest paths)</b><span class="s">Shortest distances between every pair of vertices in O(V³) — three nested loops.</span></a>
+<a class="card" href="04_graphs/mst/mst.html"><span class="badge" style="background:#3a9b3a">Pupil</span><b>Minimum spanning tree (Kruskal &amp; Prim)</b><span class="s">Connect all vertices with the cheapest set of edges. Kruskal (sort + DSU) or Prim (heap).</span></a>
+<a class="card" href="04_graphs/topological_sort/topological_sort.html"><span class="badge" style="background:#3a9b3a">Pupil</span><b>Topological sort</b><span class="s">Order tasks so that every dependency comes first; detects cycles; lexicographically smallest order on demand.</span></a>
+<a class="card" href="04_graphs/bellman_ford/bellman_ford.html"><span class="badge" style="background:#03a89e">Specialist</span><b>Bellman-Ford (negative weights, negative cycles)</b><span class="s">Shortest paths with negative edges; finds a negative cycle and marks vertices whose distance is −∞. O(V·E).</span></a>
+<a class="card" href="04_graphs/bridges_articulation/bridges_articulation.html"><span class="badge" style="background:#3d6bd6">Expert</span><b>Bridges, articulation points, 2-edge-connected components</b><span class="s">Find edges and vertices whose removal disconnects an undirected graph, using one DFS with low-links.</span></a>
+<a class="card" href="04_graphs/euler_path/euler_path.html"><span class="badge" style="background:#3d6bd6">Expert</span><b>Eulerian path &amp; circuit (Hierholzer)</b><span class="s">A walk using every edge exactly once — existence test and construction in O(V + E).</span></a>
+<a class="card" href="04_graphs/hopcroft_karp/hopcroft_karp.html"><span class="badge" style="background:#3d6bd6">Expert</span><b>Bipartite matching (Hopcroft-Karp)</b><span class="s">Maximum matching between a left and a right set in O(E√V); plus minimum vertex cover via König&#x27;s theorem.</span></a>
+<a class="card" href="04_graphs/scc/scc.html"><span class="badge" style="background:#3d6bd6">Expert</span><b>Strongly Connected Components</b><span class="s">Group vertices that can all reach each other; the groups form a DAG (condensation). Tarjan, iterative, O(V + E).</span></a>
+<a class="card" href="04_graphs/two_sat/two_sat.html"><span class="badge" style="background:#a24ccf">Candidate Master</span><b>2-SAT</b><span class="s">Decide if boolean variables can satisfy many &quot;A or B&quot; constraints, and produce an assignment — O(n + m).</span></a>
+<a class="card" href="04_graphs/dinic/dinic.html"><span class="badge" style="background:#e08a00">Master</span><b>Maximum flow (Dinic) and minimum cut</b><span class="s">Push as much &quot;water&quot; as possible from s to t through capacitated edges; the bottleneck is the minimum cut.</span></a>
+<a class="card" href="04_graphs/min_cost_flow/min_cost_flow.html"><span class="badge" style="background:#e08a00">Master</span><b>Minimum-cost flow</b><span class="s">Among all maximum flows (or flows of size k), find the cheapest — assignment problems, transport problems.</span></a>
+</div>
+<h2>Math</h2><div class="grid">
+<a class="card" href="05_math/modint/modint.html"><span class="badge" style="background:#3a9b3a">Pupil</span><b>Modular arithmetic (ModInt)</b><span class="s">A number type that automatically stays &quot;mod p&quot; — write normal formulas and never forget a % again.</span></a>
+<a class="card" href="05_math/sieve/sieve.html"><span class="badge" style="background:#3a9b3a">Pupil</span><b>Sieve (linear sieve, smallest prime factor)</b><span class="s">All primes up to N, smallest prime factors, φ and Möbius for every number in O(N); factorise any x ≤ N in O(log x).</span></a>
+<a class="card" href="05_math/combinatorics/combinatorics.html"><span class="badge" style="background:#03a89e">Specialist</span><b>Combinatorics (n choose k mod p)</b><span class="s">Factorials, inverse factorials, C(n, k), permutations, Catalan, stars and bars — O(1) per query; Lucas for huge n.</span></a>
+<a class="card" href="05_math/number_theory/number_theory.html"><span class="badge" style="background:#03a89e">Specialist</span><b>Number theory toolkit</b><span class="s">Modular power, extended gcd, inverses for any modulus, Chinese Remainder Theorem, Euler&#x27;s phi, divisors, discrete log.</span></a>
+<a class="card" href="05_math/matrix/matrix.html"><span class="badge" style="background:#3d6bd6">Expert</span><b>Matrix exponentiation</b><span class="s">Compute the n-th term of a linear recurrence (Fibonacci and friends) for n up to 10¹⁸ in O(k³ log n).</span></a>
+<a class="card" href="05_math/xor_basis/xor_basis.html"><span class="badge" style="background:#a24ccf">Candidate Master</span><b>XOR basis (linear basis over GF(2))</b><span class="s">Keep ≤ 60 numbers that generate every subset-XOR of what you inserted: max XOR, k-th XOR, &quot;can I make x?&quot;.</span></a>
+<a class="card" href="05_math/fft_ntt/fft_ntt.html"><span class="badge" style="background:#e08a00">Master</span><b>FFT / NTT (fast polynomial multiplication)</b><span class="s">Multiply two polynomials (convolution) of size n in O(n log n) — mod 998244353, with doubles, or mod any number.</span></a>
+<a class="card" href="05_math/gaussian_elimination/gaussian_elimination.html"><span class="badge" style="background:#e08a00">Master</span><b>Gaussian elimination (linear systems)</b><span class="s">Solve A·x = b with doubles, modulo a prime, or over GF(2) with bitsets; determinant and rank.</span></a>
+<a class="card" href="05_math/fwht/fwht.html"><span class="badge" style="background:#e03c3c">Grandmaster</span><b>Fast Walsh-Hadamard transform (XOR / AND / OR convolution)</b><span class="s">Like FFT, but combining indices with XOR, AND or OR instead of +: c[i ⊕ j] += a[i]·b[j] in O(n log n).</span></a>
+<a class="card" href="05_math/miller_rabin_pollard/miller_rabin_pollard.html"><span class="badge" style="background:#e03c3c">Grandmaster</span><b>Miller-Rabin &amp; Pollard&#x27;s rho (64-bit factorisation)</b><span class="s">Test primality of numbers up to 1.8·10¹⁹ deterministically and factorise them in about n^(1/4) steps.</span></a>
+</div>
+<h2>Strings</h2><div class="grid">
+<a class="card" href="06_strings/prefix_function/prefix_function.html"><span class="badge" style="background:#03a89e">Specialist</span><b>Prefix function &amp; KMP</b><span class="s">For every prefix, its longest border; find all occurrences of a pattern in O(n + m); count prefix occurrences; string period.</span></a>
+<a class="card" href="06_strings/string_hashing/string_hashing.html"><span class="badge" style="background:#03a89e">Specialist</span><b>String hashing (rolling hash)</b><span class="s">Compare any two substrings in O(1) after O(n) preprocessing; mod 2⁶¹−1 with a random base (hack-proof).</span></a>
+<a class="card" href="06_strings/z_function/z_function.html"><span class="badge" style="background:#03a89e">Specialist</span><b>Z-function</b><span class="s">For every position, how long the string starting there matches the beginning — O(n); pattern search.</span></a>
+<a class="card" href="06_strings/manacher/manacher.html"><span class="badge" style="background:#3d6bd6">Expert</span><b>Manacher&#x27;s algorithm (all palindromes)</b><span class="s">The longest palindrome centred at every position, in O(n); O(1) &quot;is s[l..r) a palindrome?&quot;.</span></a>
+<a class="card" href="06_strings/aho_corasick/aho_corasick.html"><span class="badge" style="background:#a24ccf">Candidate Master</span><b>Aho-Corasick (multi-pattern matching)</b><span class="s">Search for many patterns at once in O(text + total pattern length); an automaton for DP over &quot;avoid these words&quot;.</span></a>
+<a class="card" href="06_strings/suffix_array/suffix_array.html"><span class="badge" style="background:#e08a00">Master</span><b>Suffix array + LCP</b><span class="s">All suffixes in sorted order and the common prefix of neighbours — distinct substrings, LCP of any two suffixes, substring search.</span></a>
+<a class="card" href="06_strings/palindromic_tree/palindromic_tree.html"><span class="badge" style="background:#e03c3c">Grandmaster</span><b>Palindromic tree (eertree)</b><span class="s">One node per distinct palindromic substring, built online in O(n) — counts, occurrences, palindromes ending at each position.</span></a>
+<a class="card" href="06_strings/suffix_automaton/suffix_automaton.html"><span class="badge" style="background:#e03c3c">Grandmaster</span><b>Suffix automaton</b><span class="s">A tiny automaton (≤ 2n states) recognising every substring — distinct substrings, occurrence counts, longest common substring, all online.</span></a>
+</div>
+<h2>Dynamic programming</h2><div class="grid">
+<a class="card" href="07_dp/knapsack/knapsack.html"><span class="badge" style="background:#3a9b3a">Pupil</span><b>Knapsack family</b><span class="s">0/1, unbounded and bounded knapsack in O(n·W); bitset subset sum (÷64); counting subsets per sum.</span></a>
+<a class="card" href="07_dp/lis/lis.html"><span class="badge" style="background:#3a9b3a">Pupil</span><b>Longest increasing subsequence</b><span class="s">Length and one optimal subsequence in O(n log n); strict or non-decreasing; best length ending at each index.</span></a>
+<a class="card" href="07_dp/bitmask_dp/bitmask_dp.html"><span class="badge" style="background:#3d6bd6">Expert</span><b>Bitmask DP</b><span class="s">DP over subsets of up to ~20 items: travelling salesman, Hamiltonian paths, partitioning into groups.</span></a>
+<a class="card" href="07_dp/digit_dp/digit_dp.html"><span class="badge" style="background:#3d6bd6">Expert</span><b>Digit DP</b><span class="s">Count numbers in [0, N] (N up to 10¹⁸ or a 10⁵-digit string) whose digits satisfy a rule, by describing the rule as a small state machine.</span></a>
+<a class="card" href="07_dp/sos_dp/sos_dp.html"><span class="badge" style="background:#a24ccf">Candidate Master</span><b>SOS DP (sum over subsets)</b><span class="s">For every mask, the sum (or max, min…) of f over all its submasks — or supersets — in O(n·2ⁿ) instead of O(3ⁿ).</span></a>
+<a class="card" href="07_dp/dp_optimizations/dp_optimizations.html"><span class="badge" style="background:#e03c3c">Grandmaster</span><b>DP optimizations (D&amp;C, Knuth, CHT, Aliens)</b><span class="s">Four standard ways to cut a slow DP from O(k·n²) or O(n³) down to O(k·n log n), O(n²), O(n) or O(n log C).</span></a>
+</div>
+<h2>Geometry</h2><div class="grid">
+<a class="card" href="08_geometry/point/point.html"><span class="badge" style="background:#03a89e">Specialist</span><b>Geometry basics (points, vectors, segments, polygons)</b><span class="s">Vector arithmetic, cross product, orientation, segment intersection, polygon area, point-in-polygon — exact with integers.</span></a>
+<a class="card" href="08_geometry/convex_hull/convex_hull.html"><span class="badge" style="background:#3d6bd6">Expert</span><b>Convex hull &amp; rotating calipers</b><span class="s">Smallest convex polygon containing all points (O(n log n)), farthest pair (O(n)), point-in-convex-polygon (O(log n)).</span></a>
+</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bitmask DP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Dynamic programming</span></div></header><main>
+<span class="badge" style="background:#3d6bd6">Expert</span> <span class="path">07_dp/bitmask_dp/bitmask_dp.cpp</span>
+<h1>Bitmask DP</h1>
+<p class="lede">DP over subsets of up to ~20 items: travelling salesman, Hamiltonian paths, partitioning into groups.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> n ≤ 20 and the answer depends on <em>which</em> items have been used (not just how many): visiting all cities, assigning n tasks to n people, covering with groups, ordering items.</p>
+<pre><code class="language-cpp">const long long INF = numeric_limits&lt;long long&gt;::max() / 2;   // &quot;no edge&quot;
+tsp_path(cost);                  // min cost path visiting every vertex once (any start/end)
+tsp_cycle(cost);                 // min cost Hamiltonian cycle through vertex 0
+count_hamiltonian_paths&lt;mint&gt;(adj_matrix);
+min_partition_into_groups(n, [&amp;](int mask) { return weight_of(mask) &lt;= CAP; });
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Time</th>
+<th>Memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tsp_path</code>, <code>tsp_cycle</code>, <code>count_hamiltonian_paths</code></td>
+<td>O(2ⁿ · n²)</td>
+<td>O(2ⁿ · n)</td>
+</tr>
+<tr>
+<td><code>min_partition_into_groups</code></td>
+<td>O(3ⁿ)</td>
+<td>O(2ⁿ)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotchas.</strong> n = 20 → 2²⁰·20 ≈ 2·10⁷ states × 20 transitions = 4·10⁸: OK in C++ only with tight loops. For n ≤ 16 everything is comfortable. Precompute <code>fits(mask)</code> into an array if it is expensive.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>State = set of visited items.</strong> <code>dp[mask][v]</code> = best cost of a path that visited exactly the vertices in <code>mask</code> and now stands at v. Transition: go to an unvisited <code>to</code>, giving <code>dp[mask | 1&lt;&lt;to][to] = min(…, dp[mask][v] + cost[v][to])</code>. Processing masks in increasing numeric order works because adding a bit always makes the number larger.</p>
+<p>Why this beats brute force: n! orders → only 2ⁿ·n states, because the future only depends on <em>which</em> vertices were used and where we are, not in what order they were visited.</p>
+<p><strong>Cycle.</strong> Fix vertex 0 as the start (only masks containing 0), and at the end add the edge back to 0.</p>
+<p><strong>Partition into groups.</strong> <code>dp[mask]</code> = minimum groups to cover exactly <code>mask</code>. Choose the group <code>sub</code> that will be formed (any submask that fits) and recurse on the rest: <code>dp[mask] = min(dp[mask ^ sub] + 1)</code>. Enumerating all submasks of all masks costs 3ⁿ (see bit manipulation).</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/580/D">CF 580D — Kefa and Dishes</a> — dp[mask][last] with pair bonuses.</li>
+<li><a href="https://codeforces.com/problemset/problem/11/D">CF 11D — A Simple Task</a> — count simple cycles (start at the lowest vertex).</li>
+<li><a href="https://codeforces.com/problemset/problem/8/C">CF 8C — Looking for Order</a> — pick up objects in pairs; always take the lowest uncollected item.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>07_dp/bitmask_dp/bitmask_dp.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>bitmask_dp.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Bitmask DP over subsets of n &lt;= ~20 items.
+//   tsp_path(cost)        -&gt; min cost of a path visiting all vertices exactly once (any start/end)   O(2^n n^2)
+//   tsp_cycle(cost)       -&gt; min cost Hamiltonian CYCLE starting and ending at vertex 0
+//   count_hamiltonian_paths(adj_matrix) -&gt; number of Hamiltonian paths (T for ModInt / long long)
+//   min_partition_into_groups(n, fits)  -&gt; min number of groups so every group mask satisfies fits(mask) (O(3^n))
+// cost[i][j] = INF (large) when there is no edge.
+template &lt;class W&gt;
+W tsp_path(const std::vector&lt;std::vector&lt;W&gt;&gt;&amp; cost) {
+    int n = (int)cost.size();
+    const W INF = std::numeric_limits&lt;W&gt;::max() / 2;
+    std::vector&lt;std::vector&lt;W&gt;&gt; dp(1 &lt;&lt; n, std::vector&lt;W&gt;(n, INF));  // dp[mask][v]: visited mask, standing at v
+    for (int v = 0; v &lt; n; v++) dp[1 &lt;&lt; v][v] = W(0);
+    for (int mask = 1; mask &lt; (1 &lt;&lt; n); mask++)
+        for (int v = 0; v &lt; n; v++) {
+            if (!(mask &gt;&gt; v &amp; 1) || dp[mask][v] &gt;= INF) continue;
+            for (int to = 0; to &lt; n; to++)
+                if (!(mask &gt;&gt; to &amp; 1) &amp;&amp; cost[v][to] &lt; INF)
+                    dp[mask | 1 &lt;&lt; to][to] = std::min(dp[mask | 1 &lt;&lt; to][to], dp[mask][v] + cost[v][to]);
+        }
+    W best = INF;
+    for (int v = 0; v &lt; n; v++) best = std::min(best, dp[(1 &lt;&lt; n) - 1][v]);
+    return best;
+}
+
+template &lt;class W&gt;
+W tsp_cycle(const std::vector&lt;std::vector&lt;W&gt;&gt;&amp; cost) {
+    int n = (int)cost.size();
+    const W INF = std::numeric_limits&lt;W&gt;::max() / 2;
+    if (n == 1) return W(0);
+    std::vector&lt;std::vector&lt;W&gt;&gt; dp(1 &lt;&lt; n, std::vector&lt;W&gt;(n, INF));
+    dp[1][0] = W(0);
+    for (int mask = 1; mask &lt; (1 &lt;&lt; n); mask += 2)  // masks containing vertex 0
+        for (int v = 0; v &lt; n; v++) {
+            if (!(mask &gt;&gt; v &amp; 1) || dp[mask][v] &gt;= INF) continue;
+            for (int to = 0; to &lt; n; to++)
+                if (!(mask &gt;&gt; to &amp; 1) &amp;&amp; cost[v][to] &lt; INF)
+                    dp[mask | 1 &lt;&lt; to][to] = std::min(dp[mask | 1 &lt;&lt; to][to], dp[mask][v] + cost[v][to]);
+        }
+    W best = INF;
+    for (int v = 1; v &lt; n; v++)
+        if (dp[(1 &lt;&lt; n) - 1][v] &lt; INF &amp;&amp; cost[v][0] &lt; INF) best = std::min(best, dp[(1 &lt;&lt; n) - 1][v] + cost[v][0]);
+    return best;
+}
+
+template &lt;class T&gt;
+T count_hamiltonian_paths(const std::vector&lt;std::vector&lt;int&gt;&gt;&amp; adj_matrix) {
+    int n = (int)adj_matrix.size();
+    std::vector&lt;std::vector&lt;T&gt;&gt; dp(1 &lt;&lt; n, std::vector&lt;T&gt;(n, T(0)));
+    for (int v = 0; v &lt; n; v++) dp[1 &lt;&lt; v][v] = T(1);
+    for (int mask = 1; mask &lt; (1 &lt;&lt; n); mask++)
+        for (int v = 0; v &lt; n; v++) {
+            if (!(mask &gt;&gt; v &amp; 1) || dp[mask][v] == T(0)) continue;
+            for (int to = 0; to &lt; n; to++)
+                if (!(mask &gt;&gt; to &amp; 1) &amp;&amp; adj_matrix[v][to]) dp[mask | 1 &lt;&lt; to][to] = dp[mask | 1 &lt;&lt; to][to] + dp[mask][v];
+        }
+    T total = T(0);
+    for (int v = 0; v &lt; n; v++) total = total + dp[(1 &lt;&lt; n) - 1][v];
+    return total;
+}
+
+template &lt;class Fits&gt;
+int min_partition_into_groups(int n, Fits fits) {
+    const int INF = 1e9;
+    std::vector&lt;int&gt; dp(1 &lt;&lt; n, INF);
+    dp[0] = 0;
+    for (int mask = 1; mask &lt; (1 &lt;&lt; n); mask++)
+        for (int sub = mask; sub; sub = (sub - 1) &amp; mask)  // enumerate submasks: O(3^n) overall
+            if (dp[mask ^ sub] + 1 &lt; dp[mask] &amp;&amp; fits(sub)) dp[mask] = dp[mask ^ sub] + 1;
+    return dp[(1 &lt;&lt; n) - 1];
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../07_dp/lis/lis.html">← Longest increasing subsequence</a></span><span><a href="../../07_dp/digit_dp/digit_dp.html">Digit DP →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

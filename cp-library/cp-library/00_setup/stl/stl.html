@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STL for competitive programming</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Setup: template, fast I/O, STL</span></div></header><main>
+<span class="badge" style="background:#8a8a8a">Newbie</span> <span class="path">00_setup/stl/stl_reference.cpp</span>
+<h1>STL for competitive programming</h1>
+<p class="lede">Every standard container and algorithm you will use, with complexities and the classic traps. The .cpp is a runnable demo.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p>The STL (Standard Template Library) is the toolbox that ships with C++. <code>stl_reference.cpp</code> is a <strong>runnable</strong> tour: compile it and read the output side by side with the code.</p>
+<h3>Containers</h3>
+<table>
+<thead>
+<tr>
+<th>Container</th>
+<th>Think of it as</th>
+<th>Key operations</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vector&lt;T&gt;</code></td>
+<td>resizable array</td>
+<td><code>push_back</code>, <code>pop_back</code>, <code>v[i]</code>, <code>size</code></td>
+<td>O(1) (amortised)</td>
+</tr>
+<tr>
+<td><code>deque&lt;T&gt;</code></td>
+<td>array open at both ends</td>
+<td><code>push_front/back</code>, <code>pop_front/back</code>, <code>d[i]</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>stack&lt;T&gt;</code> / <code>queue&lt;T&gt;</code></td>
+<td>plate pile / waiting line</td>
+<td><code>push</code>, <code>pop</code>, <code>top</code> / <code>front</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>priority_queue&lt;T&gt;</code></td>
+<td>"always give me the biggest"</td>
+<td><code>push</code>, <code>pop</code>, <code>top</code></td>
+<td>O(log n), top O(1)</td>
+</tr>
+<tr>
+<td><code>set&lt;T&gt;</code></td>
+<td>sorted, no duplicates</td>
+<td><code>insert</code>, <code>erase</code>, <code>count</code>, <code>lower_bound</code></td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>multiset&lt;T&gt;</code></td>
+<td>sorted, duplicates allowed</td>
+<td>same as set</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>map&lt;K,V&gt;</code></td>
+<td>sorted dictionary</td>
+<td><code>m[k]</code>, <code>find</code>, <code>erase</code>, <code>lower_bound</code></td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>unordered_map/set</code></td>
+<td>hash table</td>
+<td>same, no ordering</td>
+<td>O(1) average</td>
+</tr>
+<tr>
+<td><code>bitset&lt;N&gt;</code></td>
+<td>N bits packed 64 per word</td>
+<td><code>&amp;,|,^,&lt;&lt;,&gt;&gt;</code>, <code>count</code>, <code>test</code></td>
+<td>O(N/64)</td>
+</tr>
+<tr>
+<td><code>list&lt;T&gt;</code></td>
+<td>linked list</td>
+<td>insert/erase at an iterator</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>pair</code>, <code>tuple</code>, <code>array</code></td>
+<td>small fixed records</td>
+<td>compare lexicographically</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3>Algorithms (<code>&lt;algorithm&gt;</code>, <code>&lt;numeric&gt;</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Does</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sort(b, e)</code> / <code>sort(b, e, cmp)</code></td>
+<td>sort</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><code>stable_sort</code></td>
+<td>sort, equal elements keep order</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><code>lower_bound / upper_bound</code></td>
+<td>first <code>≥ x</code> / first <code>&gt; x</code> in a <strong>sorted</strong> range</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>binary_search</code>, <code>equal_range</code></td>
+<td>membership / all copies of x</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>unique</code> (+ <code>erase</code>)</td>
+<td>remove adjacent duplicates</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>nth_element</code></td>
+<td>put the k-th smallest at position k</td>
+<td>O(n) average</td>
+</tr>
+<tr>
+<td><code>min_element / max_element / accumulate / count_if</code></td>
+<td>scans</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>next_permutation</code></td>
+<td>next arrangement (loop for all n!)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>reverse, rotate, fill, iota, partial_sum</code></td>
+<td>array utilities</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>gcd, lcm</code> (C++17)</td>
+<td>number theory</td>
+<td>O(log)</td>
+</tr>
+<tr>
+<td><code>__builtin_popcount / clz / ctz</code> (GCC)</td>
+<td>count / leading / trailing bits</td>
+<td>O(1)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>The five classic traps</strong>
+1. <code>accumulate(v.begin(), v.end(), 0)</code> sums in <strong>int</strong> and overflows. Write <code>0LL</code>.
+2. For a <code>set</code>, call <code>s.lower_bound(x)</code>, <strong>not</strong> <code>lower_bound(s.begin(), s.end(), x)</code> — the second is O(n).
+3. <code>multiset::erase(x)</code> deletes <strong>all</strong> copies. To delete one: <code>ms.erase(ms.find(x))</code>.
+4. <code>map[k]</code> <strong>creates</strong> <code>k</code> if missing. Use <code>count</code> or <code>find</code> just to check.
+5. <code>unordered_map</code> with default hashing can be hacked on Codeforces (forced collisions → O(n) per operation). Use the <code>SafeHash</code> from the file.</p>
+<p>Also: a custom comparator must be <strong>strict</strong> (<code>&lt;</code>, never <code>&lt;=</code>), or <code>sort</code> can crash.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>vector.</strong> Stores elements in one contiguous block with some spare <em>capacity</em>. When the block fills, it allocates a block twice as big and moves everything. Doubling means each element is moved only O(1) times on average, so <code>push_back</code> is "amortised O(1)". Contiguous memory is also why vectors are the fastest container for scanning: the CPU cache loves it.</p>
+<p><strong>deque.</strong> A list of fixed-size blocks plus an index of blocks, so both ends can grow without moving everything.</p>
+<p><strong>priority_queue.</strong> A <em>binary heap</em> inside a vector: element <code>i</code> has children <code>2i+1</code> and <code>2i+2</code>, and every parent is ≥ its children. <code>push</code> adds at the end and "bubbles up"; <code>pop</code> moves the last element to the root and "sinks it down". Each is one path of length log n.</p>
+<p><strong>set / map / multiset.</strong> A <em>red-black tree</em>: a binary search tree that recolours and rotates nodes after each change so its height stays ≤ 2·log n. Because it is a search tree, the elements are always in sorted order, which is what makes <code>lower_bound</code>, <code>begin()</code> (minimum) and <code>rbegin()</code> (maximum) cheap.</p>
+<p><strong>unordered_map.</strong> An array of <em>buckets</em>; a hash function maps the key to a bucket. If keys spread evenly, each bucket holds O(1) items. An attacker who knows the hash can send keys that all land in one bucket — <code>SafeHash</code> mixes the key with a random seed (splitmix64) so that's impossible.</p>
+<p><strong>sort.</strong> GCC uses <em>introsort</em>: quicksort, switching to heapsort if recursion gets too deep, and insertion sort for tiny pieces — guaranteed O(n log n).</p>
+<p><strong>lower_bound.</strong> Binary search: keep a range <code>[lo, hi)</code> whose answer lies inside, look at the middle, discard half. See the binary search guide.</p>
+<p><strong>bitset.</strong> Bits packed into 64-bit words, so an <code>&amp;</code> of two bitsets of size N is only N/64 machine instructions. This "÷64" speed-up turns some O(n²) solutions into fast ones (see knapsack's <code>subset_sum</code>).</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/4/C">CF 4C — Registration system</a> — <code>map&lt;string,int&gt;</code>.</li>
+<li><a href="https://codeforces.com/problemset/problem/6/E">CF 6E — Exposition</a> — <code>multiset</code> for a sliding window max − min.</li>
+<li><a href="https://codeforces.com/problemset/problem/1520/D">CF 1520D — Same Differences</a> — counting with <code>map</code> / sorting.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>00_setup/stl/stl_reference.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>stl_reference.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// STL reference for competitive programming.
+// Every block is runnable: compile and run this file to see each tool in action.
+// g++ -std=c++17 -O2 stl_reference.cpp -o stl &amp;&amp; ./stl
+#include &lt;algorithm&gt;
+#include &lt;array&gt;
+#include &lt;bitset&gt;
+#include &lt;deque&gt;
+#include &lt;functional&gt;
+#include &lt;iostream&gt;
+#include &lt;iterator&gt;
+#include &lt;list&gt;
+#include &lt;map&gt;
+#include &lt;numeric&gt;
+#include &lt;queue&gt;
+#include &lt;random&gt;
+#include &lt;set&gt;
+#include &lt;stack&gt;
+#include &lt;string&gt;
+#include &lt;tuple&gt;
+#include &lt;unordered_map&gt;
+#include &lt;unordered_set&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+#include &lt;chrono&gt;
+
+using namespace std;
+
+template &lt;class C&gt; void show(const string&amp; name, const C&amp; c) {
+    cout &lt;&lt; name &lt;&lt; &quot;: &quot;;
+    for (const auto&amp; x : c) cout &lt;&lt; x &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+}
+
+// Anti-hack hash for unordered_map / unordered_set (prevents adversarial collisions on Codeforces).
+struct SafeHash {
+    static unsigned long long splitmix64(unsigned long long x) {
+        x += 0x9e3779b97f4a7c15ULL;
+        x = (x ^ (x &gt;&gt; 30)) * 0xbf58476d1ce4e5b9ULL;
+        x = (x ^ (x &gt;&gt; 27)) * 0x94d049bb133111ebULL;
+        return x ^ (x &gt;&gt; 31);
+    }
+    size_t operator()(unsigned long long x) const {
+        static const unsigned long long seed = chrono::steady_clock::now().time_since_epoch().count();
+        return splitmix64(x + seed);
+    }
+};
+
+void demo_pair_tuple() {
+    pair&lt;int, string&gt; p = {3, &quot;abc&quot;};
+    auto [num, word] = p;                          // structured binding
+    tuple&lt;int, char, double&gt; t = {1, &#x27;x&#x27;, 2.5};
+    cout &lt;&lt; &quot;pair: &quot; &lt;&lt; num &lt;&lt; &#x27; &#x27; &lt;&lt; word &lt;&lt; &quot;  tuple get&lt;2&gt;: &quot; &lt;&lt; get&lt;2&gt;(t) &lt;&lt; &#x27;\n&#x27;;
+    vector&lt;pair&lt;int, int&gt;&gt; v = {{2, 1}, {1, 5}, {2, 0}};
+    sort(v.begin(), v.end());                      // pairs compare by first, then second
+    for (auto [a, b] : v) cout &lt;&lt; &#x27;(&#x27; &lt;&lt; a &lt;&lt; &#x27;,&#x27; &lt;&lt; b &lt;&lt; &quot;) &quot;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+}
+
+void demo_vector() {
+    vector&lt;int&gt; v = {5, 1, 4};
+    v.push_back(2);                                // O(1) amortized
+    v.emplace_back(3);
+    v.pop_back();                                  // remove last
+    v.insert(v.begin() + 1, 9);                    // O(n)
+    v.erase(v.begin());                            // O(n)
+    show(&quot;vector&quot;, v);
+    vector&lt;vector&lt;int&gt;&gt; grid(3, vector&lt;int&gt;(4, 0)); // 3x4 filled with 0
+    v.assign(5, 7);                                // five 7s
+    v.resize(3);
+    cout &lt;&lt; &quot;size=&quot; &lt;&lt; v.size() &lt;&lt; &quot; empty=&quot; &lt;&lt; v.empty() &lt;&lt; &quot; back=&quot; &lt;&lt; v.back() &lt;&lt; &#x27;\n&#x27;;
+    v.clear();
+    (void)grid;
+}
+
+void demo_sort_search() {
+    vector&lt;int&gt; v = {7, 2, 9, 2, 5};
+    sort(v.begin(), v.end());                                  // ascending, O(n log n)
+    sort(v.begin(), v.end(), greater&lt;int&gt;());                  // descending
+    sort(v.begin(), v.end(), [](int a, int b) { return a &lt; b; }); // custom comparator (strict!)
+    stable_sort(v.begin(), v.end());                           // keeps order of equal elements
+    show(&quot;sorted&quot;, v);
+    // On SORTED ranges:
+    auto lb = lower_bound(v.begin(), v.end(), 5) - v.begin();  // first index with v[i] &gt;= 5
+    auto ub = upper_bound(v.begin(), v.end(), 5) - v.begin();  // first index with v[i] &gt; 5
+    bool has = binary_search(v.begin(), v.end(), 9);
+    auto [lo, hi] = equal_range(v.begin(), v.end(), 2);        // all copies of 2
+    cout &lt;&lt; &quot;lb=&quot; &lt;&lt; lb &lt;&lt; &quot; ub=&quot; &lt;&lt; ub &lt;&lt; &quot; has9=&quot; &lt;&lt; has &lt;&lt; &quot; count2=&quot; &lt;&lt; (hi - lo) &lt;&lt; &#x27;\n&#x27;;
+    v.erase(unique(v.begin(), v.end()), v.end());               // remove duplicates (after sort)
+    show(&quot;unique&quot;, v);
+    vector&lt;int&gt; w = {4, 1, 3, 5, 2};
+    nth_element(w.begin(), w.begin() + 2, w.end());            // w[2] = 3rd smallest, O(n)
+    partial_sort(w.begin(), w.begin() + 2, w.end());           // first 2 sorted
+    cout &lt;&lt; &quot;nth: &quot; &lt;&lt; w[2] &lt;&lt; &#x27;\n&#x27;;
+}
+
+void demo_algorithms() {
+    vector&lt;int&gt; v = {3, 1, 4, 1, 5, 9, 2, 6};
+    cout &lt;&lt; &quot;min=&quot; &lt;&lt; *min_element(v.begin(), v.end())
+         &lt;&lt; &quot; max=&quot; &lt;&lt; *max_element(v.begin(), v.end())
+         &lt;&lt; &quot; sum=&quot; &lt;&lt; accumulate(v.begin(), v.end(), 0LL)        // 0LL so the sum is long long!
+         &lt;&lt; &quot; count1=&quot; &lt;&lt; count(v.begin(), v.end(), 1)
+         &lt;&lt; &quot; evens=&quot; &lt;&lt; count_if(v.begin(), v.end(), [](int x) { return x % 2 == 0; }) &lt;&lt; &#x27;\n&#x27;;
+    auto it = find(v.begin(), v.end(), 5);
+    cout &lt;&lt; &quot;found 5 at &quot; &lt;&lt; (it - v.begin()) &lt;&lt; &#x27;\n&#x27;;
+    reverse(v.begin(), v.end());
+    rotate(v.begin(), v.begin() + 2, v.end());                   // left rotate by 2
+    vector&lt;int&gt; pre(v.size());
+    partial_sum(v.begin(), v.end(), pre.begin());                // prefix sums
+    vector&lt;int&gt; id(5);
+    iota(id.begin(), id.end(), 0);                               // 0 1 2 3 4
+    show(&quot;iota&quot;, id);
+    vector&lt;int&gt; p = {1, 2, 3};
+    do { show(&quot;perm&quot;, p); } while (next_permutation(p.begin(), p.end()));  // all n! orders
+    cout &lt;&lt; &quot;gcd=&quot; &lt;&lt; gcd(12, 18) &lt;&lt; &quot; lcm=&quot; &lt;&lt; lcm(4, 6) &lt;&lt; &#x27;\n&#x27;;
+    cout &lt;&lt; &quot;all positive=&quot; &lt;&lt; all_of(v.begin(), v.end(), [](int x) { return x &gt; 0; }) &lt;&lt; &#x27;\n&#x27;;
+    mt19937 rng(42);
+    shuffle(v.begin(), v.end(), rng);
+    fill(v.begin(), v.end(), 0);
+}
+
+void demo_string() {
+    string s = &quot;hello&quot;;
+    s += &quot; world&quot;;
+    s.push_back(&#x27;!&#x27;);
+    cout &lt;&lt; s.substr(6, 5) &lt;&lt; &#x27; &#x27; &lt;&lt; s.find(&quot;world&quot;) &lt;&lt; &#x27; &#x27; &lt;&lt; (s.find(&quot;xyz&quot;) == string::npos) &lt;&lt; &#x27;\n&#x27;;
+    string num = to_string(12345);
+    long long back = stoll(num);
+    reverse(s.begin(), s.end());
+    sort(num.begin(), num.end());
+    cout &lt;&lt; num &lt;&lt; &#x27; &#x27; &lt;&lt; back &lt;&lt; &#x27; &#x27; &lt;&lt; s.size() &lt;&lt; &#x27;\n&#x27;;
+    char c = &#x27;a&#x27;;
+    cout &lt;&lt; (char)toupper(c) &lt;&lt; &#x27; &#x27; &lt;&lt; isdigit(&#x27;7&#x27;) &lt;&lt; &#x27; &#x27; &lt;&lt; (c - &#x27;a&#x27;) &lt;&lt; &#x27;\n&#x27;;
+}
+
+void demo_stack_queue_deque() {
+    stack&lt;int&gt; st; st.push(1); st.push(2);
+    cout &lt;&lt; &quot;stack top=&quot; &lt;&lt; st.top() &lt;&lt; &#x27;\n&#x27;; st.pop();
+    queue&lt;int&gt; q; q.push(1); q.push(2);
+    cout &lt;&lt; &quot;queue front=&quot; &lt;&lt; q.front() &lt;&lt; &quot; back=&quot; &lt;&lt; q.back() &lt;&lt; &#x27;\n&#x27;; q.pop();
+    deque&lt;int&gt; dq; dq.push_back(1); dq.push_front(0); dq.push_back(2);
+    cout &lt;&lt; &quot;deque &quot; &lt;&lt; dq.front() &lt;&lt; &#x27; &#x27; &lt;&lt; dq.back() &lt;&lt; &#x27; &#x27; &lt;&lt; dq[1] &lt;&lt; &#x27;\n&#x27;;
+    dq.pop_front(); dq.pop_back();
+}
+
+void demo_priority_queue() {
+    priority_queue&lt;int&gt; maxheap;                                   // largest on top
+    priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt; minheap;        // smallest on top
+    for (int x : {5, 1, 8, 3}) maxheap.push(x), minheap.push(x);
+    cout &lt;&lt; &quot;maxheap top=&quot; &lt;&lt; maxheap.top() &lt;&lt; &quot; minheap top=&quot; &lt;&lt; minheap.top() &lt;&lt; &#x27;\n&#x27;;
+    auto cmp = [](const pair&lt;int, int&gt;&amp; a, const pair&lt;int, int&gt;&amp; b) { return a.second &gt; b.second; };
+    priority_queue&lt;pair&lt;int, int&gt;, vector&lt;pair&lt;int, int&gt;&gt;, decltype(cmp)&gt; custom(cmp);
+    custom.push({1, 50}); custom.push({2, 10});
+    cout &lt;&lt; &quot;custom top id=&quot; &lt;&lt; custom.top().first &lt;&lt; &#x27;\n&#x27;;       // smallest .second on top
+}
+
+void demo_set_multiset() {
+    set&lt;int&gt; s = {5, 1, 3};
+    s.insert(2); s.erase(5);
+    cout &lt;&lt; &quot;set has 3: &quot; &lt;&lt; s.count(3) &lt;&lt; &quot; first=&quot; &lt;&lt; *s.begin() &lt;&lt; &quot; last=&quot; &lt;&lt; *s.rbegin() &lt;&lt; &#x27;\n&#x27;;
+    auto it = s.lower_bound(2);                                     // USE s.lower_bound, NOT std::lower_bound (that is O(n))
+    if (it != s.end()) cout &lt;&lt; &quot;first &gt;= 2: &quot; &lt;&lt; *it &lt;&lt; &#x27;\n&#x27;;
+    if (it != s.begin()) cout &lt;&lt; &quot;last &lt; 2: &quot; &lt;&lt; *prev(it) &lt;&lt; &#x27;\n&#x27;;
+    multiset&lt;int&gt; ms = {1, 1, 2};
+    ms.erase(ms.find(1));                                           // erase ONE copy
+    // ms.erase(1) would erase ALL copies!
+    cout &lt;&lt; &quot;multiset count1=&quot; &lt;&lt; ms.count(1) &lt;&lt; &#x27;\n&#x27;;
+    for (auto x : s) cout &lt;&lt; x &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+}
+
+void demo_map() {
+    map&lt;string, int&gt; freq;
+    for (string w : {&quot;a&quot;, &quot;b&quot;, &quot;a&quot;}) freq[w]++;                     // operator[] creates missing keys with 0
+    for (auto&amp; [k, v] : freq) cout &lt;&lt; k &lt;&lt; &#x27;:&#x27; &lt;&lt; v &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+    if (freq.count(&quot;z&quot;) == 0) cout &lt;&lt; &quot;z missing\n&quot;;
+    auto it = freq.find(&quot;a&quot;);
+    if (it != freq.end()) cout &lt;&lt; &quot;a -&gt; &quot; &lt;&lt; it-&gt;second &lt;&lt; &#x27;\n&#x27;;
+    auto first_ge = freq.lower_bound(&quot;b&quot;);
+    cout &lt;&lt; &quot;first key &gt;= b: &quot; &lt;&lt; first_ge-&gt;first &lt;&lt; &#x27;\n&#x27;;
+    freq.erase(&quot;a&quot;);
+    unordered_map&lt;long long, int, SafeHash&gt; fast;                  // O(1) average, use SafeHash on CF
+    fast.reserve(1 &lt;&lt; 10);
+    fast[1000000007LL] = 1;
+    unordered_set&lt;int&gt; us = {1, 2, 3};
+    cout &lt;&lt; &quot;unordered: &quot; &lt;&lt; fast[1000000007LL] &lt;&lt; &#x27; &#x27; &lt;&lt; us.count(2) &lt;&lt; &#x27;\n&#x27;;
+}
+
+void demo_bitset() {
+    bitset&lt;16&gt; b(0b1011);
+    b.set(5); b.reset(0); b.flip(1);
+    cout &lt;&lt; b &lt;&lt; &quot; count=&quot; &lt;&lt; b.count() &lt;&lt; &quot; test3=&quot; &lt;&lt; b.test(3) &lt;&lt; &#x27;\n&#x27;;
+    bitset&lt;16&gt; c = b &lt;&lt; 2;
+    cout &lt;&lt; (b &amp; c) &lt;&lt; &#x27; &#x27; &lt;&lt; (b | c) &lt;&lt; &#x27; &#x27; &lt;&lt; (b ^ c) &lt;&lt; &#x27;\n&#x27;;
+    cout &lt;&lt; &quot;first set bit: &quot; &lt;&lt; b._Find_first() &lt;&lt; &#x27;\n&#x27;;          // GCC extension
+}
+
+void demo_builtin_bits() {
+    unsigned x = 0b101100;
+    long long y = 1LL &lt;&lt; 40;
+    cout &lt;&lt; &quot;popcount=&quot; &lt;&lt; __builtin_popcount(x)
+         &lt;&lt; &quot; ctz=&quot; &lt;&lt; __builtin_ctz(x)                             // trailing zeros (x != 0)
+         &lt;&lt; &quot; clz=&quot; &lt;&lt; __builtin_clz(x)                             // leading zeros in 32 bits (x != 0)
+         &lt;&lt; &quot; highest bit=&quot; &lt;&lt; 31 - __builtin_clz(x)
+         &lt;&lt; &quot; popcountll=&quot; &lt;&lt; __builtin_popcountll(y) &lt;&lt; &#x27;\n&#x27;;
+}
+
+void demo_list() {
+    list&lt;int&gt; l = {1, 2, 3};
+    auto it = next(l.begin());
+    l.insert(it, 9);                                                // O(1) insert anywhere given an iterator
+    l.erase(it);
+    show(&quot;list&quot;, l);
+}
+
+void demo_misc() {
+    array&lt;int, 3&gt; a = {3, 1, 2};
+    sort(a.begin(), a.end());
+    show(&quot;array&quot;, a);
+    int x = 5, y = 7;
+    swap(x, y);
+    cout &lt;&lt; max({1, 9, 4}) &lt;&lt; &#x27; &#x27; &lt;&lt; min(x, y) &lt;&lt; &#x27; &#x27; &lt;&lt; abs(-3) &lt;&lt; &#x27;\n&#x27;;
+    vector&lt;int&gt; v = {1, 2, 3, 4};
+    vector&lt;int&gt; out;
+    copy_if(v.begin(), v.end(), back_inserter(out), [](int z) { return z % 2; });
+    show(&quot;odds&quot;, out);
+    vector&lt;int&gt; sq(v.size());
+    transform(v.begin(), v.end(), sq.begin(), [](int z) { return z * z; });
+    show(&quot;squares&quot;, sq);
+    vector&lt;int&gt; s1 = {1, 2, 3}, s2 = {2, 3, 4}, inter, uni;
+    set_intersection(s1.begin(), s1.end(), s2.begin(), s2.end(), back_inserter(inter));
+    set_union(s1.begin(), s1.end(), s2.begin(), s2.end(), back_inserter(uni));
+    show(&quot;intersection&quot;, inter);
+    show(&quot;union&quot;, uni);
+}
+
+int main() {
+    demo_pair_tuple();
+    demo_vector();
+    demo_sort_search();
+    demo_algorithms();
+    demo_string();
+    demo_stack_queue_deque();
+    demo_priority_queue();
+    demo_set_multiset();
+    demo_map();
+    demo_bitset();
+    demo_builtin_bits();
+    demo_list();
+    demo_misc();
+    return 0;
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../00_setup/template/template.html">← Contest template (boilerplate)</a></span><span><a href="../../00_setup/fast_io/fast_io.html">Fast I/O →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ternary search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Basics</span></div></header><main>
+<span class="badge" style="background:#03a89e">Specialist</span> <span class="path">01_basics/ternary_search/ternary_search.cpp</span>
+<h1>Ternary search</h1>
+<p class="lede">Minimum (or maximum) of a function that goes down and then up, without derivatives.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> <code>f(x)</code> is <strong>unimodal</strong>: strictly decreasing, then strictly increasing (a "valley"). You want the bottom. Typical: cost of placing a meeting point, a convex cost in one variable.</p>
+<pre><code class="language-cpp">auto [x, best] = ternary_search_int(0LL, (long long)1e9, [&amp;](long long x) { return cost(x); });
+double xr = ternary_search_real(-1e4, 1e4, [&amp;](double x) { return dist(x); });
+// maximum instead: minimise -f(x)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Returns</th>
+<th>Evaluations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ternary_search_int(lo, hi, f)</code></td>
+<td><code>{argmin, f(argmin)}</code> on <code>[lo, hi]</code></td>
+<td>≈ 2·log₁.₅(range)</td>
+</tr>
+<tr>
+<td><code>ternary_search_real(lo, hi, f, it=200)</code></td>
+<td>argmin (approx.)</td>
+<td>2·<code>it</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotchas.</strong> Flat regions (equal values) away from the minimum break ternary search — the comparison can't tell which side to drop. If <code>f</code> is convex but may have plateaus, binary search on the <em>slope</em> instead: <code>first_true(lo, hi, [&amp;](x){ return f(x+1) - f(x) &gt;= 0; })</code>.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Idea.</strong> Pick two points that split <code>[lo, hi]</code> into thirds, <code>m1 &lt; m2</code>. Compare <code>f(m1)</code> and <code>f(m2)</code>:</p>
+<ul>
+<li>If <code>f(m1) &lt; f(m2)</code>, the valley's bottom can't be right of <code>m2</code> (from <code>m2</code> onwards the function is already going up, or else <code>f(m2)</code> would be smaller), so drop <code>(m2, hi]</code>.</li>
+<li>Otherwise drop <code>[lo, m1)</code>.</li>
+</ul>
+<p>Each step throws away a third, so after k steps the range is (2/3)ᵏ of the original — logarithmic.</p>
+<p><strong>Integer version.</strong> We stop when only ≤ 3 candidates remain and simply try them all; this avoids off-by-one headaches with <code>m1 == m2</code>.</p>
+<p><strong>Real version.</strong> Fixed 200 iterations shrinks the range by (2/3)²⁰⁰ ≈ 10⁻³⁵ — far below double precision, and never loops forever.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1355/E">CF 1355E — Restorer Distance</a> — cost as a function of the final height.</li>
+<li><a href="https://codeforces.com/problemset/problem/578/C">CF 578C — Weakness and Poorness</a> — ternary search on a real x.</li>
+<li><a href="https://codeforces.com/problemset/problem/439/D">CF 439D — Devu and his Brother</a> — convex cost in the threshold.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>01_basics/ternary_search/ternary_search.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>ternary_search.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Ternary search: find the minimum of a unimodal function (decreases, then increases).
+// For a maximum, pass a function returning -f(x).
+
+// Integer domain [lo, hi] (inclusive). f must be strictly decreasing then strictly increasing
+// (plateaus only allowed at the minimum). Returns {argmin, f(argmin)}.
+template &lt;class T, class F&gt;
+auto ternary_search_int(T lo, T hi, F f) {
+    while (hi - lo &gt; 2) {
+        T m1 = lo + (hi - lo) / 3;
+        T m2 = hi - (hi - lo) / 3;
+        if (f(m1) &lt; f(m2)) hi = m2 - 1;
+        else lo = m1 + 1;
+    }
+    T best = lo;
+    auto best_val = f(lo);
+    for (T x = lo + 1; x &lt;= hi; x++) {
+        auto v = f(x);
+        if (v &lt; best_val) best_val = v, best = x;
+    }
+    return std::make_pair(best, best_val);
+}
+
+// Real domain [lo, hi]. Returns the argmin (approximately).
+template &lt;class T, class F&gt;
+T ternary_search_real(T lo, T hi, F f, int iterations = 200) {
+    for (int it = 0; it &lt; iterations; it++) {
+        T m1 = lo + (hi - lo) / 3;
+        T m2 = hi - (hi - lo) / 3;
+        if (f(m1) &lt; f(m2)) hi = m2;
+        else lo = m1;
+    }
+    return (lo + hi) / 2;
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../01_basics/two_pointers/two_pointers.html">← Two pointers (sliding window)</a></span><span><a href="../../02_data_structures/dsu/dsu.html">Disjoint Set Union (Union-Find) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2-SAT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Graphs</span></div></header><main>
+<span class="badge" style="background:#a24ccf">Candidate Master</span> <span class="path">04_graphs/two_sat/two_sat.cpp</span>
+<h1>2-SAT</h1>
+<p class="lede">Decide if boolean variables can satisfy many &quot;A or B&quot; constraints, and produce an assignment — O(n + m).</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> Each item has two choices (on/off, left/right, group A/B) and every constraint involves at most <strong>two</strong> items: "if x then not y", "x and y can't both be true", "exactly one of them". (Three-item constraints are NP-hard in general — 3-SAT.)</p>
+<pre><code class="language-cpp">// Requires SCC (04_graphs/scc/scc.cpp)
+TwoSAT ts(n);
+ts.add_clause(i, true, j, false);       // x_i OR (NOT x_j)
+ts.add_implication(i, true, j, true);   // x_i -&gt; x_j
+ts.must_be(i, false);                   // x_i = false
+ts.at_most_one(i, true, j, true);       // not both
+ts.equal(i, j);  ts.different(i, j);
+if (ts.satisfiable()) { /* ts.answer[i] */ }
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>everything</td>
+<td>O(n + number of clauses)</td>
+</tr>
+</tbody>
+</table>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Implication graph.</strong> Make two nodes per variable: "xᵢ is true" and "xᵢ is false". A clause (a ∨ b) is the same as two implications: ¬a → b and ¬b → a ("if a fails, b must hold"). Add those as directed edges.</p>
+<p><strong>Contradiction.</strong> If xᵢ implies ¬xᵢ <em>and</em> ¬xᵢ implies xᵢ (they are in the same strongly connected component), no assignment works. Otherwise a solution always exists.</p>
+<p><strong>Building the answer.</strong> Condense the graph into SCCs in topological order. For each variable, choose the literal whose component comes <strong>later</strong> in topological order. Intuition: a later component has fewer consequences "downstream"; choosing it can't force a contradiction, because if xᵢ is later than ¬xᵢ then no path goes from xᵢ to ¬xᵢ.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/776/D">CF 776D — The Door Problem</a> — each door's two switches must be equal/different.</li>
+<li><a href="https://codeforces.com/problemset/problem/228/E">CF 228E — The Road to Berland is Paved With Good Intentions</a> — each road toggled by its endpoints' choices.</li>
+<li><a href="https://codeforces.com/problemset/problem/1215/F">CF 1215F — Radio Stations</a> — 2-SAT with prefix variables for ranges.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>04_graphs/two_sat/two_sat.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>two_sat.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// 2-SAT: n boolean variables, clauses of the form (x_i == f) OR (x_j == g). O(n + clauses).
+//
+//   TwoSAT ts(n);
+//   ts.add_clause(i, true, j, false);   // x_i OR (NOT x_j)
+//   ts.add_implication(i, true, j, true); // x_i -&gt; x_j
+//   ts.must_be(i, false);               // force x_i = false
+//   ts.at_most_one(i, true, j, true);   // NOT (x_i AND x_j)
+//   if (ts.satisfiable()) ts.answer[i]
+// Requires: SCC  (04_graphs/scc/scc.cpp)
+struct TwoSAT {
+    int n;
+    std::vector&lt;std::vector&lt;int&gt;&gt; g;  // node 2i = &quot;x_i true&quot;, 2i+1 = &quot;x_i false&quot;
+    std::vector&lt;bool&gt; answer;
+
+    explicit TwoSAT(int n_) : n(n_), g(2 * n_), answer(n_) {}
+
+    static int node(int i, bool value) { return 2 * i + (value ? 0 : 1); }
+
+    void add_clause(int i, bool f, int j, bool g_) {
+        // (a OR b)  ==  (NOT a -&gt; b) AND (NOT b -&gt; a)
+        g[node(i, !f)].push_back(node(j, g_));
+        g[node(j, !g_)].push_back(node(i, f));
+    }
+    void add_implication(int i, bool f, int j, bool g_) { add_clause(i, !f, j, g_); }
+    void must_be(int i, bool f) { add_clause(i, f, i, f); }
+    void at_most_one(int i, bool f, int j, bool g_) { add_clause(i, !f, j, !g_); }
+    void equal(int i, int j) { add_implication(i, true, j, true), add_implication(j, true, i, true); }
+    void different(int i, int j) { add_clause(i, true, j, true), add_clause(i, false, j, false); }
+
+    bool satisfiable() {
+        SCC scc(g);
+        for (int i = 0; i &lt; n; i++) {
+            int t = scc.comp[node(i, true)], f = scc.comp[node(i, false)];
+            if (t == f) return false;      // x_i &lt;-&gt; NOT x_i : contradiction
+            answer[i] = t &gt; f;             // pick the literal that comes LATER in topological order
+        }
+        return true;
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../04_graphs/scc/scc.html">← Strongly Connected Components</a></span><span><a href="../../04_graphs/dinic/dinic.html">Maximum flow (Dinic) and minimum cut →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

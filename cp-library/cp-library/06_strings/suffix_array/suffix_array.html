@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suffix array + LCP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Strings</span></div></header><main>
+<span class="badge" style="background:#e08a00">Master</span> <span class="path">06_strings/suffix_array/suffix_array.cpp</span>
+<h1>Suffix array + LCP</h1>
+<p class="lede">All suffixes in sorted order and the common prefix of neighbours — distinct substrings, LCP of any two suffixes, substring search.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<pre><code class="language-cpp">SuffixArray sa(s);           // string or vector&lt;int&gt;
+sa.sa[i];                    // starting index of the i-th smallest suffix
+sa.rank[p];                  // where suffix p is in the sorted order
+sa.lcp[i];                   // longest common prefix of suffixes sa[i] and sa[i+1]
+sa.distinct_substrings();
+
+// Requires SparseTable for O(1) LCP of ANY two suffixes:
+SuffixLCP q(sa);
+q.query(p1, p2);             // LCP of s[p1..] and s[p2..]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>build (SA + LCP)</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><code>SuffixLCP</code> build / query</td>
+<td>O(n log n) / O(1)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Typical uses.</strong> Number of distinct substrings = n(n+1)/2 − Σ lcp. Longest repeated substring = max lcp. Longest common substring of A and B: build on <code>A + '#' + B</code>, take max lcp between neighbours from different sides. Find a pattern: binary search over <code>sa</code>.</p>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Sorting suffixes by doubling.</strong> Comparing suffixes directly is slow. Instead sort them by their first 1 character, then first 2, then 4, 8, … Each round uses the previous ranks: the first 2k characters of suffix i are described by the pair <code>(rank_k[i], rank_k[i + k])</code> — the ranks of its two halves. Sorting pairs of numbers is easy, and after ⌈log n⌉ rounds all ranks are different.</p>
+<p><strong>Radix sort per round.</strong> The second key order comes for free: suffixes whose second half is empty (i ≥ n − k) come first, then the rest in the previous sorted order shifted by k. One stable counting sort by the first key finishes the round in O(n). Total O(n log n), and the loop stops early once all ranks are distinct.</p>
+<p><strong>Kasai's LCP in O(n).</strong> Process suffixes in text order (i = 0, 1, 2, …). If suffix i has LCP h with its sorted neighbour, then suffix i+1 has LCP at least h − 1 with <em>its</em> neighbour (drop the first letter of both). So h decreases by at most 1 per step and increases at most n times overall.</p>
+<p><strong>LCP of any two suffixes</strong> = minimum of <code>lcp</code> between their positions in the sorted order — a range minimum query, answered by a sparse table.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/123/D">CF 123D — String</a> — sum over distinct substrings of occ·(occ+1)/2 with LCP intervals.</li>
+<li><a href="https://codeforces.com/problemset/problem/873/F">CF 873F — Forbidden Indices</a> — max length × occurrences, using LCP + stack (reversed string).</li>
+<li><a href="https://codeforces.com/problemset/problem/802/I">CF 802I — Fake News (hard)</a> — Σ occ² over all substrings.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>06_strings/suffix_array/suffix_array.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>suffix_array.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Suffix array (prefix doubling + radix sort, O(n log n)) and LCP array (Kasai, O(n)).
+//
+//   SuffixArray sa(s);            // s: std::string or std::vector&lt;int&gt;
+//   sa.sa[i]    -&gt; start of the i-th smallest suffix
+//   sa.rank[p]  -&gt; position of suffix p in sa
+//   sa.lcp[i]   -&gt; LCP of suffixes sa[i] and sa[i+1]   (size n-1)
+//   sa.distinct_substrings()
+//   sa.lcp_query(p, q) -&gt; LCP of suffixes starting at p and q in O(1)  (calls build_lcp_table() once)
+// Requires: SparseTable (02_data_structures/sparse_table/sparse_table.cpp) only for lcp_query.
+struct SuffixArray {
+    int n;
+    std::vector&lt;int&gt; sa, rank, lcp;
+
+    template &lt;class Seq&gt;
+    explicit SuffixArray(const Seq&amp; s) : n((int)s.size()), sa(n), rank(n) {
+        if (n == 0) return;
+        std::vector&lt;int&gt; vals(s.begin(), s.end()), sorted_vals = vals;
+        std::sort(sorted_vals.begin(), sorted_vals.end());
+        sorted_vals.erase(std::unique(sorted_vals.begin(), sorted_vals.end()), sorted_vals.end());
+        for (int i = 0; i &lt; n; i++) rank[i] = int(std::lower_bound(sorted_vals.begin(), sorted_vals.end(), vals[i]) - sorted_vals.begin());
+        std::iota(sa.begin(), sa.end(), 0);
+        std::sort(sa.begin(), sa.end(), [&amp;](int a, int b) { return rank[a] &lt; rank[b]; });
+        std::vector&lt;int&gt; tmp(n), cnt(std::max(n, (int)sorted_vals.size()) + 1), sa2(n);
+        for (int k = 1;; k &lt;&lt;= 1) {
+            // sort by (rank[i], rank[i+k]) : second key first via shifting, then stable counting sort by first key
+            int p = 0;
+            for (int i = n - k; i &lt; n; i++) sa2[p++] = i;  // suffixes with empty second half come first
+            for (int i = 0; i &lt; n; i++) if (sa[i] &gt;= k) sa2[p++] = sa[i] - k;
+            std::fill(cnt.begin(), cnt.end(), 0);
+            for (int i = 0; i &lt; n; i++) cnt[rank[i]]++;
+            for (size_t i = 1; i &lt; cnt.size(); i++) cnt[i] += cnt[i - 1];
+            for (int i = n - 1; i &gt;= 0; i--) sa[--cnt[rank[sa2[i]]]] = sa2[i];
+            tmp[sa[0]] = 0;
+            for (int i = 1; i &lt; n; i++) {
+                int a = sa[i - 1], b = sa[i];
+                bool same = rank[a] == rank[b] &amp;&amp; (a + k &lt; n ? rank[a + k] : -1) == (b + k &lt; n ? rank[b + k] : -1);
+                tmp[b] = tmp[a] + (same ? 0 : 1);
+            }
+            rank.swap(tmp);
+            if (rank[sa[n - 1]] == n - 1) break;  // all ranks distinct: done
+        }
+        // Kasai
+        lcp.assign(std::max(0, n - 1), 0);
+        for (int i = 0, h = 0; i &lt; n; i++) {
+            if (rank[i] == n - 1) { h = 0; continue; }
+            int j = sa[rank[i] + 1];
+            while (i + h &lt; n &amp;&amp; j + h &lt; n &amp;&amp; vals[i + h] == vals[j + h]) h++;
+            lcp[rank[i]] = h;
+            if (h) h--;
+        }
+    }
+
+    long long distinct_substrings() const {
+        long long total = 1LL * n * (n + 1) / 2;
+        for (int x : lcp) total -= x;
+        return total;
+    }
+};
+
+// O(1) LCP of any two suffixes. Build once: SuffixLCP q(sa);  q.query(p1, p2)
+struct SuffixLCP {
+    const SuffixArray&amp; sa;
+    SparseTable&lt;int, int (*)(int, int)&gt; st;
+    static int min_int(int a, int b) { return a &lt; b ? a : b; }
+    explicit SuffixLCP(const SuffixArray&amp; s)
+        : sa(s), st(s.lcp.empty() ? std::vector&lt;int&gt;{0} : s.lcp, &amp;SuffixLCP::min_int) {}
+    int query(int p, int q) const {
+        if (p == q) return sa.n - p;
+        int a = sa.rank[p], b = sa.rank[q];
+        if (a &gt; b) std::swap(a, b);
+        return st.query(a, b);
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../06_strings/aho_corasick/aho_corasick.html">← Aho-Corasick (multi-pattern matching)</a></span><span><a href="../../06_strings/palindromic_tree/palindromic_tree.html">Palindromic tree (eertree) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

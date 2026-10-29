@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DP optimizations (D&amp;C, Knuth, CHT, Aliens)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Dynamic programming</span></div></header><main>
+<span class="badge" style="background:#e03c3c">Grandmaster</span> <span class="path">07_dp/dp_optimizations/dp_optimizations.cpp</span>
+<h1>DP optimizations (D&amp;C, Knuth, CHT, Aliens)</h1>
+<p class="lede">Four standard ways to cut a slow DP from O(k·n²) or O(n³) down to O(k·n log n), O(n²), O(n) or O(n log C).</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>DP shape</th>
+<th>Condition</th>
+<th>Speed-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Divide &amp; Conquer</strong></td>
+<td><code>dp[i][j] = min_{p&lt;j} dp[i−1][p] + cost(p, j)</code></td>
+<td>optimal p is monotone in j (cost satisfies the quadrangle inequality)</td>
+<td>O(k n²) → O(k n log n)</td>
+</tr>
+<tr>
+<td><strong>Knuth</strong></td>
+<td><code>dp[l][r] = min_{l&lt;m&lt;r} dp[l][m] + dp[m][r] + w(l, r)</code></td>
+<td>opt(l, r−1) ≤ opt(l, r) ≤ opt(l+1, r)</td>
+<td>O(n³) → O(n²)</td>
+</tr>
+<tr>
+<td><strong>Convex Hull Trick</strong></td>
+<td><code>dp[i] = min_j (k_j · x_i + b_j)</code></td>
+<td>slopes monotone &amp; queries monotone (else Li Chao)</td>
+<td>O(n²) → O(n)</td>
+</tr>
+<tr>
+<td><strong>Aliens / WQS</strong></td>
+<td>"use exactly k items"</td>
+<td>answer(k) convex in k</td>
+<td>removes the k dimension: × O(log C)</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-cpp">// split [0, n) into k segments minimising sum of cost(l, r):
+long long best = divide_conquer_dp&lt;long long&gt;(n, k, [&amp;](int l, int r) { return cost(l, r); });
+
+// optimal merging of adjacent piles, w(l, r) = sum of a[l..r):
+long long m = knuth_dp&lt;long long&gt;(n, [&amp;](int l, int r) { return pre[r] - pre[l]; });
+
+MonotoneCHT&lt;long long&gt; cht;         // add slopes in non-increasing order, query x non-decreasing
+cht.add(k, b);  cht.query(x);       // min of k*x + b
+
+// solve(lambda) -&gt; {min over solutions of (cost - lambda*count), count of that optimum (largest on ties)}
+long long ans = aliens(k, -1e12, 1e12, solve);
+</code></pre>
+<p><strong>Quadrangle inequality</strong> (for D&amp;C and Knuth): <code>cost(a, c) + cost(b, d) ≤ cost(a, d) + cost(b, c)</code> for a ≤ b ≤ c ≤ d. True for things like (segment sum)², segment variance, number of inversions in a segment… When unsure: write the O(n²) DP, print opt indices on random tests, and check they're monotone.</p>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Divide &amp; Conquer.</strong> For one layer, compute <code>dp[mid]</code> for the middle j by trying all p in the allowed window [optL, optR]; let <code>best_p</code> be the winner. Because opt is monotone, every j &lt; mid has opt ≤ best_p and every j &gt; mid has opt ≥ best_p. Recurse on both halves with the narrowed windows. Each recursion level scans O(n) candidates in total and there are log n levels.</p>
+<p><strong>Knuth.</strong> Computing intervals by increasing length, the optimal split of [l, r) lies between the optimal splits of [l, r−1) and [l+1, r). Summing those window sizes over all l for a fixed length telescopes to O(n), so O(n²) overall.</p>
+<p><strong>Convex Hull Trick.</strong> Each j gives a line y = k_j·x + b_j; dp[i] is the lowest line at x_i — the <em>lower envelope</em>. With slopes added in decreasing order, a new line can only make lines at the end of the deque useless (<code>bad()</code> checks whether the middle line is ever the minimum, via intersection points, using <code>__int128</code> to avoid overflow). With non-decreasing queries, lines at the front that are no longer best never will be again, so pop them. Each line enters and leaves once: O(n).</p>
+<p><strong>Aliens trick (Lagrangian relaxation).</strong> "Exactly k items" adds a whole DP dimension. Instead give each item a reward λ (cost − λ·count) and solve without the limit — usually an easy O(n) or O(n log n) DP. A bigger λ makes the optimum use more items. If answer(k) is convex in k, some λ makes k optimal; binary search for the smallest λ whose optimum uses ≥ k items, and undo the reward: answer = value + λ·k. (Ties must report the largest count for this formula to be exact.)</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/321/E">CF 321E — Ciel and Gondolas</a> — divide &amp; conquer optimization (fast I/O needed).</li>
+<li><a href="https://codeforces.com/problemset/problem/868/F">CF 868F — Yet Another Minimization Problem</a> — D&amp;C with a Mo-like moving cost window.</li>
+<li><a href="https://codeforces.com/problemset/problem/1279/F">CF 1279F — New Year and Handle Change</a> — Aliens trick over k segments.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>07_dp/dp_optimizations/dp_optimizations.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>dp_optimizations.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// DP speed-ups.
+//
+// 1) Divide &amp; Conquer optimization                         O(k n log n)
+//    dp[i][j] = min over p &lt; j of dp[i-1][p] + cost(p, j)   when opt(i, j) &lt;= opt(i, j+1)
+//    (holds when cost satisfies the quadrangle inequality, e.g. cost = (sum of a segment)^2 )
+//    divide_conquer_dp(n, k, cost) -&gt; minimal cost of splitting [0, n) into exactly k non-empty segments,
+//    cost(l, r) = cost of segment [l, r).
+//
+// 2) Knuth optimization                                      O(n^2)
+//    dp[l][r] = min over l &lt; m &lt; r of dp[l][m] + dp[m][r] + w(l, r) when opt(l, r-1) &lt;= opt(l, r) &lt;= opt(l+1, r)
+//    knuth_dp(n, w) -&gt; dp[0][n]  (e.g. optimal merging of adjacent piles, w = sum of the range)
+//
+// 3) Monotone Convex Hull Trick                              O(n) amortized
+//    MonotoneCHT: add lines with DECREASING slopes, query min at INCREASING x.
+//    (For arbitrary order use LiChao from 02_data_structures/li_chao_tree.)
+//
+// 4) Aliens trick / WQS binary search (&quot;exactly k items&quot; -&gt; penalty lambda)
+//    aliens(k, lo, hi, solve): solve(lambda) must return {min over solutions of (cost - lambda * count),
+//    count used by that optimum (take the LARGEST count among ties)}. Requires answer(k) convex in k
+//    (minimisation). Search range [lo, hi] for lambda, e.g. [-1e12, 1e12]  (integer costs).
+template &lt;class T, class Cost&gt;
+T divide_conquer_dp(int n, int k, Cost cost) {
+    const T INF = std::numeric_limits&lt;T&gt;::max() / 4;
+    std::vector&lt;T&gt; prev(n + 1, INF), cur(n + 1, INF);
+    prev[0] = T(0);
+    for (int layer = 1; layer &lt;= k; layer++) {
+        std::fill(cur.begin(), cur.end(), INF);
+        auto rec = [&amp;](auto&amp;&amp; self, int lo, int hi, int opt_lo, int opt_hi) -&gt; void {
+            if (lo &gt; hi) return;
+            int mid = (lo + hi) / 2, best_p = opt_lo;
+            T best = INF;
+            for (int p = opt_lo; p &lt;= std::min(mid - 1, opt_hi); p++) {
+                if (prev[p] &gt;= INF) continue;
+                T val = prev[p] + cost(p, mid);
+                if (val &lt; best) best = val, best_p = p;
+            }
+            cur[mid] = best;
+            self(self, lo, mid - 1, opt_lo, best_p);
+            self(self, mid + 1, hi, best_p, opt_hi);
+        };
+        rec(rec, 1, n, 0, n - 1);
+        std::swap(prev, cur);
+    }
+    return prev[n];
+}
+
+template &lt;class T, class Weight&gt;
+T knuth_dp(int n, Weight w) {
+    const T INF = std::numeric_limits&lt;T&gt;::max() / 4;
+    std::vector&lt;std::vector&lt;T&gt;&gt; dp(n + 1, std::vector&lt;T&gt;(n + 1, INF));
+    std::vector&lt;std::vector&lt;int&gt;&gt; opt(n + 1, std::vector&lt;int&gt;(n + 1, 0));
+    for (int i = 0; i &lt; n; i++) dp[i][i + 1] = T(0), opt[i][i + 1] = i + 1;
+    for (int len = 2; len &lt;= n; len++)
+        for (int l = 0; l + len &lt;= n; l++) {
+            int r = l + len;
+            for (int m = std::max(l + 1, opt[l][r - 1]); m &lt;= std::min(r - 1, opt[l + 1][r]); m++) {
+                T val = dp[l][m] + dp[m][r] + w(l, r);
+                if (val &lt; dp[l][r]) dp[l][r] = val, opt[l][r] = m;
+            }
+        }
+    return n == 0 ? T(0) : dp[0][n];
+}
+
+template &lt;class T&gt;
+struct MonotoneCHT {
+    struct Line { T k, m; };
+    std::deque&lt;Line&gt; hull;
+
+    static bool bad(const Line&amp; a, const Line&amp; b, const Line&amp; c) {  // is b useless between a and c?
+        return (__int128)(c.m - a.m) * (a.k - b.k) &lt;= (__int128)(b.m - a.m) * (a.k - c.k);
+    }
+    // slopes must be added in non-increasing order (for minimum queries)
+    void add(T k, T m) {
+        Line l{k, m};
+        if (!hull.empty() &amp;&amp; hull.back().k == k) {
+            if (hull.back().m &lt;= m) return;
+            hull.pop_back();
+        }
+        while (hull.size() &gt;= 2 &amp;&amp; bad(hull[hull.size() - 2], hull.back(), l)) hull.pop_back();
+        hull.push_back(l);
+    }
+    // x must be non-decreasing across calls
+    T query(T x) {
+        while (hull.size() &gt;= 2 &amp;&amp; hull[0].k * x + hull[0].m &gt;= hull[1].k * x + hull[1].m) hull.pop_front();
+        return hull[0].k * x + hull[0].m;
+    }
+};
+
+template &lt;class Solve&gt;
+long long aliens(int k, long long lo, long long hi, Solve solve) {
+    // smallest lambda whose optimal solution (largest count among ties) uses at least k items
+    while (lo &lt; hi) {
+        long long mid = lo + (hi - lo) / 2;
+        if (solve(mid).second &gt;= k) hi = mid;
+        else lo = mid + 1;
+    }
+    return solve(lo).first + lo * k;  // undo the penalty for exactly k items
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../07_dp/sos_dp/sos_dp.html">← SOS DP (sum over subsets)</a></span><span><a href="../../08_geometry/point/point.html">Geometry basics (points, vectors, segments, polygons) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

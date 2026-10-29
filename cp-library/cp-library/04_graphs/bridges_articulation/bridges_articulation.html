@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bridges, articulation points, 2-edge-connected components</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Graphs</span></div></header><main>
+<span class="badge" style="background:#3d6bd6">Expert</span> <span class="path">04_graphs/bridges_articulation/bridges_articulation.cpp</span>
+<h1>Bridges, articulation points, 2-edge-connected components</h1>
+<p class="lede">Find edges and vertices whose removal disconnects an undirected graph, using one DFS with low-links.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> Critical roads/routers, "orient edges so the graph stays strongly connected", compressing a graph into its <em>bridge tree</em> (a tree of 2-edge-connected components) and then working on that tree.</p>
+<pre><code class="language-cpp">LowLink g(n);
+int id = g.add_edge(u, v);      // undirected; ids 0, 1, 2, ...  (multi-edges OK)
+g.build();
+g.bridges;                       // ids of bridge edges
+g.articulation;                  // articulation vertices
+g.two_edge_comp[v];  g.two_edge_count;   // 2-edge-connected components
+// bridge tree: for each bridge (a, b): connect two_edge_comp[a] and two_edge_comp[b]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>build</code></td>
+<td>O(V + E), iterative</td>
+</tr>
+</tbody>
+</table>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>DFS tree + back edges.</strong> A DFS on an undirected graph produces tree edges and <em>back edges</em> (to an ancestor). There are no "cross" edges in undirected DFS.</p>
+<p><strong>low[v]</strong> = the smallest discovery time <code>tin</code> reachable from v's subtree using tree edges downward and <strong>one</strong> back edge. It answers: "can v's subtree escape above v without using the edge to v's parent?"</p>
+<ul>
+<li>Edge parent p → child v is a <strong>bridge</strong> iff <code>low[v] &gt; tin[p]</code>: the subtree of v has no way back to p or above, so cutting the edge isolates it.</li>
+<li>Non-root p is an <strong>articulation point</strong> iff some child v has <code>low[v] ≥ tin[p]</code>: v's subtree can't get above p without passing through p.</li>
+<li>The DFS root is an articulation point iff it has ≥ 2 DFS children.</li>
+</ul>
+<p><strong>Multi-edges.</strong> We skip only the <em>same edge id</em> we came through, not every edge to the parent — so two parallel edges correctly make neither a bridge.</p>
+<p><strong>2-edge-connected components.</strong> Remove all bridges; the remaining connected pieces are the components. They're joined by bridges into a tree (the bridge tree).</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/118/E">CF 118E — Bertown roads</a> — orientation exists iff no bridges.</li>
+<li><a href="https://codeforces.com/problemset/problem/1000/E">CF 1000E — We Need More Bosses</a> — diameter of the bridge tree.</li>
+<li><a href="https://codeforces.com/problemset/problem/732/F">CF 732F — Tourist Reform</a> — biggest 2-edge-connected component + orientation.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>04_graphs/bridges_articulation/bridges_articulation.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>bridges_articulation.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Bridges, articulation points and 2-edge-connected components of an UNDIRECTED graph.
+// Works with multi-edges and disconnected graphs. Iterative DFS, O(V + E).
+//
+//   LowLink g(n);  int id = g.add_edge(u, v);  ...  g.build();
+//   g.bridges          -&gt; ids of bridge edges (removing one disconnects the graph)
+//   g.articulation     -&gt; articulation vertices (removing one disconnects the graph)
+//   g.two_edge_comp[v] -&gt; id of v&#x27;s 2-edge-connected component (components connected by bridges)
+struct LowLink {
+    int n;
+    std::vector&lt;std::vector&lt;std::pair&lt;int, int&gt;&gt;&gt; adj;  // (to, edge id)
+    std::vector&lt;std::pair&lt;int, int&gt;&gt; edges;
+    std::vector&lt;int&gt; tin, low, bridges, articulation, two_edge_comp;
+    std::vector&lt;bool&gt; is_bridge;
+    int two_edge_count = 0;
+
+    explicit LowLink(int n_) : n(n_), adj(n_) {}
+
+    int add_edge(int u, int v) {
+        int id = (int)edges.size();
+        edges.push_back({u, v});
+        adj[u].push_back({v, id});
+        adj[v].push_back({u, id});
+        return id;
+    }
+
+    void build() {
+        tin.assign(n, -1);
+        low.assign(n, 0);
+        is_bridge.assign(edges.size(), false);
+        std::vector&lt;int&gt; parent_edge(n, -1), idx(n, 0), children(n, 0), stack;
+        std::vector&lt;bool&gt; is_art(n, false);
+        int timer = 0;
+        for (int s = 0; s &lt; n; s++) {
+            if (tin[s] != -1) continue;
+            tin[s] = low[s] = timer++;
+            stack = {s};
+            while (!stack.empty()) {
+                int v = stack.back();
+                if (idx[v] &lt; (int)adj[v].size()) {
+                    auto [to, id] = adj[v][idx[v]++];
+                    if (id == parent_edge[v]) continue;  // skip only the SAME edge (multi-edges count)
+                    if (tin[to] == -1) {
+                        parent_edge[to] = id;
+                        tin[to] = low[to] = timer++;
+                        children[v]++;
+                        stack.push_back(to);
+                    } else {
+                        low[v] = std::min(low[v], tin[to]);
+                    }
+                    continue;
+                }
+                stack.pop_back();
+                if (stack.empty()) {
+                    if (children[v] &gt; 1) is_art[v] = true;  // DFS root rule
+                    continue;
+                }
+                int p = stack.back();
+                low[p] = std::min(low[p], low[v]);
+                if (low[v] &gt; tin[p]) is_bridge[parent_edge[v]] = true;
+                if (low[v] &gt;= tin[p] &amp;&amp; parent_edge[p] != -1) is_art[p] = true;
+            }
+        }
+        bridges.clear();
+        articulation.clear();
+        for (int i = 0; i &lt; (int)edges.size(); i++) if (is_bridge[i]) bridges.push_back(i);
+        for (int v = 0; v &lt; n; v++) if (is_art[v]) articulation.push_back(v);
+        // 2-edge-connected components: flood fill without crossing bridges
+        two_edge_comp.assign(n, -1);
+        two_edge_count = 0;
+        for (int s = 0; s &lt; n; s++) {
+            if (two_edge_comp[s] != -1) continue;
+            two_edge_comp[s] = two_edge_count;
+            stack = {s};
+            while (!stack.empty()) {
+                int v = stack.back();
+                stack.pop_back();
+                for (auto [to, id] : adj[v])
+                    if (!is_bridge[id] &amp;&amp; two_edge_comp[to] == -1) two_edge_comp[to] = two_edge_count, stack.push_back(to);
+            }
+            two_edge_count++;
+        }
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../04_graphs/bellman_ford/bellman_ford.html">← Bellman-Ford (negative weights, negative cycles)</a></span><span><a href="../../04_graphs/euler_path/euler_path.html">Eulerian path &amp; circuit (Hierholzer) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

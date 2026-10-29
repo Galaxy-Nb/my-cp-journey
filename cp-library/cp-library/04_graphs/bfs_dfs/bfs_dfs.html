@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BFS, DFS and graph basics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Graphs</span></div></header><main>
+<span class="badge" style="background:#8a8a8a">Newbie</span> <span class="path">04_graphs/bfs_dfs/bfs_dfs.cpp</span>
+<h1>BFS, DFS and graph basics</h1>
+<p class="lede">Shortest paths in unweighted graphs, 0-1 BFS, components, bipartite check, cycle finding, grid BFS.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>Graph format used everywhere in this library:</strong> vertices <code>0..n−1</code>, <code>vector&lt;vector&lt;int&gt;&gt; adj</code> where <code>adj[u]</code> lists neighbours (add both directions for undirected edges). Weighted graphs: <code>vector&lt;vector&lt;pair&lt;int, W&gt;&gt;&gt;</code>.</p>
+<pre><code class="language-cpp">vector&lt;int&gt; d = bfs(adj, {s});                  // d[v] = fewest edges from s (-1 if unreachable)
+vector&lt;int&gt; d2 = bfs(adj, {s1, s2});            // distance to the NEAREST source (multi-source)
+auto [dist, par] = bfs_with_parent(adj, s);
+vector&lt;int&gt; path = restore_path(par, s, t);     // s ... t, or {} if unreachable
+auto d01 = zero_one_bfs(adj01, s);              // weights only 0 or 1
+auto [comp, k] = connected_components(adj);     // comp[v] in 0..k-1
+vector&lt;int&gt; color = bipartite_coloring(adj);    // 0/1 colours, {} if not bipartite
+vector&lt;int&gt; cyc = find_cycle(adj, /*directed=*/true);  // vertices of a cycle, {} if none
+auto g = grid_bfs(grid, sr, sc, '#');           // grid of strings, '#' = wall
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all of the above</td>
+<td>O(V + E) (grid: O(R·C))</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotchas.</strong> BFS gives shortest paths only when every edge has the same weight. With 0/1 weights use <code>zero_one_bfs</code>; otherwise Dijkstra. Use iterative DFS (as here) to avoid stack overflow on 10⁶-vertex chains.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>BFS = ripples in a pond.</strong> Start from the source, visit all vertices at distance 1, then all at distance 2, and so on. A queue does this automatically: vertices are taken out in the order they were discovered, so all distance-d vertices come before distance-(d+1) ones. The first time we reach a vertex is through a shortest path, so we fix its distance right then. Multi-source BFS just starts with several vertices at distance 0.</p>
+<p><strong>0-1 BFS.</strong> Use a deque: an edge of weight 0 keeps the same distance, so push that neighbour to the <strong>front</strong>; weight 1 goes to the <strong>back</strong>. The deque stays sorted by distance, like a Dijkstra priority queue that only ever has two distinct keys — but in O(V + E).</p>
+<p><strong>Components.</strong> Flood-fill from every unvisited vertex with a stack; everything reached gets the same label.</p>
+<p><strong>Bipartite.</strong> Colour the source 0, neighbours 1, their neighbours 0… A graph is bipartite exactly when no edge connects two vertices of the same colour (equivalently: it has no odd cycle).</p>
+<p><strong>Cycle detection (DFS colours).</strong> 0 = unvisited, 1 = on the current DFS path, 2 = finished. In a directed graph, an edge to a vertex with colour 1 points back into the current path → a cycle; walk parent pointers to list it. In undirected graphs we ignore the edge going straight back to the parent.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1063/B">CF 1063B — Labyrinth</a> — 0-1 BFS on a grid (left/right moves cost 1).</li>
+<li><a href="https://codeforces.com/problemset/problem/520/B">CF 520B — Two Buttons</a> — BFS over numbers.</li>
+<li><a href="https://codeforces.com/problemset/problem/977/E">CF 977E — Cyclic Components</a> — components + degree check.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>04_graphs/bfs_dfs/bfs_dfs.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>bfs_dfs.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Graph traversal basics. Graph = adjacency list: std::vector&lt;std::vector&lt;int&gt;&gt; adj (0-indexed).
+//   bfs(adj, sources)             -&gt; dist (-1 = unreachable), shortest paths in unweighted graphs
+//   bfs_with_parent(adj, s)       -&gt; {dist, parent} to rebuild a path with restore_path
+//   zero_one_bfs(adj01, s)        -&gt; shortest paths when every weight is 0 or 1
+//   connected_components(adj)     -&gt; comp[v] in 0..k-1, and k
+//   bipartite_coloring(adj)       -&gt; colors 0/1, or empty vector if not bipartite
+//   find_cycle(adj, directed)     -&gt; vertices of some cycle, empty if acyclic
+//   grid_bfs(grid, sr, sc, wall)  -&gt; distances on a 2D grid with 4-neighbour moves
+
+inline std::vector&lt;int&gt; bfs(const std::vector&lt;std::vector&lt;int&gt;&gt;&amp; adj, const std::vector&lt;int&gt;&amp; sources) {
+    std::vector&lt;int&gt; dist(adj.size(), -1), q;
+    for (int s : sources) if (dist[s] == -1) dist[s] = 0, q.push_back(s);
+    for (size_t i = 0; i &lt; q.size(); i++) {
+        int v = q[i];
+        for (int to : adj[v])
+            if (dist[to] == -1) dist[to] = dist[v] + 1, q.push_back(to);
+    }
+    return dist;
+}
+
+inline std::pair&lt;std::vector&lt;int&gt;, std::vector&lt;int&gt;&gt; bfs_with_parent(const std::vector&lt;std::vector&lt;int&gt;&gt;&amp; adj, int s) {
+    std::vector&lt;int&gt; dist(adj.size(), -1), parent(adj.size(), -1), q = {s};
+    dist[s] = 0;
+    for (size_t i = 0; i &lt; q.size(); i++) {
+        int v = q[i];
+        for (int to : adj[v])
+            if (dist[to] == -1) dist[to] = dist[v] + 1, parent[to] = v, q.push_back(to);
+    }
+    return {dist, parent};
+}
+
+// Path source -&gt; t using a parent array (empty if t unreachable).
+inline std::vector&lt;int&gt; restore_path(const std::vector&lt;int&gt;&amp; parent, int s, int t) {
+    std::vector&lt;int&gt; path;
+    for (int v = t; v != -1; v = parent[v]) path.push_back(v);
+    std::reverse(path.begin(), path.end());
+    if (path.empty() || path[0] != s) return {};
+    return path;
+}
+
+// adj[v] = list of (to, weight) with weight in {0, 1}.
+template &lt;class W = int&gt;
+std::vector&lt;W&gt; zero_one_bfs(const std::vector&lt;std::vector&lt;std::pair&lt;int, W&gt;&gt;&gt;&amp; adj, int s) {
+    const W INF = std::numeric_limits&lt;W&gt;::max();
+    std::vector&lt;W&gt; dist(adj.size(), INF);
+    std::deque&lt;int&gt; dq = {s};
+    dist[s] = 0;
+    while (!dq.empty()) {
+        int v = dq.front();
+        dq.pop_front();
+        for (auto [to, w] : adj[v]) {
+            if (dist[v] + w &lt; dist[to]) {
+                dist[to] = dist[v] + w;
+                if (w == 0) dq.push_front(to);
+                else dq.push_back(to);
+            }
+        }
+    }
+    return dist;
+}
+
+inline std::pair&lt;std::vector&lt;int&gt;, int&gt; connected_components(const std::vector&lt;std::vector&lt;int&gt;&gt;&amp; adj) {
+    int n = (int)adj.size(), k = 0;
+    std::vector&lt;int&gt; comp(n, -1), stack;
+    for (int s = 0; s &lt; n; s++) {
+        if (comp[s] != -1) continue;
+        comp[s] = k;
+        stack = {s};
+        while (!stack.empty()) {
+            int v = stack.back();
+            stack.pop_back();
+            for (int to : adj[v])
+                if (comp[to] == -1) comp[to] = k, stack.push_back(to);
+        }
+        k++;
+    }
+    return {comp, k};
+}
+
+inline std::vector&lt;int&gt; bipartite_coloring(const std::vector&lt;std::vector&lt;int&gt;&gt;&amp; adj) {
+    int n = (int)adj.size();
+    std::vector&lt;int&gt; color(n, -1), q;
+    for (int s = 0; s &lt; n; s++) {
+        if (color[s] != -1) continue;
+        color[s] = 0;
+        q = {s};
+        for (size_t i = 0; i &lt; q.size(); i++) {
+            int v = q[i];
+            for (int to : adj[v]) {
+                if (color[to] == -1) color[to] = color[v] ^ 1, q.push_back(to);
+                else if (color[to] == color[v]) return {};
+            }
+        }
+    }
+    return color;
+}
+
+// Returns the vertices of one cycle in order, or {} if the graph has no cycle.
+// Undirected graphs: a single edge u-v is not a cycle; parallel edges are not detected.
+inline std::vector&lt;int&gt; find_cycle(const std::vector&lt;std::vector&lt;int&gt;&gt;&amp; adj, bool directed) {
+    int n = (int)adj.size();
+    std::vector&lt;int&gt; state(n, 0), parent(n, -1), idx(n, 0), stack;  // 0 new, 1 on stack, 2 done
+    for (int s = 0; s &lt; n; s++) {
+        if (state[s]) continue;
+        stack = {s};
+        state[s] = 1;
+        while (!stack.empty()) {
+            int v = stack.back();
+            if (idx[v] == (int)adj[v].size()) {
+                state[v] = 2;
+                stack.pop_back();
+                continue;
+            }
+            int to = adj[v][idx[v]++];
+            if (!directed &amp;&amp; to == parent[v]) continue;
+            if (state[to] == 0) {
+                parent[to] = v, state[to] = 1, stack.push_back(to);
+            } else if (state[to] == 1) {
+                std::vector&lt;int&gt; cyc;
+                for (int x = v; x != to; x = parent[x]) cyc.push_back(x);
+                cyc.push_back(to);
+                std::reverse(cyc.begin(), cyc.end());
+                return cyc;
+            }
+        }
+    }
+    return {};
+}
+
+// Grid BFS: cells with grid[r][c] == wall are blocked. Returns distance grid (-1 unreachable).
+inline std::vector&lt;std::vector&lt;int&gt;&gt; grid_bfs(const std::vector&lt;std::string&gt;&amp; grid, int sr, int sc, char wall = &#x27;#&#x27;) {
+    int R = (int)grid.size(), C = R ? (int)grid[0].size() : 0;
+    std::vector&lt;std::vector&lt;int&gt;&gt; dist(R, std::vector&lt;int&gt;(C, -1));
+    if (grid[sr][sc] == wall) return dist;
+    const int dr[4] = {1, -1, 0, 0}, dc[4] = {0, 0, 1, -1};
+    std::vector&lt;std::pair&lt;int, int&gt;&gt; q = {{sr, sc}};
+    dist[sr][sc] = 0;
+    for (size_t i = 0; i &lt; q.size(); i++) {
+        auto [r, c] = q[i];
+        for (int d = 0; d &lt; 4; d++) {
+            int nr = r + dr[d], nc = c + dc[d];
+            if (nr &lt; 0 || nr &gt;= R || nc &lt; 0 || nc &gt;= C || grid[nr][nc] == wall || dist[nr][nc] != -1) continue;
+            dist[nr][nc] = dist[r][c] + 1;
+            q.push_back({nr, nc});
+        }
+    }
+    return dist;
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../03_trees/link_cut_tree/link_cut_tree.html">← Link-Cut Tree</a></span><span><a href="../../04_graphs/dijkstra/dijkstra.html">Dijkstra&#x27;s shortest paths →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

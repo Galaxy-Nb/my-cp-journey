@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prefix function &amp; KMP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Strings</span></div></header><main>
+<span class="badge" style="background:#03a89e">Specialist</span> <span class="path">06_strings/prefix_function/prefix_function.cpp</span>
+<h1>Prefix function &amp; KMP</h1>
+<p class="lede">For every prefix, its longest border; find all occurrences of a pattern in O(n + m); count prefix occurrences; string period.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<pre><code class="language-cpp">vector&lt;int&gt; pi = prefix_function(s);   // pi[i] = longest proper prefix of s[0..i] that is also its suffix
+vector&lt;int&gt; pos = kmp_find(text, pattern);   // all start positions
+vector&lt;int&gt; cnt = prefix_occurrences(s);     // cnt[k] = occurrences of the length-k prefix in s
+int p = smallest_period(s);            // s[i] == s[i+p] for all i; s is a repetition iff n % p == 0
+</code></pre>
+<p>Works with <code>string</code> or <code>vector&lt;T&gt;</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all</td>
+<td>O(n + m)</td>
+</tr>
+</tbody>
+</table>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Border.</strong> A border of a string is a proper prefix that is also a suffix: "abcab" has border "ab". <code>pi[i]</code> is the length of the longest border of <code>s[0..i]</code>.</p>
+<pre><code>s  = a b a b a c a
+pi = 0 0 1 2 3 0 1
+</code></pre>
+<p><strong>Computing pi in O(n).</strong> Suppose we know <code>k = pi[i−1]</code>: the prefix of length k matches the end of <code>s[0..i−1]</code>. Try to extend it with s[i]:
+- if <code>s[i] == s[k]</code>, then <code>pi[i] = k + 1</code>;
+- else fall back to the next shorter border of that prefix, which is <code>pi[k−1]</code> (a border of a border is a border), and try again.</p>
+<p><code>k</code> grows by at most 1 per step and every fallback decreases it, so the total number of fallbacks is ≤ n — linear time overall.</p>
+<p><strong>KMP search.</strong> Walk through the text keeping <code>k</code> = how much of the pattern currently matches. On a mismatch, don't restart from scratch: fall back via <code>pi</code>, because the matched part's border tells us which shorter match is still alive. When k reaches m, we found an occurrence. (Equivalently: prefix function of <code>pattern + '#' + text</code>.)</p>
+<p><strong>Counting prefix occurrences.</strong> Each position i ends an occurrence of its longest border <code>pi[i]</code>, and of all shorter borders in its chain. Count the longest ones, then push counts down the chain <code>k → pi[k−1]</code> from long to short, and add 1 for the prefix itself.</p>
+<p><strong>Period.</strong> If the longest border has length b, then shifting the string by n − b maps it onto itself, so <code>n − b</code> is the smallest period.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/126/B">CF 126B — Password</a> — longest border that also appears in the middle.</li>
+<li><a href="https://codeforces.com/problemset/problem/432/D">CF 432D — Prefixes and Suffixes</a> — all borders and their occurrence counts.</li>
+<li><a href="https://codeforces.com/problemset/problem/1200/E">CF 1200E — Compress Words</a> — prefix function on <code>word + '#' + suffix</code>.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>06_strings/prefix_function/prefix_function.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>prefix_function.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Prefix function (KMP). O(n).
+//   prefix_function(s)[i] = length of the longest proper prefix of s[0..i] that is also a suffix of it
+//   kmp_find(text, pattern) -&gt; all starting positions of pattern in text, O(|text| + |pattern|)
+//   prefix_occurrences(s)   -&gt; cnt[k] = how many times the prefix of length k occurs in s (k = 1..n)
+//   smallest_period(s)      -&gt; smallest p such that s[i] == s[i + p] for all valid i
+// Works with std::string or std::vector&lt;T&gt;.
+template &lt;class Seq&gt;
+std::vector&lt;int&gt; prefix_function(const Seq&amp; s) {
+    int n = (int)s.size();
+    std::vector&lt;int&gt; pi(n, 0);
+    for (int i = 1; i &lt; n; i++) {
+        int k = pi[i - 1];
+        while (k &gt; 0 &amp;&amp; s[i] != s[k]) k = pi[k - 1];  // fall back to the next shorter border
+        if (s[i] == s[k]) k++;
+        pi[i] = k;
+    }
+    return pi;
+}
+
+template &lt;class Seq&gt;
+std::vector&lt;int&gt; kmp_find(const Seq&amp; text, const Seq&amp; pattern) {
+    std::vector&lt;int&gt; res;
+    int m = (int)pattern.size();
+    if (m == 0) return res;
+    std::vector&lt;int&gt; pi = prefix_function(pattern);
+    for (int i = 0, k = 0; i &lt; (int)text.size(); i++) {
+        while (k &gt; 0 &amp;&amp; text[i] != pattern[k]) k = pi[k - 1];
+        if (text[i] == pattern[k]) k++;
+        if (k == m) res.push_back(i - m + 1), k = pi[k - 1];
+    }
+    return res;
+}
+
+template &lt;class Seq&gt;
+std::vector&lt;int&gt; prefix_occurrences(const Seq&amp; s) {
+    int n = (int)s.size();
+    std::vector&lt;int&gt; pi = prefix_function(s), cnt(n + 1, 0);
+    for (int i = 0; i &lt; n; i++) cnt[pi[i]]++;
+    for (int k = n - 1; k &gt; 0; k--) cnt[pi[k - 1]] += cnt[k];
+    for (int k = 0; k &lt;= n; k++) cnt[k]++;
+    cnt[0] = 0;
+    return cnt;
+}
+
+template &lt;class Seq&gt;
+int smallest_period(const Seq&amp; s) {
+    int n = (int)s.size();
+    if (n == 0) return 0;
+    return n - prefix_function(s).back();
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../05_math/miller_rabin_pollard/miller_rabin_pollard.html">← Miller-Rabin &amp; Pollard&#x27;s rho (64-bit factorisation)</a></span><span><a href="../../06_strings/string_hashing/string_hashing.html">String hashing (rolling hash) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

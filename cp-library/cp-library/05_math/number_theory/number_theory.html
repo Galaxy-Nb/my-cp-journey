@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Number theory toolkit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Math</span></div></header><main>
+<span class="badge" style="background:#03a89e">Specialist</span> <span class="path">05_math/number_theory/number_theory.cpp</span>
+<h1>Number theory toolkit</h1>
+<p class="lede">Modular power, extended gcd, inverses for any modulus, Chinese Remainder Theorem, Euler&#x27;s phi, divisors, discrete log.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<pre><code class="language-cpp">pow_mod(a, e, m);              // a^e mod m, any 64-bit m (uses __int128)
+mul_mod(a, b, m);              // a*b mod m without overflow
+auto [g, x, y] = ext_gcd(a, b);   // a*x + b*y = g = gcd(a, b)
+inv_mod(a, m);                 // inverse of a mod m, -1 if gcd(a, m) != 1 (m need not be prime)
+auto [x0, M] = crt({r1, r2}, {m1, m2});   // x ≡ r_i (mod m_i); answer x0 mod M=lcm; {-1,-1} if impossible
+phi(n);                        // Euler's totient: count of 1..n coprime with n
+divisors(n);  factorize(n);    // O(sqrt n)
+discrete_log(a, b, m);         // smallest x &gt;= 0 with a^x ≡ b (mod m), -1 if none
+floor_div(a, b);  ceil_div(a, b);   // correct for negatives (C++ '/' truncates toward 0)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pow_mod</code>, <code>ext_gcd</code>, <code>inv_mod</code></td>
+<td>O(log)</td>
+</tr>
+<tr>
+<td><code>crt</code> (k equations)</td>
+<td>O(k log)</td>
+</tr>
+<tr>
+<td><code>phi</code>, <code>divisors</code>, <code>factorize</code></td>
+<td>O(√n)</td>
+</tr>
+<tr>
+<td><code>discrete_log</code></td>
+<td>O(√m) (hash map)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotchas.</strong> For many factorisations of numbers ≤ 10⁷ use the sieve (O(log n) each). For n up to 10¹⁸ use Pollard's rho. <code>crt</code> handles non-coprime moduli but the lcm must fit in 64 bits.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Euclid.</strong> gcd(a, b) = gcd(b, a mod b) — any common divisor of a and b also divides a mod b. Numbers shrink at least by half every two steps → O(log).</p>
+<p><strong>Extended Euclid.</strong> Track, alongside each remainder, how to write it as <code>a·x + b·y</code>. The last non-zero remainder is the gcd, with its x, y. If gcd(a, m) = 1 then <code>a·x ≡ 1 (mod m)</code>: x is the inverse.</p>
+<p><strong>CRT, merging two congruences.</strong> Current solution x mod M; new condition r mod m. We need x + M·k ≡ r (mod m), i.e. M·k ≡ r − x (mod m). Solvable iff g = gcd(M, m) divides r − x; then k = ((r − x)/g) · (M/g)⁻¹ mod (m/g). The merged solution is x + M·k modulo lcm(M, m). Repeat for every equation.</p>
+<p><strong>Euler's phi.</strong> φ(n) = n · Π (1 − 1/p) over primes p dividing n. Compute by trial-dividing primes up to √n; whatever remains &gt; 1 is one last prime.</p>
+<p><strong>Divisors in √n.</strong> Divisors come in pairs d and n/d with d ≤ √n.</p>
+<p><strong>Baby-step giant-step (discrete log).</strong> Write x = n·p − q with n ≈ √m. Then aˣ = b ⇔ a^(np) = b·a^q. Store all <code>a^(np)</code> ("giant steps") in a hash map, then try every <code>b·a^q</code> ("baby steps") for q = 0..n — a meet-in-the-middle in O(√m). The prefix loop first removes common factors of a and m so the remaining case is coprime.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/7/C">CF 7C — Line</a> — extended Euclid for Ax + By = −C.</li>
+<li><a href="https://codeforces.com/problemset/problem/687/B">CF 687B — Remainders Game</a> — CRT/lcm reasoning.</li>
+<li><a href="https://codeforces.com/problemset/problem/1458/A">CF 1458A — Row GCD</a> — gcd(a + x, b + x) = gcd(a + x, b − a).</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>05_math/number_theory/number_theory.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>number_theory.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Number theory toolkit (all 64-bit safe through __int128 where needed).
+//   mul_mod(a, b, m), pow_mod(a, e, m)
+//   ext_gcd(a, b) -&gt; {g, x, y} with a*x + b*y = g
+//   inv_mod(a, m) -&gt; inverse of a mod m (any m, needs gcd(a, m) = 1), -1 if none
+//   crt(remainders, moduli) -&gt; {x, lcm} with x ≡ r_i (mod m_i), or {-1, -1} if impossible (moduli may share factors)
+//   phi(n)                 -&gt; Euler&#x27;s totient, O(sqrt n)
+//   divisors(n)            -&gt; all divisors sorted, O(sqrt n)
+//   factorize(n)           -&gt; {(prime, exponent)}, O(sqrt n)
+//   discrete_log(a, b, m)  -&gt; smallest x &gt;= 0 with a^x ≡ b (mod m), or -1   (baby-step giant-step, O(sqrt m))
+//   floor_div / ceil_div   -&gt; correct for negative numbers too
+inline long long mul_mod(long long a, long long b, long long m) { return (long long)((__int128)a * b % m); }
+
+inline long long pow_mod(long long a, long long e, long long m) {
+    long long r = 1 % m;
+    a %= m;
+    if (a &lt; 0) a += m;
+    for (; e &gt; 0; e &gt;&gt;= 1, a = mul_mod(a, a, m))
+        if (e &amp; 1) r = mul_mod(r, a, m);
+    return r;
+}
+
+inline std::tuple&lt;long long, long long, long long&gt; ext_gcd(long long a, long long b) {
+    long long x0 = 1, y0 = 0, x1 = 0, y1 = 1;
+    while (b) {
+        long long q = a / b;
+        std::tie(a, b) = std::make_pair(b, a - q * b);
+        std::tie(x0, x1) = std::make_pair(x1, x0 - q * x1);
+        std::tie(y0, y1) = std::make_pair(y1, y0 - q * y1);
+    }
+    return {a, x0, y0};
+}
+
+inline long long inv_mod(long long a, long long m) {
+    auto [g, x, y] = ext_gcd(((a % m) + m) % m, m);
+    (void)y;
+    if (g != 1) return -1;
+    return ((x % m) + m) % m;
+}
+
+inline std::pair&lt;long long, long long&gt; crt(const std::vector&lt;long long&gt;&amp; r, const std::vector&lt;long long&gt;&amp; m) {
+    long long x = 0, M = 1;  // current solution: x mod M
+    for (size_t i = 0; i &lt; r.size(); i++) {
+        long long ri = ((r[i] % m[i]) + m[i]) % m[i];
+        auto [g, p, q] = ext_gcd(M, m[i]);
+        (void)q;
+        if ((ri - x) % g != 0) return {-1, -1};
+        long long step = m[i] / g;
+        long long k = (long long)((__int128)((ri - x) / g) * p % step);  // x + M*k ≡ ri (mod m_i)
+        if (k &lt; 0) k += step;
+        long long newM = M * step;
+        x = (long long)(((__int128)x + (__int128)M * k) % newM);
+        M = newM;
+    }
+    return {x, M};
+}
+
+inline long long phi(long long n) {
+    long long res = n;
+    for (long long p = 2; p * p &lt;= n; p++)
+        if (n % p == 0) {
+            while (n % p == 0) n /= p;
+            res -= res / p;
+        }
+    if (n &gt; 1) res -= res / n;
+    return res;
+}
+
+inline std::vector&lt;long long&gt; divisors(long long n) {
+    std::vector&lt;long long&gt; small, big;
+    for (long long d = 1; d * d &lt;= n; d++)
+        if (n % d == 0) {
+            small.push_back(d);
+            if (d != n / d) big.push_back(n / d);
+        }
+    small.insert(small.end(), big.rbegin(), big.rend());
+    return small;
+}
+
+inline std::vector&lt;std::pair&lt;long long, int&gt;&gt; factorize(long long n) {
+    std::vector&lt;std::pair&lt;long long, int&gt;&gt; f;
+    for (long long p = 2; p * p &lt;= n; p++)
+        if (n % p == 0) {
+            int e = 0;
+            while (n % p == 0) n /= p, e++;
+            f.push_back({p, e});
+        }
+    if (n &gt; 1) f.push_back({n, 1});
+    return f;
+}
+
+inline long long discrete_log(long long a, long long b, long long m) {
+    a %= m, b %= m;
+    if (a &lt; 0) a += m;
+    if (b &lt; 0) b += m;
+    if (m == 1) return 0;
+    // reduce to the coprime case
+    long long k = 1, add = 0;
+    for (long long g; (g = std::gcd(a, m)) &gt; 1;) {
+        if (b == k) return add;
+        if (b % g) return -1;
+        b /= g, m /= g, add++;
+        k = mul_mod(k, a / g, m);
+    }
+    long long n = (long long)std::sqrt((long double)m) + 1;
+    std::unordered_map&lt;long long, long long&gt; giant;
+    long long an = pow_mod(a, n, m), cur = k;
+    for (long long p = 1; p &lt;= n; p++) {
+        cur = mul_mod(cur, an, m);
+        if (!giant.count(cur)) giant[cur] = p;
+    }
+    long long best = -1;
+    cur = b;
+    for (long long q = 0; q &lt;= n; q++) {
+        auto it = giant.find(cur);
+        if (it != giant.end()) {
+            long long cand = it-&gt;second * n - q + add;
+            if (best == -1 || cand &lt; best) best = cand;
+        }
+        cur = mul_mod(cur, a, m);
+    }
+    return best;
+}
+
+inline long long floor_div(long long a, long long b) { return a / b - ((a % b != 0) &amp;&amp; ((a &lt; 0) != (b &lt; 0))); }
+inline long long ceil_div(long long a, long long b) { return a / b + ((a % b != 0) &amp;&amp; ((a &lt; 0) == (b &lt; 0))); }
+</code></pre></details>
+<nav class="pn"><span><a href="../../05_math/combinatorics/combinatorics.html">← Combinatorics (n choose k mod p)</a></span><span><a href="../../05_math/matrix/matrix.html">Matrix exponentiation →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

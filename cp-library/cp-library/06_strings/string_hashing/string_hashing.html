@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>String hashing (rolling hash)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Strings</span></div></header><main>
+<span class="badge" style="background:#03a89e">Specialist</span> <span class="path">06_strings/string_hashing/string_hashing.cpp</span>
+<h1>String hashing (rolling hash)</h1>
+<p class="lede">Compare any two substrings in O(1) after O(n) preprocessing; mod 2⁶¹−1 with a random base (hack-proof).</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> Fast substring equality: find repeats, compare a substring to its reverse (palindromes), count distinct substrings of a fixed length, longest common prefix by binary search, concatenations.</p>
+<pre><code class="language-cpp">StringHash h(s);                    // s: string or vector&lt;int&gt;
+h.get(l, r);                        // hash of s[l..r)
+h.get(a, a + len) == h.get(b, b + len);     // substring equality
+StringHash::combine(h1, h2, len2);  // hash of (string with hash h1) + (string with hash h2, length len2)
+lcp(h, i, h2, j);                   // longest common prefix of s[i..] and t[j..], O(log n)
+// palindrome check of s[l..r): build StringHash rh(reversed s) and compare
+//   h.get(l, r) == rh.get(n - r, n - l)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>build</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>get</code>, <code>combine</code> (with cached powers)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>lcp</code></td>
+<td>O(log n)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotchas.</strong> Hashes can collide in theory; with modulus 2⁶¹−1 and a random base the chance is ≈ n²/2⁶¹ — negligible. Different <code>StringHash</code> objects share the same base, so you can compare hashes across strings.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>A string as a number.</strong> Read the string as digits of a number in base B: "abc" → a·B² + b·B + c, computed modulo a big prime M. Equal strings give equal numbers; different strings almost never do (if B is random).</p>
+<p><strong>Prefix hashes.</strong> <code>pre[i]</code> = hash of the first i characters, built by <code>pre[i+1] = pre[i]·B + s[i]</code>. The hash of s[l..r) is <code>pre[r] − pre[l]·B^(r−l)</code>: shift the prefix up by the length so it lines up, then subtract — exactly like extracting digits 3–5 of a decimal number: 12345678 − 12·10⁶ = 345678 → take the top part.</p>
+<p><strong>Why 2⁶¹ − 1.</strong> It's a prime, large enough that collisions are hopeless, and multiplying mod it is fast: split the 122-bit product into high and low 61-bit parts and add them (because 2⁶¹ ≡ 1). The random base (chosen at runtime) means nobody can prepare an anti-hash test in advance — fixed bases like 31 mod 10⁹+7 are regularly hacked on Codeforces.</p>
+<p><strong>+1 per character.</strong> Characters are mapped to value + 1 so that the zero character doesn't make "a" and "aa" hash alike in some encodings.</p>
+<p><strong>LCP by binary search.</strong> Two suffixes agree on a prefix of length L iff their hashes of length L are equal; that's monotone in L, so binary search.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1200/E">CF 1200E — Compress Words</a> — longest suffix-prefix overlap while merging.</li>
+<li><a href="https://codeforces.com/problemset/problem/514/C">CF 514C — Watto and Mechanism</a> — hash every one-letter change.</li>
+<li><a href="https://codeforces.com/problemset/problem/271/D">CF 271D — Good Substrings</a> — distinct substrings with a constraint, via hashes.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>06_strings/string_hashing/string_hashing.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>string_hashing.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Polynomial rolling hash modulo 2^61 - 1 with a random base (practically collision-free, anti-hack).
+// Compare any two substrings in O(1) after O(n) preprocessing.
+//
+//   StringHash h(s);                 // s: std::string or std::vector&lt;int/long long&gt;
+//   h.get(l, r)                      // hash of s[l..r)
+//   h.get(l1, r1) == h.get(l2, r2)   // substring equality
+//   StringHash::combine(hash_a, hash_b, len_b)   // hash of a + b
+//   lcp(h1, i, h2, j)                // longest common prefix of s1[i..] and s2[j..] in O(log n)
+struct StringHash {
+    using u64 = unsigned long long;
+    static constexpr u64 MOD = (1ULL &lt;&lt; 61) - 1;
+    static u64 base() {
+        static const u64 b = std::mt19937_64(std::chrono::steady_clock::now().time_since_epoch().count())() % (MOD - 1000) + 500;
+        return b;
+    }
+    static u64 mul(u64 a, u64 b) {
+        unsigned __int128 c = (unsigned __int128)a * b;
+        u64 r = (u64)(c &amp; MOD) + (u64)(c &gt;&gt; 61);
+        return r &gt;= MOD ? r - MOD : r;
+    }
+    static u64 add(u64 a, u64 b) { a += b; return a &gt;= MOD ? a - MOD : a; }
+    static u64 sub(u64 a, u64 b) { return a &gt;= b ? a - b : a + MOD - b; }
+
+    std::vector&lt;u64&gt; pre, pw;
+
+    template &lt;class Seq&gt;
+    explicit StringHash(const Seq&amp; s) : pre(s.size() + 1, 0), pw(s.size() + 1, 1) {
+        for (size_t i = 0; i &lt; s.size(); i++) {
+            u64 c = (u64)((long long)s[i] % (long long)MOD + (long long)MOD) % MOD + 1;  // +1: never map to 0
+            pre[i + 1] = add(mul(pre[i], base()), c);
+            pw[i + 1] = mul(pw[i], base());
+        }
+    }
+    int size() const { return (int)pre.size() - 1; }
+    u64 get(int l, int r) const { return sub(pre[r], mul(pre[l], pw[r - l])); }
+
+    static u64 power(int k) {
+        u64 r = 1, b = base();
+        for (; k; k &gt;&gt;= 1, b = mul(b, b))
+            if (k &amp; 1) r = mul(r, b);
+        return r;
+    }
+    static u64 combine(u64 a, u64 b, int len_b) { return add(mul(a, power(len_b)), b); }
+};
+
+inline int lcp(const StringHash&amp; a, int i, const StringHash&amp; b, int j) {
+    int lo = 0, hi = std::min(a.size() - i, b.size() - j);
+    while (lo &lt; hi) {
+        int mid = (lo + hi + 1) / 2;
+        if (a.get(i, i + mid) == b.get(j, j + mid)) lo = mid;
+        else hi = mid - 1;
+    }
+    return lo;
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../06_strings/prefix_function/prefix_function.html">← Prefix function &amp; KMP</a></span><span><a href="../../06_strings/z_function/z_function.html">Z-function →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Link-Cut Tree</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Trees</span></div></header><main>
+<span class="badge" style="background:#b3141e">LGM</span> <span class="path">03_trees/link_cut_tree/link_cut_tree.cpp</span>
+<h1>Link-Cut Tree</h1>
+<p class="lede">A forest that supports adding and removing edges online, with path aggregates — all in O(log n) amortised.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> The tree itself changes <em>online</em> (link, cut) and you query paths: dynamic connectivity in forests, path sums/max on changing trees, maintaining an MST with edge insertions, LCA with changing roots.</p>
+<pre><code class="language-cpp">LinkCutTree lct(n, 0LL, [](long long a, long long b) { return a + b; });   // identity 0, op +
+lct.set(v, x);  lct.get(v);
+lct.link(u, v);          // add edge u-v; false if already connected
+lct.cut(u, v);           // remove edge u-v; false if there is no such edge
+lct.connected(u, v);
+lct.path_query(u, v);    // op of vertex values along u -&gt; v (order respected)
+lct.make_root(r);  lct.lca(u, v);   // LCA w.r.t. root r (other operations may change the root!)
+</code></pre>
+<p><strong>Edge weights:</strong> add an extra vertex per edge carrying the weight, and link <code>u – e – v</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all operations</td>
+<td>O(log n) amortised</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotchas.</strong> <code>link</code>, <code>cut</code> and <code>path_query</code> call <code>make_root</code> internally, so call <code>make_root(r)</code> again right before <code>lca</code>. The op may be non-commutative; values are combined in path order u → v.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Preferred paths.</strong> Cut the represented tree into vertical paths ("preferred paths"). Each path is stored in a <strong>splay tree</strong> ordered by depth (in-order = top to bottom). Splay trees of different paths are connected by <em>path-parent</em> pointers: the root of a path's splay tree points to the parent (in the real tree) of the path's top vertex, without that parent having it as a child. That one-directional pointer is what <code>is_root</code> detects.</p>
+<p><strong>access(v)</strong> — the core operation — makes the root-to-v path a single preferred path: splay v; cut off its deeper part (right child); then walk up path-parent pointers, at each step splaying the parent and attaching the current tree as its right child. Afterwards v is the root of a splay tree containing exactly the root-to-v path.</p>
+<p><strong>make_root(v)</strong> = access(v), then <em>reverse</em> that splay tree (lazy flag): reversing the order of the root-to-v path flips which end is the top, so v becomes the root of the whole tree.</p>
+<p><strong>Everything else from access + make_root:</strong>
+- <code>path_query(u, v)</code>: make u the root, access v — the splay tree now holds exactly the path u…v; read its aggregate.
+- <code>link(u, v)</code>: make u the root of its tree and set its parent pointer to v.
+- <code>cut(u, v)</code>: make u the root, access v; the edge exists iff u is v's left child with no right child — detach it.
+- <code>lca(u, v)</code>: access u; then during access(v) the last vertex where we jump onto the root's path is the LCA.</p>
+<p><strong>Aggregates with reversal.</strong> Each node stores <code>agg</code> (top→bottom) and <code>ragg</code> (bottom→top). A reversal swaps them, so even non-commutative ops stay correct.</p>
+<p><strong>Complexity.</strong> Splay trees give O(log n) amortised per splay, and a heavy-light style argument bounds the number of preferred-path changes per access by O(log n) amortised — together O(log n) amortised overall.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1137/F">CF 1137F — Matches Are Not a Child's Play</a> — access-based colouring argument.</li>
+<li><a href="https://codeforces.com/problemset/problem/603/E">CF 603E — Pastoral Oddities</a> — maintain a spanning forest online (one of several approaches).</li>
+<li><a href="https://codeforces.com/problemset/problem/117/E">CF 117E — Tree or not Tree</a> — path flips on a cycle-plus-trees graph (HLD/LCT style path updates).</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>03_trees/link_cut_tree/link_cut_tree.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>link_cut_tree.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Link-Cut Tree: a forest that changes over time (add edge / remove edge) with path queries.
+// All operations O(log n) amortized. Vertices 0..n-1.
+//
+//   LinkCutTree lct(n, 0LL, [](long long a, long long b) { return a + b; });
+//   lct.set(v, x)              value of vertex v
+//   lct.link(u, v)             add edge u-v (returns false if already connected)
+//   lct.cut(u, v)              remove edge u-v (returns false if no such edge)
+//   lct.connected(u, v)
+//   lct.path_query(u, v)       op of values along the path u -&gt; v (in that order)
+//   lct.make_root(r); lct.lca(u, v)   LCA with respect to root r
+
+template &lt;class T, class Op&gt;
+struct LinkCutTree {
+    struct Node {
+        int ch[2] = {0, 0}, p = 0;
+        bool rev = false;
+        T val, agg, ragg;  // agg: top-&gt;bottom along the path, ragg: bottom-&gt;top
+    };
+    std::vector&lt;Node&gt; t;  // index 0 = null
+    T e;
+    Op op;
+
+    LinkCutTree(int n, T identity, Op op_) : t(n + 1), e(identity), op(op_) {
+        for (auto&amp; x : t) x.val = x.agg = x.ragg = e;
+    }
+
+    void set(int v, const T&amp; x) {
+        v++;
+        access(v);
+        t[v].val = x;
+        pull(v);
+    }
+    T get(int v) const { return t[v + 1].val; }
+
+    void make_root(int v) { v++, access(v), flip(v); }
+    int find_root(int v) {
+        v++;
+        access(v);
+        while (t[v].ch[0]) push(v), v = t[v].ch[0];
+        splay(v);
+        return v - 1;
+    }
+    bool connected(int u, int v) { return find_root(u) == find_root(v); }
+
+    bool link(int u, int v) {
+        if (connected(u, v)) return false;
+        make_root(u);
+        t[u + 1].p = v + 1;
+        return true;
+    }
+    bool cut(int u, int v) {
+        make_root(u);
+        int a = u + 1, b = v + 1;
+        access(b);
+        if (t[b].ch[0] != a || t[a].ch[1] != 0) return false;
+        t[b].ch[0] = 0;
+        t[a].p = 0;
+        pull(b);
+        return true;
+    }
+    T path_query(int u, int v) {
+        make_root(u);
+        access(v + 1);
+        return t[v + 1].agg;
+    }
+    int lca(int u, int v) {
+        access(u + 1);
+        return access(v + 1) - 1;
+    }
+
+private:
+    bool is_root(int x) const {
+        int p = t[x].p;
+        return p == 0 || (t[p].ch[0] != x &amp;&amp; t[p].ch[1] != x);
+    }
+    void flip(int x) {
+        if (!x) return;
+        std::swap(t[x].ch[0], t[x].ch[1]);
+        std::swap(t[x].agg, t[x].ragg);
+        t[x].rev ^= 1;
+    }
+    void push(int x) {
+        if (t[x].rev) {
+            flip(t[x].ch[0]);
+            flip(t[x].ch[1]);
+            t[x].rev = false;
+        }
+    }
+    void pull(int x) {
+        int l = t[x].ch[0], r = t[x].ch[1];
+        t[x].agg = op(op(l ? t[l].agg : e, t[x].val), r ? t[r].agg : e);
+        t[x].ragg = op(op(r ? t[r].ragg : e, t[x].val), l ? t[l].ragg : e);
+    }
+    void rotate(int x) {
+        int y = t[x].p, z = t[y].p;
+        int dx = t[y].ch[1] == x;
+        if (!is_root(y)) t[z].ch[t[z].ch[1] == y] = x;
+        t[x].p = z;
+        t[y].ch[dx] = t[x].ch[dx ^ 1];
+        if (t[x].ch[dx ^ 1]) t[t[x].ch[dx ^ 1]].p = y;
+        t[x].ch[dx ^ 1] = y;
+        t[y].p = x;
+        pull(y);
+        pull(x);
+    }
+    void splay(int x) {
+        static std::vector&lt;int&gt; stk;
+        stk.clear();
+        for (int y = x;; y = t[y].p) {
+            stk.push_back(y);
+            if (is_root(y)) break;
+        }
+        while (!stk.empty()) push(stk.back()), stk.pop_back();
+        while (!is_root(x)) {
+            int y = t[x].p, z = t[y].p;
+            if (!is_root(y)) rotate(((t[y].ch[1] == x) == (t[z].ch[1] == y)) ? y : x);
+            rotate(x);
+        }
+    }
+    int access(int x) {
+        int last = 0;
+        for (int y = x; y; y = t[y].p) {
+            splay(y);
+            t[y].ch[1] = last;
+            pull(y);
+            last = y;
+        }
+        splay(x);
+        return last;
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../03_trees/centroid_decomposition/centroid_decomposition.html">← Centroid decomposition</a></span><span><a href="../../04_graphs/bfs_dfs/bfs_dfs.html">BFS, DFS and graph basics →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

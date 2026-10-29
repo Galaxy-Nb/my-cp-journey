@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geometry basics (points, vectors, segments, polygons)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Geometry</span></div></header><main>
+<span class="badge" style="background:#03a89e">Specialist</span> <span class="path">08_geometry/point/point.cpp</span>
+<h1>Geometry basics (points, vectors, segments, polygons)</h1>
+<p class="lede">Vector arithmetic, cross product, orientation, segment intersection, polygon area, point-in-polygon — exact with integers.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<pre><code class="language-cpp">using P = Point&lt;long long&gt;;          // exact. Use Point&lt;long double&gt; for real coordinates.
+P a(1, 2), b(4, 6);
+a + b;  a - b;  a * 3;  dot(a, b);  cross(a, b);  (b - a).norm2();  (b - a).len();
+orientation(a, b, c);                // +1 left turn (counter-clockwise), -1 right turn, 0 collinear
+on_segment(p, a, b);                 // p on segment ab (endpoints included)
+segments_intersect(a, b, c, d);
+line_intersection(a, b, c, d);       // floating T, lines not parallel
+dist_point_segment(p, a, b);
+polygon_area2(poly);                 // 2 * signed area (positive = counter-clockwise), integer!
+point_in_polygon(p, poly);           // 1 inside, 0 on boundary, -1 outside  (any simple polygon)
+sort(v.begin(), v.end(), angle_less&lt;long long&gt;);   // sort vectors by polar angle, exactly
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>point ops, orientation, intersection</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>polygon_area2</code>, <code>point_in_polygon</code></td>
+<td>O(n)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotchas.</strong> Prefer integers: with |coordinates| ≤ 10⁹, differences reach 2·10⁹ and cross products 8·10¹⁸ — that still fits in <code>long long</code> (max ≈ 9.2·10¹⁸), but only just; anything bigger needs <code>__int128</code>. Avoid <code>sqrt</code> and angles (<code>atan2</code>) unless the answer itself is a real number. Floating versions compare with EPS = 1e−9.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Cross product = the turn detector.</strong> For vectors u = (x₁, y₁), v = (x₂, y₂): <code>cross(u, v) = x₁·y₂ − y₁·x₂</code>. It equals |u|·|v|·sin(angle from u to v), so its <strong>sign</strong> says whether v is to the left (+) or right (−) of u, and its <strong>size</strong> is the area of the parallelogram they span. <code>cross(a, b, c) = cross(b − a, c − a)</code> tells if a → b → c turns left.</p>
+<p><strong>Dot product</strong> = |u|·|v|·cos(angle): positive if they point the same general way, 0 if perpendicular. <code>on_segment</code> uses it: p is between a and b iff the vectors p→a and p→b point in opposite directions (dot ≤ 0) and p is collinear.</p>
+<p><strong>Segment intersection.</strong> Segments ab and cd cross properly iff c and d are on opposite sides of line ab <strong>and</strong> a, b are on opposite sides of cd (orientation products negative). Otherwise they touch only if some endpoint lies on the other segment.</p>
+<p><strong>Shoelace formula.</strong> The signed area of a polygon is ½ Σ cross(pᵢ, pᵢ₊₁): each term is the signed area of the triangle (origin, pᵢ, pᵢ₊₁); parts outside the polygon cancel out.</p>
+<p><strong>Point in polygon (winding number).</strong> Cast a ray to the right from p and count edges crossing it — upward crossings with p on their left count +1, downward crossings with p on their right −1. Non-zero ⇒ inside. Checking orientation instead of computing intersection x-coordinates keeps it exact.</p>
+<p><strong>Exact angular sort.</strong> Split the plane into two halves (angle in [0, π) and [π, 2π)); within one half, the cross product orders vectors by angle. No <code>atan2</code>, no precision loss.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1/C">CF 1C — Ancient Berland Circus</a> — circumcircle + angles (floating point care).</li>
+<li><a href="https://codeforces.com/problemset/problem/598/C">CF 598C — Nearest vectors</a> — exact angular sort (precision trap with doubles).</li>
+<li><a href="https://codeforces.com/problemset/problem/1036/E">CF 1036E — Covered Points</a> — segment intersections + lattice points on segments (gcd).</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>08_geometry/point/point.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>point.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// 2D geometry basics. Use T = long long for exact integer geometry, long double for real coordinates.
+//   Point&lt;T&gt; p(x, y);  p + q, p - q, p * k, dot(p, q), cross(p, q), p.norm2(), p.len()
+//   orientation(a, b, c)        -&gt; +1 counter-clockwise, -1 clockwise, 0 collinear
+//   on_segment(p, a, b)         -&gt; is p on segment ab (endpoints included)?
+//   segments_intersect(a, b, c, d)
+//   line_intersection(a, b, c, d) -&gt; intersection of infinite lines ab and cd (floating T, lines not parallel)
+//   dist_point_segment(p, a, b)
+//   polygon_area2(poly)         -&gt; twice the signed area (positive if counter-clockwise)
+//   point_in_polygon(p, poly)   -&gt; 1 inside, 0 on boundary, -1 outside
+//   angle_less(a, b)            -&gt; sort vectors by polar angle in [0, 2pi) exactly (integers OK)
+template &lt;class T&gt;
+struct Point {
+    T x = 0, y = 0;
+    Point() = default;
+    Point(T x_, T y_) : x(x_), y(y_) {}
+    Point operator+(const Point&amp; o) const { return {x + o.x, y + o.y}; }
+    Point operator-(const Point&amp; o) const { return {x - o.x, y - o.y}; }
+    Point operator*(T k) const { return {x * k, y * k}; }
+    Point operator/(T k) const { return {x / k, y / k}; }
+    bool operator==(const Point&amp; o) const { return x == o.x &amp;&amp; y == o.y; }
+    bool operator!=(const Point&amp; o) const { return !(*this == o); }
+    bool operator&lt;(const Point&amp; o) const { return x &lt; o.x || (x == o.x &amp;&amp; y &lt; o.y); }
+    T norm2() const { return x * x + y * y; }
+    long double len() const { return std::sqrt((long double)norm2()); }
+    Point perp() const { return {-y, x}; }  // rotate 90 degrees counter-clockwise
+    friend std::ostream&amp; operator&lt;&lt;(std::ostream&amp; os, const Point&amp; p) { return os &lt;&lt; p.x &lt;&lt; &#x27; &#x27; &lt;&lt; p.y; }
+    friend std::istream&amp; operator&gt;&gt;(std::istream&amp; is, Point&amp; p) { return is &gt;&gt; p.x &gt;&gt; p.y; }
+};
+
+template &lt;class T&gt; T dot(const Point&lt;T&gt;&amp; a, const Point&lt;T&gt;&amp; b) { return a.x * b.x + a.y * b.y; }
+template &lt;class T&gt; T cross(const Point&lt;T&gt;&amp; a, const Point&lt;T&gt;&amp; b) { return a.x * b.y - a.y * b.x; }
+template &lt;class T&gt; T cross(const Point&lt;T&gt;&amp; o, const Point&lt;T&gt;&amp; a, const Point&lt;T&gt;&amp; b) { return cross(a - o, b - o); }
+
+template &lt;class T&gt;
+int sign_of(T v) {
+    if constexpr (std::is_floating_point_v&lt;T&gt;) {
+        const T EPS = 1e-9;
+        return v &gt; EPS ? 1 : (v &lt; -EPS ? -1 : 0);
+    } else {
+        return v &gt; 0 ? 1 : (v &lt; 0 ? -1 : 0);
+    }
+}
+
+template &lt;class T&gt; int orientation(const Point&lt;T&gt;&amp; a, const Point&lt;T&gt;&amp; b, const Point&lt;T&gt;&amp; c) { return sign_of(cross(a, b, c)); }
+
+template &lt;class T&gt;
+bool on_segment(const Point&lt;T&gt;&amp; p, const Point&lt;T&gt;&amp; a, const Point&lt;T&gt;&amp; b) {
+    return orientation(a, b, p) == 0 &amp;&amp; sign_of(dot(a - p, b - p)) &lt;= 0;
+}
+
+template &lt;class T&gt;
+bool segments_intersect(const Point&lt;T&gt;&amp; a, const Point&lt;T&gt;&amp; b, const Point&lt;T&gt;&amp; c, const Point&lt;T&gt;&amp; d) {
+    int o1 = orientation(a, b, c), o2 = orientation(a, b, d), o3 = orientation(c, d, a), o4 = orientation(c, d, b);
+    if (o1 * o2 &lt; 0 &amp;&amp; o3 * o4 &lt; 0) return true;  // proper crossing
+    return on_segment(c, a, b) || on_segment(d, a, b) || on_segment(a, c, d) || on_segment(b, c, d);
+}
+
+template &lt;class T&gt;
+Point&lt;T&gt; line_intersection(const Point&lt;T&gt;&amp; a, const Point&lt;T&gt;&amp; b, const Point&lt;T&gt;&amp; c, const Point&lt;T&gt;&amp; d) {
+    T t = cross(c - a, d - c) / cross(b - a, d - c);
+    return a + (b - a) * t;
+}
+
+template &lt;class T&gt;
+long double dist_point_segment(const Point&lt;T&gt;&amp; p, const Point&lt;T&gt;&amp; a, const Point&lt;T&gt;&amp; b) {
+    if (a == b) return (p - a).len();
+    if (sign_of(dot(p - a, b - a)) &lt; 0) return (p - a).len();
+    if (sign_of(dot(p - b, a - b)) &lt; 0) return (p - b).len();
+    return std::abs((long double)cross(a, b, p)) / (b - a).len();
+}
+
+template &lt;class T&gt;
+T polygon_area2(const std::vector&lt;Point&lt;T&gt;&gt;&amp; poly) {
+    T s = 0;
+    int n = (int)poly.size();
+    for (int i = 0; i &lt; n; i++) s += cross(poly[i], poly[(i + 1) % n]);
+    return s;
+}
+
+template &lt;class T&gt;
+int point_in_polygon(const Point&lt;T&gt;&amp; p, const std::vector&lt;Point&lt;T&gt;&gt;&amp; poly) {
+    int n = (int)poly.size(), winding = 0;
+    for (int i = 0; i &lt; n; i++) {
+        const Point&lt;T&gt;&amp; a = poly[i];
+        const Point&lt;T&gt;&amp; b = poly[(i + 1) % n];
+        if (on_segment(p, a, b)) return 0;
+        // ray casting to the right, counting upward/downward crossings
+        if (a.y &lt;= p.y) {
+            if (b.y &gt; p.y &amp;&amp; orientation(a, b, p) &gt; 0) winding++;
+        } else if (b.y &lt;= p.y &amp;&amp; orientation(a, b, p) &lt; 0) {
+            winding--;
+        }
+    }
+    return winding != 0 ? 1 : -1;
+}
+
+template &lt;class T&gt;
+bool angle_less(const Point&lt;T&gt;&amp; a, const Point&lt;T&gt;&amp; b) {
+    auto half = [](const Point&lt;T&gt;&amp; p) { return p.y &lt; 0 || (p.y == 0 &amp;&amp; p.x &lt; 0); };  // 0: [0, pi), 1: [pi, 2pi)
+    if (half(a) != half(b)) return half(a) &lt; half(b);
+    return cross(a, b) &gt; 0;
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../07_dp/dp_optimizations/dp_optimizations.html">← DP optimizations (D&amp;C, Knuth, CHT, Aliens)</a></span><span><a href="../../08_geometry/convex_hull/convex_hull.html">Convex hull &amp; rotating calipers →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modular arithmetic (ModInt)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Math</span></div></header><main>
+<span class="badge" style="background:#3a9b3a">Pupil</span> <span class="path">05_math/modint/modint.cpp</span>
+<h1>Modular arithmetic (ModInt)</h1>
+<p class="lede">A number type that automatically stays &quot;mod p&quot; — write normal formulas and never forget a % again.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> "Print the answer modulo 10⁹+7 / 998244353" — i.e. almost every counting problem.</p>
+<pre><code class="language-cpp">using mint = ModInt&lt;998244353&gt;;     // or ModInt&lt;1000000007&gt;
+mint a = 5, b = -3;                 // negative values are fine
+mint c = a * b + a / b - 1;         // + - * / all work; division needs a PRIME modulus
+c.pow(1000000000000LL);  c.inv();  c.val();
+cin &gt;&gt; a;  cout &lt;&lt; c &lt;&lt; '\n';
+
+DynamicModInt::set_mod(m);          // modulus known only at runtime (from input)
+DynamicModInt x = 7;  x.inv();      // inverse via extended Euclid: works for any m if gcd(x, m) = 1
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>+ − *</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>/</code>, <code>inv</code></td>
+<td>O(log MOD)</td>
+</tr>
+<tr>
+<td><code>pow(e)</code></td>
+<td>O(log e)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotchas.</strong> <code>mint(a) / mint(b)</code> is only meaningful if <code>b</code> is not a multiple of the (prime) modulus. Read big inputs as <code>long long</code> before converting. For ModInt, <code>==</code> compares residues, so <code>mint(p) == mint(0)</code>.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Storage.</strong> The value is kept in <code>[0, MOD)</code> as an <code>unsigned</code>. Addition: add, subtract MOD once if needed (no slow <code>%</code>). Multiplication: multiply in 64 bits (the product of two values &lt; 2³⁰ fits easily) and take <code>%</code>.</p>
+<p><strong>Division = multiplying by an inverse.</strong> We need <code>b⁻¹</code> with <code>b · b⁻¹ ≡ 1 (mod p)</code>. <strong>Fermat's little theorem</strong>: for prime p and b not divisible by p, <code>b^(p−1) ≡ 1</code>, so <code>b^(p−2)</code> is the inverse.</p>
+<p><strong>Fast power (binary exponentiation).</strong> To compute bᵉ, look at e in binary. <code>b¹³ = b⁸ · b⁴ · b¹</code>. Square b repeatedly (b, b², b⁴, b⁸…) and multiply the ones where e has a 1-bit: O(log e) multiplications instead of e.</p>
+<p><strong>Runtime modulus.</strong> <code>DynamicModInt</code> keeps the modulus in a static variable. Its inverse uses the extended Euclidean algorithm (finds x with b·x + m·y = 1), which works even when m isn't prime, as long as gcd(b, m) = 1.</p>
+<p><strong>Why templates.</strong> <code>ModInt&lt;P&gt;</code> is a different type for each P, so the compiler turns <code>% MOD</code> into fast multiplications with a constant, and you can't accidentally mix numbers from different moduli.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1279/D">CF 1279D — Santa's Bot</a> — probabilities as fractions mod p.</li>
+<li><a href="https://codeforces.com/problemset/problem/300/C">CF 300C — Beautiful Numbers</a> — factorials and inverses.</li>
+<li><a href="https://codeforces.com/problemset/problem/1084/C">CF 1084C — The Fair Nut and String</a> — product of (count + 1) mod p.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>05_math/modint/modint.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>modint.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Modular integer: write normal arithmetic and every result is automatically taken mod MOD.
+//
+//   using mint = ModInt&lt;998244353&gt;;        // or ModInt&lt;1000000007&gt;
+//   mint a = 5, b = 3;  mint c = a * b + a / b - 7;   c.pow(10);  c.inv();  c.val()
+//   cin &gt;&gt; a;  cout &lt;&lt; c;
+// Division requires MOD to be prime (uses Fermat: a^(MOD-2)).
+//
+// Runtime modulus (read from input):  DynamicModInt::set_mod(m);  DynamicModInt x = 5;
+template &lt;unsigned MOD&gt;
+struct ModInt {
+    unsigned v = 0;
+
+    constexpr ModInt() = default;
+    template &lt;class T, std::enable_if_t&lt;std::is_integral_v&lt;T&gt;, int&gt; = 0&gt;
+    constexpr ModInt(T x) {
+        long long y = (long long)(x % (long long)MOD);
+        if (y &lt; 0) y += MOD;
+        v = (unsigned)y;
+    }
+    static constexpr unsigned mod() { return MOD; }
+    constexpr unsigned val() const { return v; }
+
+    constexpr ModInt&amp; operator+=(const ModInt&amp; o) { v += o.v; if (v &gt;= MOD) v -= MOD; return *this; }
+    constexpr ModInt&amp; operator-=(const ModInt&amp; o) { v += MOD - o.v; if (v &gt;= MOD) v -= MOD; return *this; }
+    constexpr ModInt&amp; operator*=(const ModInt&amp; o) { v = (unsigned)((unsigned long long)v * o.v % MOD); return *this; }
+    constexpr ModInt&amp; operator/=(const ModInt&amp; o) { return *this *= o.inv(); }
+    constexpr ModInt operator-() const { return ModInt() - *this; }
+    constexpr ModInt&amp; operator++() { return *this += 1; }
+    constexpr ModInt&amp; operator--() { return *this -= 1; }
+
+    friend constexpr ModInt operator+(ModInt a, const ModInt&amp; b) { return a += b; }
+    friend constexpr ModInt operator-(ModInt a, const ModInt&amp; b) { return a -= b; }
+    friend constexpr ModInt operator*(ModInt a, const ModInt&amp; b) { return a *= b; }
+    friend constexpr ModInt operator/(ModInt a, const ModInt&amp; b) { return a /= b; }
+    friend constexpr bool operator==(const ModInt&amp; a, const ModInt&amp; b) { return a.v == b.v; }
+    friend constexpr bool operator!=(const ModInt&amp; a, const ModInt&amp; b) { return a.v != b.v; }
+
+    constexpr ModInt pow(long long e) const {
+        ModInt base = *this, res = 1;
+        if (e &lt; 0) base = base.inv(), e = -e;
+        for (; e; e &gt;&gt;= 1, base *= base)
+            if (e &amp; 1) res *= base;
+        return res;
+    }
+    constexpr ModInt inv() const { return pow(MOD - 2); }
+
+    friend std::ostream&amp; operator&lt;&lt;(std::ostream&amp; os, const ModInt&amp; a) { return os &lt;&lt; a.v; }
+    friend std::istream&amp; operator&gt;&gt;(std::istream&amp; is, ModInt&amp; a) {
+        long long x;
+        is &gt;&gt; x;
+        a = ModInt(x);
+        return is;
+    }
+};
+
+struct DynamicModInt {
+    unsigned v = 0;
+    static unsigned&amp; mod_ref() { static unsigned m = 1000000007; return m; }
+    static void set_mod(unsigned m) { mod_ref() = m; }
+    static unsigned mod() { return mod_ref(); }
+
+    DynamicModInt() = default;
+    template &lt;class T, std::enable_if_t&lt;std::is_integral_v&lt;T&gt;, int&gt; = 0&gt;
+    DynamicModInt(T x) {
+        long long y = (long long)(x % (long long)mod());
+        if (y &lt; 0) y += mod();
+        v = (unsigned)y;
+    }
+    unsigned val() const { return v; }
+    DynamicModInt&amp; operator+=(const DynamicModInt&amp; o) { v += o.v; if (v &gt;= mod()) v -= mod(); return *this; }
+    DynamicModInt&amp; operator-=(const DynamicModInt&amp; o) { v += mod() - o.v; if (v &gt;= mod()) v -= mod(); return *this; }
+    DynamicModInt&amp; operator*=(const DynamicModInt&amp; o) { v = (unsigned)((unsigned long long)v * o.v % mod()); return *this; }
+    DynamicModInt&amp; operator/=(const DynamicModInt&amp; o) { return *this *= o.inv(); }
+    DynamicModInt operator-() const { return DynamicModInt() - *this; }
+    friend DynamicModInt operator+(DynamicModInt a, const DynamicModInt&amp; b) { return a += b; }
+    friend DynamicModInt operator-(DynamicModInt a, const DynamicModInt&amp; b) { return a -= b; }
+    friend DynamicModInt operator*(DynamicModInt a, const DynamicModInt&amp; b) { return a *= b; }
+    friend DynamicModInt operator/(DynamicModInt a, const DynamicModInt&amp; b) { return a /= b; }
+    friend bool operator==(const DynamicModInt&amp; a, const DynamicModInt&amp; b) { return a.v == b.v; }
+    friend bool operator!=(const DynamicModInt&amp; a, const DynamicModInt&amp; b) { return a.v != b.v; }
+    DynamicModInt pow(long long e) const {
+        DynamicModInt base = *this, res = 1;
+        if (e &lt; 0) base = base.inv(), e = -e;
+        for (; e; e &gt;&gt;= 1, base *= base)
+            if (e &amp; 1) res *= base;
+        return res;
+    }
+    // Extended Euclid: works for any modulus as long as gcd(v, mod) == 1.
+    DynamicModInt inv() const {
+        long long a = v, b = mod(), x = 1, y = 0;
+        while (b) {
+            long long t = a / b;
+            a -= t * b, std::swap(a, b);
+            x -= t * y, std::swap(x, y);
+        }
+        return DynamicModInt(x);
+    }
+    friend std::ostream&amp; operator&lt;&lt;(std::ostream&amp; os, const DynamicModInt&amp; a) { return os &lt;&lt; a.v; }
+    friend std::istream&amp; operator&gt;&gt;(std::istream&amp; is, DynamicModInt&amp; a) {
+        long long x;
+        is &gt;&gt; x;
+        a = DynamicModInt(x);
+        return is;
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../04_graphs/min_cost_flow/min_cost_flow.html">← Minimum-cost flow</a></span><span><a href="../../05_math/sieve/sieve.html">Sieve (linear sieve, smallest prime factor) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

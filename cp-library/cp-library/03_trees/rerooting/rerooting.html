@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rerooting DP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Trees</span></div></header><main>
+<span class="badge" style="background:#3d6bd6">Expert</span> <span class="path">03_trees/rerooting/rerooting.cpp</span>
+<h1>Rerooting DP</h1>
+<p class="lede">Compute a tree DP for every possible root at once, in O(n) instead of O(n²).</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> You can write a tree DP for one fixed root, but the problem asks the answer "for every vertex as the root": sum of distances to all vertices, farthest vertex from every vertex, number of ways to orient edges with v as root…</p>
+<p>You describe the DP with three things:</p>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>identity</code></td>
+<td>value of "no children"</td>
+</tr>
+<tr>
+<td><code>merge(a, b)</code></td>
+<td>combine contributions of two children (associative, commutative)</td>
+</tr>
+<tr>
+<td><code>add_root(children, v)</code></td>
+<td>value of the subtree rooted at v, given the merged children</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-cpp">// sum of distances from every vertex: T = {size, sum of depths}
+using P = pair&lt;long long, long long&gt;;
+auto ans = rerooting(adj, P{0, 0},
+    [](P a, P b) { return P{a.first + b.first, a.second + b.second}; },
+    [](P c, int v) { return P{c.first + 1, c.second + c.first}; });
+// ans[v].second = sum of distances from v
+// height (max distance): T = int, merge = max, add_root(c, v) = c + 1, identity = -1  -&gt; ans[v] = eccentricity
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>total</td>
+<td>O(n) merges (iterative, no recursion)</td>
+</tr>
+</tbody>
+</table>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Two passes.</strong></p>
+<ol>
+<li><strong>Down pass</strong> (root at 0, children before parents): <code>down[v] = add_root(merge of down[c] over children c, v)</code> — the usual DP.</li>
+<li><strong>Up pass</strong> (parents before children): for each child c of v, compute <code>up[c]</code> = value of "the tree on v's side when the edge v–c is cut", seen as a subtree rooted at v. It combines v's other children and <code>up[v]</code> (everything above v).</li>
+</ol>
+<p>Then the answer for v as root combines all its neighbours: its children's <code>down</code> values and its parent side <code>up[v]</code>.</p>
+<p><strong>The prefix/suffix trick.</strong> For <code>up[c]</code> we need "merge of all children of v <em>except c</em>". Recomputing for each child would be O(deg²). Instead compute prefix merges <code>pre[i]</code> and suffix merges <code>suf[i]</code> of the children list; "all except child i" = <code>merge(pre[i], suf[i+1])</code>. Total O(deg) per vertex → O(n) overall, and no division/inverse is needed (so it works for max, too).</p>
+<p><strong>Sum-of-distances example.</strong> For a subtree of v: size = Σ sizes + 1, and every node in a child subtree is one step further from v than from the child, so sumdist = Σ (child sumdist + child size). That is exactly <code>add_root(c, v) = {c.size + 1, c.sum + c.size}</code>.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1187/E">CF 1187E — Tree Painting</a> — answer = max over roots of Σ subtree sizes.</li>
+<li><a href="https://codeforces.com/problemset/problem/1092/F">CF 1092F — Tree with Maximum Cost</a> — Σ dist·a over all roots.</li>
+<li><a href="https://codeforces.com/problemset/problem/219/D">CF 219D — Choosing Capital for Treeland</a> — edges to reverse for each root.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>03_trees/rerooting/rerooting.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>rerooting.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Rerooting DP: compute a tree DP &quot;as if every vertex were the root&quot; in O(n) total.
+//
+// Describe the DP with:
+//   T identity                       : value of &quot;no children&quot;
+//   merge(T a, T b) -&gt; T             : combine contributions of two children (associative + commutative)
+//   add_root(T children, int v) -&gt; T : value of the subtree rooted at v given merged children
+//
+//   std::vector&lt;T&gt; ans = rerooting(adj, identity, merge, add_root);
+//   ans[v] = add_root(merge of all neighbours&#x27; contributions, v) when v is the root.
+//
+// Example (sum of distances from v to all vertices):
+//   T = pair&lt;long long,long long&gt; {size, sum_of_depths}
+//   merge = component-wise +;  add_root(c, v) = {c.first + 1, c.second + c.first}
+
+template &lt;class T, class Merge, class AddRoot&gt;
+std::vector&lt;T&gt; rerooting(const std::vector&lt;std::vector&lt;int&gt;&gt;&amp; adj, T identity, Merge merge, AddRoot add_root) {
+    int n = (int)adj.size();
+    if (n == 0) return {};
+    std::vector&lt;int&gt; order = {0}, parent(n, -1);
+    order.reserve(n);
+    for (size_t i = 0; i &lt; order.size(); i++)
+        for (int to : adj[order[i]])
+            if (to != parent[order[i]]) parent[to] = order[i], order.push_back(to);
+
+    std::vector&lt;T&gt; down(n, identity), up(n, identity), ans(n, identity);
+    // down[v] = value of v&#x27;s subtree (rooted at 0)
+    for (int i = n - 1; i &gt;= 0; i--) {
+        int v = order[i];
+        T acc = identity;
+        for (int to : adj[v])
+            if (to != parent[v]) acc = merge(acc, down[to]);
+        down[v] = add_root(acc, v);
+    }
+    // up[v] = value of the &quot;everything except v&#x27;s subtree&quot; tree, hanging from parent[v], seen from v
+    std::vector&lt;T&gt; pre, suf;
+    for (int v : order) {
+        std::vector&lt;int&gt; nb;
+        for (int to : adj[v])
+            if (to != parent[v]) nb.push_back(to);
+        int k = (int)nb.size();
+        pre.assign(k + 1, identity);
+        suf.assign(k + 1, identity);
+        for (int i = 0; i &lt; k; i++) pre[i + 1] = merge(pre[i], down[nb[i]]);
+        for (int i = k - 1; i &gt;= 0; i--) suf[i] = merge(down[nb[i]], suf[i + 1]);
+        T from_parent = parent[v] == -1 ? identity : up[v];
+        ans[v] = add_root(merge(pre[k], from_parent), v);
+        for (int i = 0; i &lt; k; i++) up[nb[i]] = add_root(merge(merge(pre[i], suf[i + 1]), from_parent), v);
+    }
+    return ans;
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../03_trees/lca/lca.html">← Lowest Common Ancestor (binary lifting)</a></span><span><a href="../../03_trees/dsu_on_tree/dsu_on_tree.html">DSU on tree (small-to-large, &quot;sack&quot;) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

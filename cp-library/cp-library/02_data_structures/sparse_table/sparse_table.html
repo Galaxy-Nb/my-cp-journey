@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sparse table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Data structures</span></div></header><main>
+<span class="badge" style="background:#03a89e">Specialist</span> <span class="path">02_data_structures/sparse_table/sparse_table.cpp</span>
+<h1>Sparse table</h1>
+<p class="lede">O(1) range minimum / maximum / gcd on a static array after O(n log n) preparation.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> The array never changes, you have <em>many</em> range queries (up to 10⁶–10⁷), and the operation is <strong>idempotent</strong>: <code>op(x, x) = x</code>. That means min, max, gcd, bitwise and/or — <strong>not</strong> sum.</p>
+<pre><code class="language-cpp">SparseTable mn(a, [](int x, int y) { return min(x, y); });
+SparseTable g(a, [](long long x, long long y) { return gcd(x, y); });
+mn.query(l, r);    // min of a[l..r), requires l &lt; r
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+<th>Memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>build</td>
+<td>O(n log n)</td>
+<td>n log n values</td>
+</tr>
+<tr>
+<td><code>query</code></td>
+<td>O(1)</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotchas.</strong> No updates — if the array changes, use a segment tree. For sums use prefix sums. Memory n·log n: for n = 10⁶ with <code>long long</code> that is ≈ 160 MB — check the limit.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Precompute powers of two.</strong> <code>table[k][i]</code> = op over the block of length 2ᵏ starting at i. Level 0 is the array itself; a block of length 2ᵏ is two blocks of length 2ᵏ⁻¹ side by side:</p>
+<p><code>table[k][i] = op(table[k−1][i], table[k−1][i + 2ᵏ⁻¹])</code></p>
+<p><strong>Answer any range with two blocks.</strong> For <code>[l, r)</code> let len = r − l and k = ⌊log₂ len⌋ (precomputed in <code>lg[]</code>). Two blocks of length 2ᵏ — one starting at l, one ending at r — together cover the whole range. They usually <strong>overlap</strong> in the middle, but for min/max/gcd counting an element twice doesn't change the answer. That's why idempotence is required.</p>
+<pre><code>range [2, 9), len 7, k = 2 (block length 4)
+blocks: [2,6) and [5,9)  -&gt; overlap at 5, harmless for min
+</code></pre>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1547/F">CF 1547F — Array Stabilization (GCD version)</a> — range gcd + binary search.</li>
+<li><a href="https://codeforces.com/problemset/problem/359/D">CF 359D — Pair of Numbers</a> — range min and range gcd together.</li>
+<li><a href="https://codeforces.com/problemset/problem/689/D">CF 689D — Friends and Subsequences</a> — range max of a vs range min of b with binary search.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>02_data_structures/sparse_table/sparse_table.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>sparse_table.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Sparse table: O(n log n) build, O(1) query for IDEMPOTENT operations
+// (op(x, x) == x): min, max, gcd, bitwise and / or.  Static array only (no updates).
+//
+//   SparseTable st(a, [](int x, int y) { return std::min(x, y); });
+//   st.query(l, r)  -&gt; op over a[l..r), requires l &lt; r
+
+template &lt;class T, class Op&gt;
+struct SparseTable {
+    std::vector&lt;std::vector&lt;T&gt;&gt; table;  // table[k][i] = op over a[i .. i + 2^k)
+    std::vector&lt;int&gt; lg;
+    Op op;
+
+    SparseTable() = default;
+    SparseTable(const std::vector&lt;T&gt;&amp; a, Op op_) : op(op_) {
+        int n = (int)a.size();
+        lg.assign(n + 1, 0);
+        for (int i = 2; i &lt;= n; i++) lg[i] = lg[i / 2] + 1;
+        table.assign(lg[n] + 1, std::vector&lt;T&gt;(n));
+        if (n) table[0] = a;
+        for (int k = 1; k &lt; (int)table.size(); k++)
+            for (int i = 0; i + (1 &lt;&lt; k) &lt;= n; i++)
+                table[k][i] = op(table[k - 1][i], table[k - 1][i + (1 &lt;&lt; (k - 1))]);
+    }
+
+    T query(int l, int r) const {
+        assert(0 &lt;= l &amp;&amp; l &lt; r &amp;&amp; r &lt;= (int)table[0].size());
+        int k = lg[r - l];
+        return op(table[k][l], table[k][r - (1 &lt;&lt; k)]);  // two overlapping blocks cover [l, r)
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../02_data_structures/segment_tree/segment_tree.html">← Segment tree (point update, range query)</a></span><span><a href="../../02_data_structures/trie/trie.html">Trie (prefix tree) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

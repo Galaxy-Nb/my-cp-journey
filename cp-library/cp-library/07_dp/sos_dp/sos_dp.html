@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOS DP (sum over subsets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Dynamic programming</span></div></header><main>
+<span class="badge" style="background:#a24ccf">Candidate Master</span> <span class="path">07_dp/sos_dp/sos_dp.cpp</span>
+<h1>SOS DP (sum over subsets)</h1>
+<p class="lede">For every mask, the sum (or max, min…) of f over all its submasks — or supersets — in O(n·2ⁿ) instead of O(3ⁿ).</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> Values indexed by bitmasks (often the numbers themselves, &lt; 2²⁰) and you need, for every mask, an aggregate over all its submasks/supersets: "how many array elements are submasks of x", "is there an element y with x &amp; y = 0", counting AND = 0 subsets with inclusion–exclusion.</p>
+<pre><code class="language-cpp">vector&lt;long long&gt; f(1 &lt;&lt; B);        // f[mask]
+subset_sum_transform(f);            // f[mask] = Σ f[sub], sub ⊆ mask
+subset_sum_inverse(f);              // undo (Möbius)
+superset_sum_transform(f);          // f[mask] = Σ f[sup], sup ⊇ mask
+superset_sum_inverse(f);
+sos_combine(f, [](auto a, auto b) { return max(a, b); });          // max over submasks
+sos_combine(f, op, /*over_subsets=*/false);                         // over supersets
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>every transform</td>
+<td>O(B · 2ᴮ)</td>
+</tr>
+</tbody>
+</table>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Naïve</strong> — for every mask loop over its submasks: O(3ᴮ).</p>
+<p><strong>One bit at a time.</strong> Think of each mask as a point in a B-dimensional cube with side 2. "Sum over all submasks" = prefix sums in <strong>every dimension</strong>. Just like 2D prefix sums can be done row by row then column by column, we do one dimension (bit) at a time:</p>
+<pre><code>for each bit b:
+    for each mask that has bit b:
+        f[mask] += f[mask without bit b]
+</code></pre>
+<p>After processing bits 0..b, <code>f[mask]</code> holds the sum over submasks that may differ from mask only in bits 0..b. After all bits, every submask is included exactly once (each submask is reached by turning off its missing bits in increasing order — a unique path).</p>
+<p><strong>Inverse.</strong> Undo each dimension's prefix sum by subtracting instead — this is the Möbius transform and recovers the original f.</p>
+<p><strong>Supersets.</strong> The mirror image: add from the mask <em>with</em> bit b.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/165/E">CF 165E — Compatible Numbers</a> — for each x, find y ⊆ complement(x): SOS storing a witness.</li>
+<li><a href="https://codeforces.com/problemset/problem/449/D">CF 449D — Jzzhu and Numbers</a> — superset counts + inclusion–exclusion over popcount.</li>
+<li><a href="https://codeforces.com/problemset/problem/1208/F">CF 1208F — Bits And Pieces</a> — superset SOS keeping the two largest indices.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>07_dp/sos_dp/sos_dp.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>sos_dp.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Sum over Subsets (SOS) DP / zeta and Möbius transforms on bitmasks. O(n 2^n).
+// f has size 2^n.
+//   subset_sum_transform(f)     f[mask] &lt;- sum of f[sub] over all sub ⊆ mask
+//   subset_sum_inverse(f)       undo the above (Möbius)
+//   superset_sum_transform(f)   f[mask] &lt;- sum of f[sup] over all sup ⊇ mask
+//   superset_sum_inverse(f)
+// Replace + with max / min / gcd ... via the generic version: sos_combine(f, op, over_subsets).
+template &lt;class T&gt;
+void subset_sum_transform(std::vector&lt;T&gt;&amp; f) {
+    int n = 0;
+    while ((1 &lt;&lt; n) &lt; (int)f.size()) n++;
+    for (int b = 0; b &lt; n; b++)
+        for (int mask = 0; mask &lt; (1 &lt;&lt; n); mask++)
+            if (mask &gt;&gt; b &amp; 1) f[mask] = f[mask] + f[mask ^ (1 &lt;&lt; b)];
+}
+template &lt;class T&gt;
+void subset_sum_inverse(std::vector&lt;T&gt;&amp; f) {
+    int n = 0;
+    while ((1 &lt;&lt; n) &lt; (int)f.size()) n++;
+    for (int b = 0; b &lt; n; b++)
+        for (int mask = 0; mask &lt; (1 &lt;&lt; n); mask++)
+            if (mask &gt;&gt; b &amp; 1) f[mask] = f[mask] - f[mask ^ (1 &lt;&lt; b)];
+}
+template &lt;class T&gt;
+void superset_sum_transform(std::vector&lt;T&gt;&amp; f) {
+    int n = 0;
+    while ((1 &lt;&lt; n) &lt; (int)f.size()) n++;
+    for (int b = 0; b &lt; n; b++)
+        for (int mask = 0; mask &lt; (1 &lt;&lt; n); mask++)
+            if (!(mask &gt;&gt; b &amp; 1)) f[mask] = f[mask] + f[mask | (1 &lt;&lt; b)];
+}
+template &lt;class T&gt;
+void superset_sum_inverse(std::vector&lt;T&gt;&amp; f) {
+    int n = 0;
+    while ((1 &lt;&lt; n) &lt; (int)f.size()) n++;
+    for (int b = 0; b &lt; n; b++)
+        for (int mask = 0; mask &lt; (1 &lt;&lt; n); mask++)
+            if (!(mask &gt;&gt; b &amp; 1)) f[mask] = f[mask] - f[mask | (1 &lt;&lt; b)];
+}
+template &lt;class T, class Op&gt;
+void sos_combine(std::vector&lt;T&gt;&amp; f, Op op, bool over_subsets = true) {
+    int n = 0;
+    while ((1 &lt;&lt; n) &lt; (int)f.size()) n++;
+    for (int b = 0; b &lt; n; b++)
+        for (int mask = 0; mask &lt; (1 &lt;&lt; n); mask++) {
+            bool has = mask &gt;&gt; b &amp; 1;
+            if (over_subsets &amp;&amp; has) f[mask] = op(f[mask], f[mask ^ (1 &lt;&lt; b)]);
+            if (!over_subsets &amp;&amp; !has) f[mask] = op(f[mask], f[mask | (1 &lt;&lt; b)]);
+        }
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../07_dp/digit_dp/digit_dp.html">← Digit DP</a></span><span><a href="../../07_dp/dp_optimizations/dp_optimizations.html">DP optimizations (D&amp;C, Knuth, CHT, Aliens) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

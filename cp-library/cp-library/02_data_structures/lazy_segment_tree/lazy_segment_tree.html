@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lazy segment tree (range update, range query)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Data structures</span></div></header><main>
+<span class="badge" style="background:#3d6bd6">Expert</span> <span class="path">02_data_structures/lazy_segment_tree/lazy_segment_tree.cpp</span>
+<h1>Lazy segment tree (range update, range query)</h1>
+<p class="lede">Apply an update to a whole range and query a range, both in O(log n), by postponing work.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> Both updates and queries are on ranges: "add v to [l, r)", "set [l, r) to v", "flip bits in [l, r)", then ask sum/min/max over ranges.</p>
+<p>You describe the problem with 4 functions and 2 identities:</p>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Meaning</th>
+<th>Range add + range sum example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>S</code></td>
+<td>info about a segment</td>
+<td><code>struct S { long long sum; int len; };</code></td>
+</tr>
+<tr>
+<td><code>op(a, b)</code></td>
+<td>combine neighbours</td>
+<td><code>{a.sum + b.sum, a.len + b.len}</code></td>
+</tr>
+<tr>
+<td><code>e</code></td>
+<td>identity of op</td>
+<td><code>{0, 0}</code></td>
+</tr>
+<tr>
+<td><code>F</code></td>
+<td>a pending update</td>
+<td><code>long long add</code></td>
+</tr>
+<tr>
+<td><code>mapping(f, x)</code></td>
+<td>apply f to a segment</td>
+<td><code>{x.sum + f * x.len, x.len}</code></td>
+</tr>
+<tr>
+<td><code>compose(f, g)</code></td>
+<td>"g then f" as one update</td>
+<td><code>f + g</code></td>
+</tr>
+<tr>
+<td><code>id</code></td>
+<td>do-nothing update</td>
+<td><code>0</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-cpp">struct S { long long sum; int len; };
+vector&lt;S&gt; init(n, S{0, 1});                         // every leaf has length 1
+LazySegTree seg(init, S{0, 0},
+    [](S a, S b) { return S{a.sum + b.sum, a.len + b.len}; },
+    0LL,
+    [](long long f, S x) { return S{x.sum + f * x.len, x.len}; },
+    [](long long f, long long g) { return f + g; });
+
+seg.apply(l, r, 5);        // add 5 to a[l..r)
+seg.query(l, r).sum;       // sum of a[l..r)
+seg.set(p, S{7, 1});  seg.get(p);  seg.all();
+seg.max_right(l, pred);  seg.min_left(r, pred);   // same as SegTree
+</code></pre>
+<p><strong>Range assign + range min:</strong> <code>F = optional value</code> (use e.g. <code>LLONG_MIN</code> as "none"), <code>mapping(f, x) = f == NONE ? x : f</code>, <code>compose(f, g) = f == NONE ? g : f</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>build</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>apply</code>, <code>query</code>, <code>set</code>, <code>get</code>, <code>max_right</code>, <code>min_left</code></td>
+<td>O(log n)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotchas.</strong> If an update depends on segment length (adding to a sum), store the length inside <code>S</code>. Check <code>compose</code> order: <code>compose(f, g)</code> means g was applied <em>first</em>. Wrong order is the #1 lazy-segtree bug for non-commuting updates (e.g. "assign" then "add").</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>The problem with plain segment trees.</strong> "Add 5 to [0, n)" would touch every leaf: O(n).</p>
+<p><strong>Lazy idea.</strong> Like a manager who receives "give everyone in the department a raise" — they update the department's total immediately but only tell the individual teams when someone actually asks about a team. Concretely: a range is covered by O(log n) nodes; for each of them we update its stored value with <code>mapping(f, node)</code> and leave a note <code>lazy[node] = compose(f, lazy[node])</code> meaning "my children still owe this update".</p>
+<p><strong>push.</strong> Whenever we are about to look inside a node (go to its children), we first <code>push</code> it: apply its note to both children (updating their values and their notes) and clear the note. So information flows down only when needed.</p>
+<p><strong>pull.</strong> After changing children, recompute the parent: <code>tree[k] = op(tree[2k], tree[2k+1])</code>.</p>
+<p><strong>Iterative version.</strong> Before touching the boundary leaves of <code>[l, r)</code>, push all their ancestors top-down (the <code>push(l &gt;&gt; i)</code> loop). Then do the same bottom-up walk as a normal segment tree, applying <code>f</code> to fully covered nodes. Finally pull the boundary ancestors back up. Only O(log n) nodes are touched.</p>
+<p><strong>Why <code>S</code> needs to be a monoid and <code>F</code> must distribute.</strong> The trick only works if applying an update to a combined segment equals combining the updated parts: <code>mapping(f, op(a, b)) = op(mapping(f, a), mapping(f, b))</code>. That is true for "add" with sums (if lengths are stored), "assign", "flip", "multiply"…, and is the condition to check when designing your own.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/52/C">CF 52C — Circular RMQ</a> — range add, range min.</li>
+<li><a href="https://codeforces.com/problemset/problem/242/E">CF 242E — XOR on Segment</a> — per-bit counts with range xor.</li>
+<li><a href="https://codeforces.com/problemset/problem/1114/F">CF 1114F — Please, another Queries on Array?</a> — range multiply, product + set of primes as a bitmask.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>02_data_structures/lazy_segment_tree/lazy_segment_tree.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>lazy_segment_tree.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Lazy segment tree: range update + range query in O(log n).
+//
+// You describe the problem with:
+//   S                 : the value stored for a segment (e.g. {sum, length})
+//   F                 : a pending update (e.g. &quot;add 5&quot;)
+//   op(S a, S b)      : combine two adjacent segments              (associative)
+//   e                 : identity of op                              (op(e, x) == x)
+//   mapping(F f, S x) : apply update f to a whole segment value x
+//   compose(F f, F g) : the single update equal to &quot;first g, then f&quot;
+//   id                : the &quot;do nothing&quot; update                     (mapping(id, x) == x)
+//
+//   LazySegTree seg(a, e, op, id, mapping, compose);
+//   seg.apply(l, r, f); seg.query(l, r); seg.set(p, x); seg.get(p); seg.all();
+//   seg.max_right(l, pred), seg.min_left(r, pred)  -- same meaning as in SegTree
+
+template &lt;class S, class F, class Op, class Mapping, class Compose&gt;
+struct LazySegTree {
+    int n = 0, size = 1, log = 0;
+    S e;
+    Op op;
+    F id;
+    Mapping mapping;
+    Compose compose;
+    std::vector&lt;S&gt; tree;
+    std::vector&lt;F&gt; lazy;
+
+    LazySegTree(int n_, S e_, Op op_, F id_, Mapping mp, Compose cp)
+        : LazySegTree(std::vector&lt;S&gt;(n_, e_), e_, op_, id_, mp, cp) {}
+    LazySegTree(const std::vector&lt;S&gt;&amp; a, S e_, Op op_, F id_, Mapping mp, Compose cp)
+        : n((int)a.size()), e(e_), op(op_), id(id_), mapping(mp), compose(cp) {
+        while (size &lt; n) size &lt;&lt;= 1, log++;
+        tree.assign(2 * size, e);
+        lazy.assign(size, id);
+        for (int i = 0; i &lt; n; i++) tree[size + i] = a[i];
+        for (int i = size - 1; i &gt;= 1; i--) pull(i);
+    }
+
+    void set(int p, const S&amp; x) {
+        assert(0 &lt;= p &amp;&amp; p &lt; n);
+        p += size;
+        for (int i = log; i &gt;= 1; i--) push(p &gt;&gt; i);
+        tree[p] = x;
+        for (int i = 1; i &lt;= log; i++) pull(p &gt;&gt; i);
+    }
+    S get(int p) {
+        assert(0 &lt;= p &amp;&amp; p &lt; n);
+        p += size;
+        for (int i = log; i &gt;= 1; i--) push(p &gt;&gt; i);
+        return tree[p];
+    }
+
+    S query(int l, int r) {
+        assert(0 &lt;= l &amp;&amp; l &lt;= r &amp;&amp; r &lt;= n);
+        if (l == r) return e;
+        l += size, r += size;
+        for (int i = log; i &gt;= 1; i--) {
+            if (((l &gt;&gt; i) &lt;&lt; i) != l) push(l &gt;&gt; i);
+            if (((r &gt;&gt; i) &lt;&lt; i) != r) push((r - 1) &gt;&gt; i);
+        }
+        S left = e, right = e;
+        for (; l &lt; r; l &gt;&gt;= 1, r &gt;&gt;= 1) {
+            if (l &amp; 1) left = op(left, tree[l++]);
+            if (r &amp; 1) right = op(tree[--r], right);
+        }
+        return op(left, right);
+    }
+    S all() const { return tree[1]; }
+
+    void apply(int p, const F&amp; f) {
+        assert(0 &lt;= p &amp;&amp; p &lt; n);
+        p += size;
+        for (int i = log; i &gt;= 1; i--) push(p &gt;&gt; i);
+        tree[p] = mapping(f, tree[p]);
+        for (int i = 1; i &lt;= log; i++) pull(p &gt;&gt; i);
+    }
+    void apply(int l, int r, const F&amp; f) {
+        assert(0 &lt;= l &amp;&amp; l &lt;= r &amp;&amp; r &lt;= n);
+        if (l == r) return;
+        l += size, r += size;
+        for (int i = log; i &gt;= 1; i--) {
+            if (((l &gt;&gt; i) &lt;&lt; i) != l) push(l &gt;&gt; i);
+            if (((r &gt;&gt; i) &lt;&lt; i) != r) push((r - 1) &gt;&gt; i);
+        }
+        {
+            int l2 = l, r2 = r;
+            for (; l &lt; r; l &gt;&gt;= 1, r &gt;&gt;= 1) {
+                if (l &amp; 1) apply_node(l++, f);
+                if (r &amp; 1) apply_node(--r, f);
+            }
+            l = l2, r = r2;
+        }
+        for (int i = 1; i &lt;= log; i++) {
+            if (((l &gt;&gt; i) &lt;&lt; i) != l) pull(l &gt;&gt; i);
+            if (((r &gt;&gt; i) &lt;&lt; i) != r) pull((r - 1) &gt;&gt; i);
+        }
+    }
+
+    template &lt;class Pred&gt;
+    int max_right(int l, Pred pred) {
+        assert(0 &lt;= l &amp;&amp; l &lt;= n &amp;&amp; pred(e));
+        if (l == n) return n;
+        l += size;
+        for (int i = log; i &gt;= 1; i--) push(l &gt;&gt; i);
+        S acc = e;
+        do {
+            while (l % 2 == 0) l &gt;&gt;= 1;
+            if (!pred(op(acc, tree[l]))) {
+                while (l &lt; size) {
+                    push(l);
+                    l = 2 * l;
+                    if (pred(op(acc, tree[l]))) acc = op(acc, tree[l++]);
+                }
+                return l - size;
+            }
+            acc = op(acc, tree[l++]);
+        } while ((l &amp; -l) != l);
+        return n;
+    }
+
+    template &lt;class Pred&gt;
+    int min_left(int r, Pred pred) {
+        assert(0 &lt;= r &amp;&amp; r &lt;= n &amp;&amp; pred(e));
+        if (r == 0) return 0;
+        r += size;
+        for (int i = log; i &gt;= 1; i--) push((r - 1) &gt;&gt; i);
+        S acc = e;
+        do {
+            r--;
+            while (r &gt; 1 &amp;&amp; (r % 2)) r &gt;&gt;= 1;
+            if (!pred(op(tree[r], acc))) {
+                while (r &lt; size) {
+                    push(r);
+                    r = 2 * r + 1;
+                    if (pred(op(tree[r], acc))) acc = op(tree[r--], acc);
+                }
+                return r + 1 - size;
+            }
+            acc = op(tree[r], acc);
+        } while ((r &amp; -r) != r);
+        return 0;
+    }
+
+private:
+    void pull(int k) { tree[k] = op(tree[2 * k], tree[2 * k + 1]); }
+    void apply_node(int k, const F&amp; f) {
+        tree[k] = mapping(f, tree[k]);
+        if (k &lt; size) lazy[k] = compose(f, lazy[k]);
+    }
+    void push(int k) {
+        apply_node(2 * k, lazy[k]);
+        apply_node(2 * k + 1, lazy[k]);
+        lazy[k] = id;
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../02_data_structures/binary_trie/binary_trie.html">← Binary trie (XOR trie)</a></span><span><a href="../../02_data_structures/dsu_rollback/dsu_rollback.html">DSU with rollback →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

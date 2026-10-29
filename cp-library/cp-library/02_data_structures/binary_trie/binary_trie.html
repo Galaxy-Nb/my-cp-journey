@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Binary trie (XOR trie)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Data structures</span></div></header><main>
+<span class="badge" style="background:#3d6bd6">Expert</span> <span class="path">02_data_structures/binary_trie/binary_trie.cpp</span>
+<h1>Binary trie (XOR trie)</h1>
+<p class="lede">A multiset of integers that answers max XOR, min XOR, k-th smallest and &quot;how many XORs are below L&quot; in O(bits).</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> Anything with "maximise / count <code>x XOR y</code>" over a set: maximum XOR of a pair, maximum XOR subarray (insert prefix XORs), count subarrays with XOR &lt; k.</p>
+<pre><code class="language-cpp">BinaryTrie&lt;int, 30&gt; bt;        // values in [0, 2^30); use &lt;long long, 60&gt; for 64-bit
+bt.insert(x);  bt.erase(x);  bt.count(x);  bt.size();
+bt.max_xor(x);                 // max over stored y of x ^ y (set must be non-empty)
+bt.min_xor(x);                 // min over stored y of x ^ y
+bt.kth(k);                     // k-th smallest stored value, 0-indexed
+bt.count_xor_less(x, L);       // how many stored y have (x ^ y) &lt; L
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all operations</td>
+<td>O(BITS)</td>
+</tr>
+<tr>
+<td>memory</td>
+<td>≤ (inserts × BITS + 1) nodes</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotcha.</strong> Max XOR of a subarray: insert prefix XOR 0 first, then for each prefix p query <code>max_xor(p)</code> before inserting p.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p>It is a trie whose alphabet is {0, 1}, reading each number from the <strong>most significant bit</strong> down. Every root-to-leaf path is one number; each node counts how many stored numbers pass through it.</p>
+<p><strong>Max XOR — greedy from the top bit.</strong> A higher bit is worth more than all lower bits together (2ᵇ &gt; 2ᵇ⁻¹ + … + 1). So at each level, try to go to the child with the <strong>opposite</strong> bit of x (that makes this XOR bit 1). If that child is empty, take the same bit. The first choice locks in the most valuable bit, the next the second most, and so on. Min XOR is the same but preferring the <strong>same</strong> bit.</p>
+<p><strong>count_xor_less(x, L).</strong> Walk down following L's bits. At bit b:
+- if L has a 1, every y whose bit equals x's bit makes the XOR bit 0 &lt; 1, so that whole subtree counts → add its size, then continue into the other child (XOR bit 1, still tied with L);
+- if L has a 0, the XOR bit must be 0 to stay tied → follow the child equal to x's bit.</p>
+<p><strong>kth.</strong> Like a Fenwick/order-statistics descent: if the 0-child holds more than k values go there, otherwise subtract and go to the 1-child.</p>
+<p><strong>Erase</strong> just decrements counters along the path (insert with −1); empty nodes are treated as missing.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/706/D">CF 706D — Vasiliy's Multiset</a> — insert / erase / max xor.</li>
+<li><a href="https://codeforces.com/problemset/problem/923/C">CF 923C — Perfect Security</a> — greedy min xor with deletions.</li>
+<li><a href="https://codeforces.com/problemset/problem/817/E">CF 817E — Choosing The Commander</a> — count_xor_less.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>02_data_structures/binary_trie/binary_trie.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>binary_trie.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Binary trie over the bits of integers: a multiset of numbers that answers XOR questions.
+//
+//   BinaryTrie&lt;int, 30&gt; bt;   // values in [0, 2^30)
+//   bt.insert(x); bt.erase(x); bt.count(x);
+//   bt.max_xor(x)  -&gt; max over stored y of (x ^ y)     (set must be non-empty)
+//   bt.min_xor(x)  -&gt; min over stored y of (x ^ y)
+//   bt.kth(k)      -&gt; k-th smallest stored value (0-indexed)
+//   bt.count_xor_less(x, limit) -&gt; how many stored y have (x ^ y) &lt; limit
+
+template &lt;class T = int, int BITS = 30&gt;
+struct BinaryTrie {
+    struct Node {
+        std::array&lt;int, 2&gt; next{-1, -1};
+        int cnt = 0;
+    };
+    std::vector&lt;Node&gt; nodes;
+
+    BinaryTrie() { nodes.emplace_back(); }
+
+    void insert(T x, int times = 1) {
+        int v = 0;
+        nodes[v].cnt += times;
+        for (int b = BITS - 1; b &gt;= 0; b--) {
+            int bit = (x &gt;&gt; b) &amp; 1;
+            if (nodes[v].next[bit] == -1) {
+                nodes[v].next[bit] = (int)nodes.size();
+                nodes.emplace_back();
+            }
+            v = nodes[v].next[bit];
+            nodes[v].cnt += times;
+        }
+    }
+    int count(T x) const {
+        int v = 0;
+        for (int b = BITS - 1; b &gt;= 0 &amp;&amp; v != -1; b--) v = nodes[v].next[(x &gt;&gt; b) &amp; 1];
+        return v == -1 ? 0 : nodes[v].cnt;
+    }
+    bool erase(T x) {
+        if (count(x) == 0) return false;
+        insert(x, -1);
+        return true;
+    }
+    int size() const { return nodes[0].cnt; }
+
+    T max_xor(T x) const { return extreme_xor(x, true); }
+    T min_xor(T x) const { return extreme_xor(x, false); }
+
+    T kth(int k) const {
+        assert(0 &lt;= k &amp;&amp; k &lt; size());
+        int v = 0;
+        T res = 0;
+        for (int b = BITS - 1; b &gt;= 0; b--) {
+            int zero = nodes[v].next[0];
+            int zc = alive(zero) ? nodes[zero].cnt : 0;
+            if (k &lt; zc) v = zero;
+            else k -= zc, v = nodes[v].next[1], res |= T(1) &lt;&lt; b;
+        }
+        return res;
+    }
+
+    int count_xor_less(T x, T limit) const {
+        if (limit &gt;&gt; BITS) return size();  // every xor fits in BITS bits, so all are &lt; limit
+        int v = 0, res = 0;
+        for (int b = BITS - 1; b &gt;= 0 &amp;&amp; v != -1; b--) {
+            int xb = (x &gt;&gt; b) &amp; 1, lb = (limit &gt;&gt; b) &amp; 1;
+            if (lb == 1) {
+                int same = nodes[v].next[xb];  // y with this bit = xb gives xor bit 0 &lt; 1
+                if (alive(same)) res += nodes[same].cnt;
+                v = nodes[v].next[xb ^ 1];
+            } else {
+                v = nodes[v].next[xb];
+            }
+        }
+        return res;
+    }
+
+private:
+    bool alive(int v) const { return v != -1 &amp;&amp; nodes[v].cnt &gt; 0; }
+    T extreme_xor(T x, bool want_max) const {
+        assert(size() &gt; 0);
+        int v = 0;
+        T res = 0;
+        for (int b = BITS - 1; b &gt;= 0; b--) {
+            int bit = (x &gt;&gt; b) &amp; 1;
+            int prefer = want_max ? bit ^ 1 : bit;
+            if (alive(nodes[v].next[prefer])) {
+                v = nodes[v].next[prefer];
+                if (prefer != bit) res |= T(1) &lt;&lt; b;
+            } else {
+                v = nodes[v].next[prefer ^ 1];
+                if ((prefer ^ 1) != bit) res |= T(1) &lt;&lt; b;
+            }
+        }
+        return res;
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../02_data_structures/trie/trie.html">← Trie (prefix tree)</a></span><span><a href="../../02_data_structures/lazy_segment_tree/lazy_segment_tree.html">Lazy segment tree (range update, range query) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

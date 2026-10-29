@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XOR basis (linear basis over GF(2))</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Math</span></div></header><main>
+<span class="badge" style="background:#a24ccf">Candidate Master</span> <span class="path">05_math/xor_basis/xor_basis.cpp</span>
+<h1>XOR basis (linear basis over GF(2))</h1>
+<p class="lede">Keep ≤ 60 numbers that generate every subset-XOR of what you inserted: max XOR, k-th XOR, &quot;can I make x?&quot;.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> Questions about XORs of <strong>subsets</strong> (not just pairs): maximum subset XOR, whether a value is a subset XOR, how many distinct subset XORs, XOR of cycles in a graph (path XOR problems).</p>
+<pre><code class="language-cpp">XorBasis&lt;long long, 60&gt; xb;     // numbers &lt; 2^60
+xb.insert(x);                   // true if x added something new
+xb.can_make(x);                 // is x the XOR of some subset?
+xb.max_xor();  xb.max_xor(s);   // max subset XOR (or of s ^ subset)
+xb.min_xor_nonzero();
+xb.kth(k);                      // k-th smallest distinct subset XOR (k = 0 -&gt; 0), -1 if too big
+xb.rank;                        // 2^rank distinct subset XORs
+xb.merge(other);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>insert</code>, <code>can_make</code>, <code>max_xor</code></td>
+<td>O(BITS)</td>
+</tr>
+<tr>
+<td><code>kth</code></td>
+<td>O(BITS²)</td>
+</tr>
+</tbody>
+</table>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>XOR is addition of bit-vectors mod 2.</strong> The subset XORs of a set of numbers form a <em>vector space</em> over GF(2) (the field {0, 1}). Every vector space has a <em>basis</em>: a few independent vectors whose combinations give everything. With 60 bits, a basis has at most 60 vectors.</p>
+<p><strong>Row-echelon form.</strong> We keep <code>b[i]</code> = a basis vector whose highest set bit is i (or 0). To insert x, scan from the top bit: if bit i is set and <code>b[i]</code> exists, XOR it away; if <code>b[i]</code> doesn't exist, store x there. If x becomes 0, it was already representable. This is Gaussian elimination, one row at a time.</p>
+<p><strong>Max XOR (greedy).</strong> From the top bit down: if XORing <code>b[i]</code> makes the running value larger, do it. Higher bits dominate lower ones, and each <code>b[i]</code> only affects bits ≤ i, so the decision for bit i is never undone.</p>
+<p><strong>k-th smallest.</strong> First <em>reduce</em> the basis so each pivot bit appears in only one vector. Then the 2^rank combinations are ordered exactly like binary numbers: the j-th basis vector (by pivot) plays the role of bit j of k.</p>
+<p><strong>Graph trick.</strong> For "minimum/maximum XOR path from 1 to n": take any path's XOR, then you can add any cycle's XOR freely. Insert all fundamental-cycle XORs (from a DFS tree) into a basis and optimise the path value with it.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1101/G">CF 1101G — (Zero XOR Subset)-less</a> — answer = rank of prefix XORs.</li>
+<li><a href="https://codeforces.com/problemset/problem/845/G">CF 845G — Shortest Path Problem?</a> — path XOR + cycle basis.</li>
+<li><a href="https://codeforces.com/problemset/problem/959/F">CF 959F — Mahmoud and Ehab and yet another xor task</a> — count subsets with given XOR via rank.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>05_math/xor_basis/xor_basis.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>xor_basis.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// XOR linear basis (&quot;Gaussian elimination over GF(2)&quot;): stores up to BITS numbers that span the same
+// set of XORs as everything inserted.
+//
+//   XorBasis&lt;long long, 60&gt; xb;
+//   xb.insert(x)            -&gt; true if x was independent (basis grew)
+//   xb.can_make(x)          -&gt; can x be written as the XOR of a subset of inserted numbers?
+//   xb.max_xor(start = 0)   -&gt; max of start ^ (subset xor)
+//   xb.min_xor_nonzero()    -&gt; smallest positive subset xor (0 if the basis is empty)
+//   xb.kth(k)               -&gt; k-th smallest (0-indexed) distinct subset xor (k = 0 -&gt; 0), -1 if k &gt;= 2^rank
+//   xb.rank                 -&gt; number of independent values; there are 2^rank distinct subset xors
+//   merge(other)            -&gt; union of two bases
+template &lt;class T = long long, int BITS = 60&gt;
+struct XorBasis {
+    std::array&lt;T, BITS&gt; b{};  // b[i] has highest bit i, or 0
+    int rank = 0;
+
+    bool insert(T x) {
+        for (int i = BITS - 1; i &gt;= 0 &amp;&amp; x; i--) {
+            if (!((x &gt;&gt; i) &amp; 1)) continue;
+            if (!b[i]) {
+                b[i] = x;
+                rank++;
+                return true;
+            }
+            x ^= b[i];
+        }
+        return false;
+    }
+    bool can_make(T x) const {
+        for (int i = BITS - 1; i &gt;= 0 &amp;&amp; x; i--)
+            if ((x &gt;&gt; i) &amp; 1) x ^= b[i];
+        return x == 0;
+    }
+    T max_xor(T start = 0) const {
+        T r = start;
+        for (int i = BITS - 1; i &gt;= 0; i--)
+            if ((r ^ b[i]) &gt; r) r ^= b[i];
+        return r;
+    }
+    T min_xor_nonzero() const {
+        for (int i = 0; i &lt; BITS; i++)
+            if (b[i]) return b[i];
+        return 0;
+    }
+    T kth(long long k) const {
+        if (rank &lt; 63 &amp;&amp; k &gt;= (1LL &lt;&lt; rank)) return -1;
+        std::array&lt;T, BITS&gt; r = b;  // reduce to row-echelon form where each pivot bit appears once
+        for (int i = BITS - 1; i &gt;= 0; i--)
+            for (int j = i - 1; j &gt;= 0; j--)
+                if (r[i] &amp;&amp; ((r[i] &gt;&gt; j) &amp; 1)) r[i] ^= r[j];
+        T res = 0;
+        int bit = 0;
+        for (int i = 0; i &lt; BITS; i++)
+            if (r[i]) {
+                if ((k &gt;&gt; bit) &amp; 1) res ^= r[i];
+                bit++;
+            }
+        return res;
+    }
+    void merge(const XorBasis&amp; o) {
+        for (int i = 0; i &lt; BITS; i++)
+            if (o.b[i]) insert(o.b[i]);
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../05_math/matrix/matrix.html">← Matrix exponentiation</a></span><span><a href="../../05_math/fft_ntt/fft_ntt.html">FFT / NTT (fast polynomial multiplication) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

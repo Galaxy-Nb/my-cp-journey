@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fast Walsh-Hadamard transform (XOR / AND / OR convolution)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Math</span></div></header><main>
+<span class="badge" style="background:#e03c3c">Grandmaster</span> <span class="path">05_math/fwht/fwht.cpp</span>
+<h1>Fast Walsh-Hadamard transform (XOR / AND / OR convolution)</h1>
+<p class="lede">Like FFT, but combining indices with XOR, AND or OR instead of +: c[i ⊕ j] += a[i]·b[j] in O(n log n).</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> Count pairs/combinations by the XOR (or AND/OR) of their masks: "number of pairs whose XOR is k for every k", combining independent choices where results combine by XOR (Nim games!), subset convolutions.</p>
+<pre><code class="language-cpp">auto cx = xor_convolution(a, b);   // cx[k] = Σ_{i ^ j = k} a[i] * b[j]
+auto ca = and_convolution(a, b);   // i &amp; j = k
+auto co = or_convolution(a, b);    // i | j = k
+// T = long long or ModInt; sizes are padded to a power of two
+fwht_xor(v, false);  fwht_xor(v, true);   // the raw transforms (also fwht_and, fwht_or)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>any convolution of size n = 2ᵏ</td>
+<td>O(n log n)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotcha.</strong> Raising to a power (combining the same distribution k times): transform once, raise each entry to the k-th power, inverse transform — O(n log n + n log k).</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Same plan as FFT.</strong> Find a transform T where the convolution becomes pointwise multiplication: T(a ⊛ b) = T(a) · T(b). Transform both, multiply, transform back.</p>
+<p><strong>OR convolution — subset sums.</strong> Let <code>Â[S] = Σ_{i ⊆ S} a[i]</code>. If i ⊆ S and j ⊆ S then i | j ⊆ S, and conversely; so <code>(a ⊛ b)^[S] = Â[S] · B̂[S]</code>. The transform is the SOS (sum over subsets) DP; the inverse subtracts instead of adds (Möbius). AND is the same with supersets.</p>
+<p><strong>XOR — Hadamard transform.</strong> <code>Â[S] = Σ_i (−1)^{popcount(i &amp; S)} a[i]</code>. The sign is a "character": (−1)^{|(i ⊕ j) &amp; S|} = (−1)^{|i &amp; S|}·(−1)^{|j &amp; S|}, which is exactly what makes the product rule work. Computed bit by bit: for each bit, pair up indices u (bit 0) and v (bit 1) and replace them with (u + v, u − v) — the butterfly. Applying the same transform twice multiplies by n, so the inverse is "transform again and divide by n".</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1119/H">CF 1119H — Triple</a> — XOR convolution of many small sets (Walsh–Hadamard insight).</li>
+<li><a href="https://codeforces.com/problemset/problem/449/D">CF 449D — Jzzhu and Numbers</a> — AND = 0 counting via superset sums (the AND transform).</li>
+<li><a href="https://codeforces.com/problemset/problem/662/C">CF 662C — Binary Table</a> — XOR convolution over column masks.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>05_math/fwht/fwht.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>fwht.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Fast Walsh-Hadamard transform: XOR / AND / OR convolutions in O(n log n), n = power of two.
+//   xor_convolution(a, b)[k] = sum over i ^ j == k of a[i] * b[j]
+//   and_convolution(a, b)[k] = sum over i &amp; j == k of a[i] * b[j]
+//   or_convolution(a, b)[k]  = sum over i | j == k of a[i] * b[j]
+// T: long long (watch overflow) or ModInt. Inputs are padded to the same power-of-two size.
+template &lt;class T&gt;
+void fwht_xor(std::vector&lt;T&gt;&amp; a, bool invert) {
+    int n = (int)a.size();
+    for (int len = 1; len &lt; n; len &lt;&lt;= 1)
+        for (int i = 0; i &lt; n; i += 2 * len)
+            for (int j = i; j &lt; i + len; j++) {
+                T u = a[j], v = a[j + len];
+                a[j] = u + v, a[j + len] = u - v;
+            }
+    if (invert) {
+        if constexpr (std::is_integral_v&lt;T&gt;) {
+            for (auto&amp; x : a) x /= T(n);  // exact for integer results
+        } else {
+            T inv_n = T(1) / T(n);
+            for (auto&amp; x : a) x = x * inv_n;
+        }
+    }
+}
+template &lt;class T&gt;
+void fwht_and(std::vector&lt;T&gt;&amp; a, bool invert) {  // superset sums
+    int n = (int)a.size();
+    for (int len = 1; len &lt; n; len &lt;&lt;= 1)
+        for (int i = 0; i &lt; n; i += 2 * len)
+            for (int j = i; j &lt; i + len; j++) a[j] = invert ? a[j] - a[j + len] : a[j] + a[j + len];
+}
+template &lt;class T&gt;
+void fwht_or(std::vector&lt;T&gt;&amp; a, bool invert) {  // subset sums
+    int n = (int)a.size();
+    for (int len = 1; len &lt; n; len &lt;&lt;= 1)
+        for (int i = 0; i &lt; n; i += 2 * len)
+            for (int j = i; j &lt; i + len; j++) a[j + len] = invert ? a[j + len] - a[j] : a[j + len] + a[j];
+}
+
+template &lt;class T, class Transform&gt;
+std::vector&lt;T&gt; bitwise_convolution(std::vector&lt;T&gt; a, std::vector&lt;T&gt; b, Transform tf) {
+    size_t n = 1;
+    while (n &lt; std::max(a.size(), b.size())) n &lt;&lt;= 1;
+    a.resize(n, T(0)), b.resize(n, T(0));
+    tf(a, false), tf(b, false);
+    for (size_t i = 0; i &lt; n; i++) a[i] = a[i] * b[i];
+    tf(a, true);
+    return a;
+}
+
+template &lt;class T&gt;
+std::vector&lt;T&gt; xor_convolution(const std::vector&lt;T&gt;&amp; a, const std::vector&lt;T&gt;&amp; b) {
+    return bitwise_convolution(a, b, [](std::vector&lt;T&gt;&amp; v, bool inv) { fwht_xor(v, inv); });
+}
+template &lt;class T&gt;
+std::vector&lt;T&gt; and_convolution(const std::vector&lt;T&gt;&amp; a, const std::vector&lt;T&gt;&amp; b) {
+    return bitwise_convolution(a, b, [](std::vector&lt;T&gt;&amp; v, bool inv) { fwht_and(v, inv); });
+}
+template &lt;class T&gt;
+std::vector&lt;T&gt; or_convolution(const std::vector&lt;T&gt;&amp; a, const std::vector&lt;T&gt;&amp; b) {
+    return bitwise_convolution(a, b, [](std::vector&lt;T&gt;&amp; v, bool inv) { fwht_or(v, inv); });
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../05_math/gaussian_elimination/gaussian_elimination.html">← Gaussian elimination (linear systems)</a></span><span><a href="../../05_math/miller_rabin_pollard/miller_rabin_pollard.html">Miller-Rabin &amp; Pollard&#x27;s rho (64-bit factorisation) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

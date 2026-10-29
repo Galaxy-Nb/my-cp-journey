@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trie (prefix tree)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Data structures</span></div></header><main>
+<span class="badge" style="background:#03a89e">Specialist</span> <span class="path">02_data_structures/trie/trie.cpp</span>
+<h1>Trie (prefix tree)</h1>
+<p class="lede">Store many strings so that &quot;how many words start with p?&quot; and &quot;is w present?&quot; take O(|p|).</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> Prefix questions over a dictionary: count words with a given prefix, autocomplete, longest common prefix, DP over a dictionary (word break), XOR problems (see the binary trie).</p>
+<pre><code class="language-cpp">Trie&lt;&gt; t;                 // alphabet 'a'..'z'.   Trie&lt;10, '0'&gt; for digits, Trie&lt;26, 'A'&gt; for capitals
+t.insert(&quot;apple&quot;);        // duplicates are counted
+t.count(&quot;apple&quot;);         // how many times &quot;apple&quot; was inserted
+t.count_prefix(&quot;app&quot;);    // how many inserted words start with &quot;app&quot;
+t.erase(&quot;apple&quot;);         // remove one copy (false if absent)
+t.size();                 // number of words
+int v = t.walk(&quot;ap&quot;);     // node id for custom DP (-1 if not present); t.nodes[v].next[c]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>insert</code>, <code>count</code>, <code>count_prefix</code>, <code>erase</code>, <code>walk</code></td>
+<td>O(length)</td>
+</tr>
+<tr>
+<td>memory</td>
+<td>(total characters + 1) × ALPHA ints</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotcha.</strong> Memory: 10⁶ total characters × 26 children × 4 bytes ≈ 104 MB. If that's too much, use a smaller alphabet or <code>map&lt;char,int&gt;</code> children.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p>A trie is a tree where each edge is a letter and each node is a <strong>prefix</strong>. The root is the empty string; following edges a → p → p spells "app". Words sharing a prefix share the same path, like folders: <code>a/p/p/l/e</code> and <code>a/p/p/l/y</code> share <code>a/p/p/l</code>.</p>
+<p>Each node keeps:</p>
+<ul>
+<li><code>next[c]</code> — child for letter c (−1 if none);</li>
+<li><code>pass</code> — how many inserted words pass <strong>through</strong> this node, i.e. have this prefix;</li>
+<li><code>end</code> — how many words <strong>end</strong> exactly here.</li>
+</ul>
+<p><code>insert</code> walks the letters, creating missing children and incrementing <code>pass</code> along the way, then <code>end</code> at the last node. <code>count_prefix(p)</code> simply walks p and reads <code>pass</code>. <code>erase</code> walks again decrementing; nodes are not freed (simpler and faster), their counters just become 0.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/455/B">CF 455B — A Lot of Games</a> — game on a trie of the given strings.</li>
+<li><a href="https://codeforces.com/problemset/problem/271/D">CF 271D — Good Substrings</a> — count distinct substrings by inserting all suffixes into a trie.</li>
+<li><a href="https://codeforces.com/problemset/problem/514/C">CF 514C — Watto and Mechanism</a> — search with one mismatch (trie DFS or hashing).</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>02_data_structures/trie/trie.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>trie.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Trie (prefix tree) over a fixed alphabet. Default: lowercase &#x27;a&#x27;..&#x27;z&#x27;.
+//
+//   Trie&lt;&gt; t;  t.insert(&quot;abc&quot;);  t.count(&quot;abc&quot;);  t.count_prefix(&quot;ab&quot;);  t.erase(&quot;abc&quot;);
+//   Trie&lt;10, &#x27;0&#x27;&gt; digits;   Trie&lt;2, &#x27;0&#x27;&gt; binary_strings;
+
+template &lt;int ALPHA = 26, char BASE = &#x27;a&#x27;&gt;
+struct Trie {
+    struct Node {
+        std::array&lt;int, ALPHA&gt; next;
+        int pass = 0;  // how many inserted words go through this node (= words with this prefix)
+        int end = 0;   // how many inserted words end exactly here
+        Node() { next.fill(-1); }
+    };
+    std::vector&lt;Node&gt; nodes;
+
+    Trie() { nodes.emplace_back(); }
+
+    void insert(const std::string&amp; s, int times = 1) {
+        int v = 0;
+        nodes[v].pass += times;
+        for (char ch : s) {
+            int c = ch - BASE;
+            if (nodes[v].next[c] == -1) {
+                nodes[v].next[c] = (int)nodes.size();
+                nodes.emplace_back();
+            }
+            v = nodes[v].next[c];
+            nodes[v].pass += times;
+        }
+        nodes[v].end += times;
+    }
+
+    // Node reached by s, or -1.
+    int walk(const std::string&amp; s) const {
+        int v = 0;
+        for (char ch : s) {
+            v = nodes[v].next[ch - BASE];
+            if (v == -1) return -1;
+        }
+        return v;
+    }
+    int count(const std::string&amp; s) const {
+        int v = walk(s);
+        return v == -1 ? 0 : nodes[v].end;
+    }
+    int count_prefix(const std::string&amp; p) const {
+        int v = walk(p);
+        return v == -1 ? 0 : nodes[v].pass;
+    }
+    // Removes one copy of s. Returns false if s is not present.
+    bool erase(const std::string&amp; s) {
+        if (count(s) == 0) return false;
+        int v = 0;
+        nodes[v].pass--;
+        for (char ch : s) {
+            v = nodes[v].next[ch - BASE];
+            nodes[v].pass--;
+        }
+        nodes[v].end--;
+        return true;
+    }
+    int size() const { return nodes[0].pass; }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../02_data_structures/sparse_table/sparse_table.html">← Sparse table</a></span><span><a href="../../02_data_structures/binary_trie/binary_trie.html">Binary trie (XOR trie) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

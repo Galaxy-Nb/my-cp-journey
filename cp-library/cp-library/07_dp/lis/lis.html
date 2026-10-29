@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Longest increasing subsequence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Dynamic programming</span></div></header><main>
+<span class="badge" style="background:#3a9b3a">Pupil</span> <span class="path">07_dp/lis/lis.cpp</span>
+<h1>Longest increasing subsequence</h1>
+<p class="lede">Length and one optimal subsequence in O(n log n); strict or non-decreasing; best length ending at each index.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<pre><code class="language-cpp">int len = lis_length(a);              // strictly increasing
+int len2 = lis_length(a, false);      // non-decreasing
+vector&lt;int&gt; idx = lis_indices(a);     // indices of one longest subsequence
+vector&lt;int&gt; best = lis_ending_at(a);  // best[i] = LIS length ending exactly at i
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all</td>
+<td>O(n log n)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Tricks.</strong> Longest <em>decreasing</em>: negate the values. 2D (envelopes): sort by width ascending and, for equal widths, height <strong>descending</strong>, then LIS on heights. "Minimum number of non-increasing sequences covering the array" = LIS length (Dilworth).</p>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>tails array.</strong> <code>tails[k]</code> = the smallest possible last value of an increasing subsequence of length k+1 seen so far. Smaller tails are better: they leave more room to extend.</p>
+<p>For each x:
+- if x is bigger than every tail, it extends the longest subsequence → push x;
+- otherwise find the first tail ≥ x (<code>lower_bound</code>) and replace it with x — we found a subsequence of the same length ending lower.</p>
+<p><code>tails</code> is always sorted, so this is binary search: O(log n) per element. Its final size is the LIS length. (Note: <code>tails</code> itself is generally <em>not</em> a valid subsequence.)</p>
+<pre><code>a = 3 1 4 1 5 9 2 6
+tails: [3] -&gt; [1] -&gt; [1 4] -&gt; [1 4] -&gt; [1 4 5] -&gt; [1 4 5 9] -&gt; [1 2 5 9] -&gt; [1 2 5 6]   length 4
+</code></pre>
+<p><strong>Non-decreasing.</strong> Use <code>upper_bound</code> (first tail &gt; x) so equal values can extend.</p>
+<p><strong>Reconstruction.</strong> Store, for every tail slot, <em>which index</em> is there, and for each element the index in the slot before it (its parent). Following parents from the last slot gives one optimal subsequence.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/340/D">CF 340D — Bubble Sort Graph</a> — the answer is exactly the LIS.</li>
+<li><a href="https://codeforces.com/problemset/problem/486/E">CF 486E — LIS of Sequence</a> — classify elements using <code>lis_ending_at</code> from both sides.</li>
+<li><a href="https://codeforces.com/problemset/problem/269/B">CF 269B — Greenhouse Effect</a> — n − longest non-decreasing subsequence.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>07_dp/lis/lis.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>lis.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Longest Increasing Subsequence in O(n log n), with reconstruction.
+//   lis_length(a)               -&gt; length of the longest STRICTLY increasing subsequence
+//   lis_length(a, false)        -&gt; longest NON-DECREASING subsequence
+//   lis_indices(a, strict)      -&gt; indices of one optimal subsequence
+//   lis_ending_at(a, strict)    -&gt; best[i] = longest such subsequence ending exactly at i
+template &lt;class T&gt;
+int lis_length(const std::vector&lt;T&gt;&amp; a, bool strict = true) {
+    std::vector&lt;T&gt; tails;  // tails[k] = smallest possible last value of an increasing subsequence of length k+1
+    for (const T&amp; x : a) {
+        auto it = strict ? std::lower_bound(tails.begin(), tails.end(), x) : std::upper_bound(tails.begin(), tails.end(), x);
+        if (it == tails.end()) tails.push_back(x);
+        else *it = x;
+    }
+    return (int)tails.size();
+}
+
+template &lt;class T&gt;
+std::vector&lt;int&gt; lis_ending_at(const std::vector&lt;T&gt;&amp; a, bool strict = true) {
+    std::vector&lt;T&gt; tails;
+    std::vector&lt;int&gt; best(a.size());
+    for (size_t i = 0; i &lt; a.size(); i++) {
+        auto it = strict ? std::lower_bound(tails.begin(), tails.end(), a[i]) : std::upper_bound(tails.begin(), tails.end(), a[i]);
+        best[i] = int(it - tails.begin()) + 1;
+        if (it == tails.end()) tails.push_back(a[i]);
+        else *it = a[i];
+    }
+    return best;
+}
+
+template &lt;class T&gt;
+std::vector&lt;int&gt; lis_indices(const std::vector&lt;T&gt;&amp; a, bool strict = true) {
+    int n = (int)a.size();
+    std::vector&lt;int&gt; tail_idx, parent(n, -1);
+    auto less = [&amp;](const T&amp; x, const T&amp; y) { return strict ? x &lt; y : !(y &lt; x); };  // may x come before y?
+    for (int i = 0; i &lt; n; i++) {
+        // first position whose tail cannot precede a[i]
+        int lo = 0, hi = (int)tail_idx.size();
+        while (lo &lt; hi) {
+            int mid = (lo + hi) / 2;
+            if (less(a[tail_idx[mid]], a[i])) lo = mid + 1;
+            else hi = mid;
+        }
+        if (lo &gt; 0) parent[i] = tail_idx[lo - 1];
+        if (lo == (int)tail_idx.size()) tail_idx.push_back(i);
+        else tail_idx[lo] = i;
+    }
+    std::vector&lt;int&gt; res;
+    for (int v = tail_idx.empty() ? -1 : tail_idx.back(); v != -1; v = parent[v]) res.push_back(v);
+    std::reverse(res.begin(), res.end());
+    return res;
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../07_dp/knapsack/knapsack.html">← Knapsack family</a></span><span><a href="../../07_dp/bitmask_dp/bitmask_dp.html">Bitmask DP →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

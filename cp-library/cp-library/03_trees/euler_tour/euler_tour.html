@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Euler tour (tree flattening)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Trees</span></div></header><main>
+<span class="badge" style="background:#03a89e">Specialist</span> <span class="path">03_trees/euler_tour/euler_tour.cpp</span>
+<h1>Euler tour (tree flattening)</h1>
+<p class="lede">Number the vertices in DFS order so that every subtree becomes one contiguous range of an array.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> Subtree questions: "add x to every vertex in v's subtree", "sum / max / distinct colours in v's subtree", "is u an ancestor of v?". After flattening, a subtree is a range <code>[tin[v], tout[v])</code>, so any array structure (Fenwick, segment tree, lazy segment tree, Mo) works on trees.</p>
+<pre><code class="language-cpp">EulerTour et(adj, root);            // adj: vector&lt;vector&lt;int&gt;&gt;, undirected tree
+et.tin[v];  et.tout[v];             // subtree of v = positions [tin[v], tout[v])
+et.order[i];                        // vertex at position i
+et.parent[v];  et.depth[v];  et.subtree_size(v);
+et.is_ancestor(u, v);               // u is an ancestor of v (or u == v), O(1)
+
+// subtree sum with point updates:
+Fenwick&lt;long long&gt; fw(n);
+for (int v = 0; v &lt; n; v++) fw.add(et.tin[v], val[v]);
+fw.sum(et.tin[v], et.tout[v]);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>build</td>
+<td>O(n), iterative (no stack overflow on a 10⁶ chain)</td>
+</tr>
+<tr>
+<td><code>is_ancestor</code>, <code>subtree_size</code></td>
+<td>O(1)</td>
+</tr>
+</tbody>
+</table>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>DFS order.</strong> Walk the tree depth-first and write each vertex down the first time you arrive (<code>tin</code>). A DFS enters v, then visits <em>all</em> of v's descendants, and only then leaves v. So v's descendants are written down <strong>right after v, consecutively</strong>, before anything else. <code>tout[v]</code> = the position just after the last descendant.</p>
+<pre><code>        0
+      /   \
+     1     4
+    / \
+   2   3
+order = 0 1 2 3 4
+tin   : 0:0 1:1 2:2 3:3 4:4      tout: 0:5 1:4 2:3 3:4 4:5
+subtree(1) = [1, 4) = {1, 2, 3}
+</code></pre>
+<p><strong>Ancestor test.</strong> u is an ancestor of v exactly when v's interval sits inside u's interval: <code>tin[u] ≤ tin[v]</code> and <code>tout[v] ≤ tout[u]</code> (intervals of a DFS are nested or disjoint, never crossing).</p>
+<p><strong>Iterative DFS.</strong> Instead of recursion, keep an explicit stack and, for each vertex, an index of the next neighbour to try. This mimics recursion exactly but uses heap memory, so very deep trees (chains of 10⁶) don't crash.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/620/E">CF 620E — New Year Tree</a> — subtree assign colour, count colours (bitmask lazy segtree).</li>
+<li><a href="https://codeforces.com/problemset/problem/383/C">CF 383C — Propagating tree</a> — subtree updates with alternating sign by depth.</li>
+<li><a href="https://codeforces.com/problemset/problem/343/D">CF 343D — Water Tree</a> — fill subtree / empty path.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>03_trees/euler_tour/euler_tour.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>euler_tour.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Euler tour / tree flattening: give every vertex an index tin[v] so that the subtree of v
+// is the contiguous range [tin[v], tout[v]) of the array `order`.
+// Combine with Fenwick / SegTree / LazySegTree for subtree updates &amp; queries.
+//
+//   EulerTour et(adj, root);
+//   et.tin[v], et.tout[v], et.order[i] (vertex at position i), et.parent[v], et.depth[v]
+//   et.is_ancestor(u, v)  -&gt; is u an ancestor of v (or u == v)?
+
+struct EulerTour {
+    int n;
+    std::vector&lt;int&gt; tin, tout, order, parent, depth;
+
+    EulerTour(const std::vector&lt;std::vector&lt;int&gt;&gt;&amp; adj, int root = 0)
+        : n((int)adj.size()), tin(n, -1), tout(n, -1), parent(n, -1), depth(n, 0) {
+        order.reserve(n);
+        std::vector&lt;int&gt; stack = {root}, edge_idx(n, 0);
+        parent[root] = -1;
+        tin[root] = 0;
+        order.push_back(root);
+        while (!stack.empty()) {  // iterative DFS: no stack overflow on deep trees
+            int v = stack.back();
+            if (edge_idx[v] &lt; (int)adj[v].size()) {
+                int to = adj[v][edge_idx[v]++];
+                if (to == parent[v]) continue;
+                parent[to] = v;
+                depth[to] = depth[v] + 1;
+                tin[to] = (int)order.size();
+                order.push_back(to);
+                stack.push_back(to);
+            } else {
+                tout[v] = (int)order.size();
+                stack.pop_back();
+            }
+        }
+    }
+
+    bool is_ancestor(int u, int v) const { return tin[u] &lt;= tin[v] &amp;&amp; tout[v] &lt;= tout[u]; }
+    int subtree_size(int v) const { return tout[v] - tin[v]; }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../02_data_structures/treap/treap.html">← Implicit treap (rope)</a></span><span><a href="../../03_trees/lca/lca.html">Lowest Common Ancestor (binary lifting) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

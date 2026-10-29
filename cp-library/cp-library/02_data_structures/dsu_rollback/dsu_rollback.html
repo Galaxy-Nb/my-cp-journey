@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DSU with rollback</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Data structures</span></div></header><main>
+<span class="badge" style="background:#a24ccf">Candidate Master</span> <span class="path">02_data_structures/dsu_rollback/dsu_rollback.cpp</span>
+<h1>DSU with rollback</h1>
+<p class="lede">A union-find that can undo its last unions — the engine of offline dynamic connectivity.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> You need DSU, but you must also <em>remove</em> edges — and you know all operations in advance (offline). Classic setups: divide &amp; conquer over time ("segment tree on queries"), recursive search that adds edges going down and undoes them coming back up, "answer for each removed edge".</p>
+<pre><code class="language-cpp">RollbackDSU d(n);
+int t = d.snapshot();   // remember the current state
+d.unite(a, b);  d.unite(c, e);
+d.same(a, b);  d.size(a);  d.components;
+d.rollback(t);          // undo everything since the snapshot
+d.undo();               // undo just the most recent unite() call
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unite</code>, <code>find</code>, <code>same</code>, <code>size</code></td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>undo</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>rollback(t)</code></td>
+<td>O(number of undone unites)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotchas.</strong> Undo works in <strong>stack order</strong> only (last done, first undone). There is no path compression — that is intentional, compression changes many pointers and cannot be undone cheaply.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Why no path compression.</strong> Union by size alone already keeps every tree's height ≤ log₂ n, so <code>find</code> is O(log n). And a <code>unite</code> now changes exactly two numbers: the parent of one root and the size of the other. Store those two old values on a history stack and you can restore them in O(1).</p>
+<p><strong>History.</strong> Each <code>unite</code> pushes <code>(attached root b, old size entry of a)</code>. A <code>unite</code> that did nothing pushes a dummy marker, so "number of unite calls" and "history length" always match — that makes <code>snapshot</code>/<code>rollback</code> trivial.</p>
+<p><strong>Offline dynamic connectivity (the big application).</strong> Each edge exists during some time interval [added, removed). Build a segment tree over time; put each edge into the O(log T) nodes that cover its interval. DFS the segment tree: on entering a node, <code>unite</code> its edges; at a leaf (a moment in time) answer that query; on leaving, <code>rollback</code>. Every edge is united O(log T) times, each O(log n) — total O(m log T log n).</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1681/F">CF 1681F — Unique Occurrences</a> — divide &amp; conquer over colours with rollback.</li>
+<li><a href="https://codeforces.com/problemset/problem/891/C">CF 891C — Envy</a> — check MST edge sets with rollback.</li>
+<li><a href="https://codeforces.com/problemset/problem/1140/F">CF 1140F — Extending Set of Points</a> — offline dynamic connectivity on a segment tree over time.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>02_data_structures/dsu_rollback/dsu_rollback.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>dsu_rollback.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// DSU with rollback (undo). Union by size, NO path compression, so each operation is O(log n)
+// and any sequence of unions can be undone in reverse order.
+// Used for: offline dynamic connectivity, divide &amp; conquer over time, &quot;add edge, answer, remove edge&quot;.
+
+struct RollbackDSU {
+    std::vector&lt;int&gt; parent_or_size;
+    std::vector&lt;std::pair&lt;int, int&gt;&gt; history;  // (b, old value of parent_or_size[a]) per successful unite
+    int components;
+
+    explicit RollbackDSU(int n = 0) : parent_or_size(n, -1), components(n) {}
+
+    int find(int x) const {
+        while (parent_or_size[x] &gt;= 0) x = parent_or_size[x];
+        return x;
+    }
+    bool same(int a, int b) const { return find(a) == find(b); }
+    int size(int x) const { return -parent_or_size[find(x)]; }
+
+    bool unite(int a, int b) {
+        a = find(a), b = find(b);
+        if (a == b) {
+            history.push_back({-1, -1});  // record a no-op so snapshot()/rollback() counts stay simple
+            return false;
+        }
+        if (parent_or_size[a] &gt; parent_or_size[b]) std::swap(a, b);
+        history.push_back({b, parent_or_size[a]});
+        parent_or_size[a] += parent_or_size[b];
+        parent_or_size[b] = a;
+        components--;
+        return true;
+    }
+
+    int snapshot() const { return (int)history.size(); }
+
+    // Undo the most recent unite() call.
+    void undo() {
+        auto [b, old_a] = history.back();
+        history.pop_back();
+        if (b == -1) return;
+        int a = parent_or_size[b];
+        parent_or_size[b] = parent_or_size[a] - old_a;  // restore b&#x27;s (negative) size
+        parent_or_size[a] = old_a;
+        components++;
+    }
+    // Undo until the history size equals t (value returned earlier by snapshot()).
+    void rollback(int t) {
+        while ((int)history.size() &gt; t) undo();
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../02_data_structures/lazy_segment_tree/lazy_segment_tree.html">← Lazy segment tree (range update, range query)</a></span><span><a href="../../02_data_structures/li_chao_tree/li_chao_tree.html">Li Chao tree (lines, min/max at a point) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

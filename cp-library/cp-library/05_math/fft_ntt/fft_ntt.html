@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FFT / NTT (fast polynomial multiplication)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Math</span></div></header><main>
+<span class="badge" style="background:#e08a00">Master</span> <span class="path">05_math/fft_ntt/fft_ntt.cpp</span>
+<h1>FFT / NTT (fast polynomial multiplication)</h1>
+<p class="lede">Multiply two polynomials (convolution) of size n in O(n log n) — mod 998244353, with doubles, or mod any number.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> You need all sums <code>c[k] = Σ a[i]·b[k−i]</code> — that is polynomial multiplication. It appears in: counting pairs with a given sum, string matching with wildcards, combining generating functions, "number of ways to get total k from two groups".</p>
+<pre><code class="language-cpp">using mint = ModInt&lt;998244353&gt;;
+vector&lt;mint&gt; c = convolution(a, b);                 // mod 998244353 (NTT)
+vector&lt;long long&gt; d = convolution_fft(x, y);        // exact integers while |results| &lt; ~1e15
+vector&lt;long long&gt; e = convolution_mod(x, y, 1000000007);  // ANY modulus (3 NTTs + CRT)
+// result size = |a| + |b| - 1
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Time</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>convolution</code> (NTT)</td>
+<td>O(n log n)</td>
+<td>needs an NTT prime (998244353)</td>
+</tr>
+<tr>
+<td><code>convolution_fft</code></td>
+<td>O(n log n)</td>
+<td>floating point; exact for moderate values</td>
+</tr>
+<tr>
+<td><code>convolution_mod</code></td>
+<td>3× NTT</td>
+<td>for 10⁹+7 etc.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotcha.</strong> <code>convolution_fft</code> with values up to 10⁶ and length 10⁶ gives results up to 10¹⁸ — beyond double precision. Use <code>convolution_mod</code> (with a modulus larger than the answer) when values are big.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Two ways to describe a polynomial.</strong> By its n coefficients, or by its <strong>values at n points</strong>. Multiplying is O(n²) with coefficients, but with values it's trivial: (A·B)(x) = A(x)·B(x), one multiplication per point. So: evaluate A and B at enough points, multiply pointwise, convert back. The trick is to make evaluating and converting back fast.</p>
+<p><strong>Clever points: roots of unity.</strong> Use the n-th roots of unity w⁰, w¹, …, wⁿ⁻¹ (complex numbers on the unit circle, or, for NTT, numbers mod p with wⁿ = 1). Split A(x) into even and odd coefficients: A(x) = E(x²) + x·O(x²). Squaring the n roots of unity gives only n/2 distinct values (the n/2-th roots), so evaluating A at n points = evaluating E and O at n/2 points + O(n) work. Recursively: T(n) = 2T(n/2) + O(n) = <strong>O(n log n)</strong>. This is the Fast Fourier Transform.</p>
+<p><strong>Inverse.</strong> Converting back is the same transform with w⁻¹ instead of w, then dividing by n.</p>
+<p><strong>Iterative version.</strong> The recursion's leaf order is the <em>bit-reversed</em> index order, so we first permute the array (bit-reversal) and then do the "butterfly" merges for lengths 2, 4, 8, …</p>
+<p><strong>NTT vs FFT.</strong> FFT uses complex doubles (rounding errors). NTT does the same with integers mod a prime p where p − 1 is divisible by a big power of 2 (998244353 = 119·2²³ + 1, primitive root 3), so it's exact.</p>
+<p><strong>Any modulus (Garner/CRT).</strong> Convolve mod three NTT primes (≈ 2·10²⁶ product, more than any real result 10⁹·10⁹·10⁶), then rebuild each result with the Chinese Remainder Theorem and reduce mod the target.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/993/E">CF 993E — Nikita and Order Statistics</a> — count subarrays by prefix counts: one convolution.</li>
+<li><a href="https://codeforces.com/problemset/problem/528/D">CF 528D — Fuzzy Search</a> — string matching with tolerance, one FFT per letter.</li>
+<li><a href="https://codeforces.com/problemset/problem/1096/G">CF 1096G — Lucky Tickets</a> — raise a polynomial to a power with NTT.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>05_math/fft_ntt/fft_ntt.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>fft_ntt.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Fast polynomial multiplication (convolution).
+//   convolution(a, b)       a, b are vector&lt;ModInt&lt;P&gt;&gt; with an NTT-friendly prime P (998244353, ...)  O(n log n)
+//   convolution_fft(a, b)   integer vectors via complex FFT; exact while results stay below ~1e15
+//   convolution_mod(a, b, m) any modulus m (e.g. 1e9+7) using 3 NTT primes + CRT
+// result[k] = sum over i + j = k of a[i] * b[j], size = |a| + |b| - 1.
+// Requires: ModInt (05_math/modint/modint.cpp)
+namespace ntt_detail {
+template &lt;class Mint&gt;
+constexpr Mint primitive_root() {
+    // works for 998244353, 167772161, 469762049, 754974721 (all have primitive root 3, except 754974721 -&gt; 11)
+    return Mint::mod() == 754974721 ? Mint(11) : Mint(3);
+}
+template &lt;class Mint&gt;
+void ntt(std::vector&lt;Mint&gt;&amp; a, bool invert) {
+    int n = (int)a.size();
+    for (int i = 1, j = 0; i &lt; n; i++) {  // bit-reversal permutation
+        int bit = n &gt;&gt; 1;
+        for (; j &amp; bit; bit &gt;&gt;= 1) j ^= bit;
+        j ^= bit;
+        if (i &lt; j) std::swap(a[i], a[j]);
+    }
+    for (int len = 2; len &lt;= n; len &lt;&lt;= 1) {
+        Mint w = primitive_root&lt;Mint&gt;().pow((Mint::mod() - 1) / len);
+        if (invert) w = w.inv();
+        int half = len / 2;
+        std::vector&lt;Mint&gt; ws(half);
+        ws[0] = 1;
+        for (int i = 1; i &lt; half; i++) ws[i] = ws[i - 1] * w;
+        for (int i = 0; i &lt; n; i += len)
+            for (int j = 0; j &lt; half; j++) {
+                Mint u = a[i + j], v = a[i + j + half] * ws[j];
+                a[i + j] = u + v;
+                a[i + j + half] = u - v;
+            }
+    }
+    if (invert) {
+        Mint inv_n = Mint(n).inv();
+        for (auto&amp; x : a) x *= inv_n;
+    }
+}
+}  // namespace ntt_detail
+
+template &lt;class Mint&gt;
+std::vector&lt;Mint&gt; convolution(std::vector&lt;Mint&gt; a, std::vector&lt;Mint&gt; b) {
+    if (a.empty() || b.empty()) return {};
+    int need = (int)(a.size() + b.size() - 1);
+    if (std::min(a.size(), b.size()) &lt;= 32) {  // naive is faster for tiny inputs
+        std::vector&lt;Mint&gt; c(need);
+        for (size_t i = 0; i &lt; a.size(); i++)
+            for (size_t j = 0; j &lt; b.size(); j++) c[i + j] += a[i] * b[j];
+        return c;
+    }
+    int n = 1;
+    while (n &lt; need) n &lt;&lt;= 1;
+    a.resize(n), b.resize(n);
+    ntt_detail::ntt(a, false);
+    ntt_detail::ntt(b, false);
+    for (int i = 0; i &lt; n; i++) a[i] *= b[i];
+    ntt_detail::ntt(a, true);
+    a.resize(need);
+    return a;
+}
+
+inline std::vector&lt;long long&gt; convolution_fft(const std::vector&lt;long long&gt;&amp; a, const std::vector&lt;long long&gt;&amp; b) {
+    if (a.empty() || b.empty()) return {};
+    using cd = std::complex&lt;double&gt;;
+    int need = (int)(a.size() + b.size() - 1), n = 1;
+    while (n &lt; need) n &lt;&lt;= 1;
+    std::vector&lt;cd&gt; fa(a.begin(), a.end()), fb(b.begin(), b.end());
+    fa.resize(n), fb.resize(n);
+    auto fft = [&amp;](std::vector&lt;cd&gt;&amp; f, bool invert) {
+        for (int i = 1, j = 0; i &lt; n; i++) {
+            int bit = n &gt;&gt; 1;
+            for (; j &amp; bit; bit &gt;&gt;= 1) j ^= bit;
+            j ^= bit;
+            if (i &lt; j) std::swap(f[i], f[j]);
+        }
+        const double PI = std::acos(-1.0);
+        for (int len = 2; len &lt;= n; len &lt;&lt;= 1) {
+            double ang = 2 * PI / len * (invert ? -1 : 1);
+            for (int i = 0; i &lt; n; i += len)
+                for (int j = 0; j &lt; len / 2; j++) {
+                    cd w = std::polar(1.0, ang * j);
+                    cd u = f[i + j], v = f[i + j + len / 2] * w;
+                    f[i + j] = u + v;
+                    f[i + j + len / 2] = u - v;
+                }
+        }
+        if (invert) for (auto&amp; x : f) x /= n;
+    };
+    fft(fa, false);
+    fft(fb, false);
+    for (int i = 0; i &lt; n; i++) fa[i] *= fb[i];
+    fft(fa, true);
+    std::vector&lt;long long&gt; res(need);
+    for (int i = 0; i &lt; need; i++) res[i] = std::llround(fa[i].real());
+    return res;
+}
+
+inline std::vector&lt;long long&gt; convolution_mod(const std::vector&lt;long long&gt;&amp; a, const std::vector&lt;long long&gt;&amp; b, long long mod) {
+    using M1 = ModInt&lt;167772161&gt;;
+    using M2 = ModInt&lt;469762049&gt;;
+    using M3 = ModInt&lt;754974721&gt;;
+    auto run = [&amp;](auto tag) {
+        using M = decltype(tag);
+        std::vector&lt;M&gt; x(a.begin(), a.end()), y(b.begin(), b.end());
+        std::vector&lt;long long&gt; out;
+        for (auto v : convolution(x, y)) out.push_back(v.val());
+        return out;
+    };
+    auto c1 = run(M1()), c2 = run(M2()), c3 = run(M3());
+    const long long m1 = M1::mod(), m2 = M2::mod();
+    const long long r12 = M2(m1).inv().val();             // m1^-1 mod m2
+    const long long r123 = M3((long long)m1 * m2 % M3::mod()).inv().val();  // (m1 m2)^-1 mod m3
+    std::vector&lt;long long&gt; res(c1.size());
+    for (size_t i = 0; i &lt; c1.size(); i++) {
+        // Garner: x = x1 + m1 * (t2 + m2 * t3)
+        long long x1 = c1[i];
+        long long t2 = (long long)((c2[i] - x1 % m2 + m2) % m2 * r12 % m2);
+        long long x12 = x1 + m1 * t2;  // &lt; m1 * m2 &lt; 2^63
+        long long t3 = (long long)((c3[i] - x12 % M3::mod() + M3::mod()) % M3::mod() * r123 % M3::mod());
+        res[i] = (long long)(((__int128)x12 + (__int128)m1 * m2 % mod * t3) % mod);
+    }
+    return res;
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../05_math/xor_basis/xor_basis.html">← XOR basis (linear basis over GF(2))</a></span><span><a href="../../05_math/gaussian_elimination/gaussian_elimination.html">Gaussian elimination (linear systems) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

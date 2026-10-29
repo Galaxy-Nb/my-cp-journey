@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aho-Corasick (multi-pattern matching)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Strings</span></div></header><main>
+<span class="badge" style="background:#a24ccf">Candidate Master</span> <span class="path">06_strings/aho_corasick/aho_corasick.cpp</span>
+<h1>Aho-Corasick (multi-pattern matching)</h1>
+<p class="lede">Search for many patterns at once in O(text + total pattern length); an automaton for DP over &quot;avoid these words&quot;.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> Many patterns, one (or many) texts: count occurrences of each pattern, check if any forbidden word appears, DP "number of strings of length n containing/avoiding these words" (states = automaton nodes).</p>
+<pre><code class="language-cpp">AhoCorasick&lt;26, 'a'&gt; ac;
+int id = ac.add(pattern);         // ids 0, 1, 2, ...
+ac.build();                       // call once after adding everything
+vector&lt;long long&gt; c = ac.count_each(text);   // c[id] = occurrences of pattern id
+long long total = ac.count_total(text);      // occurrences of all patterns together
+// automaton for DP:
+ac.go[state][c];      // next state after reading letter c (always defined after build)
+ac.link[state];       // suffix link
+ac.out_count[state];  // number of patterns ending here, including via suffix links
+ac.terminal[state];   // pattern ids ending exactly at this node
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>add</code></td>
+<td>O(length)</td>
+</tr>
+<tr>
+<td><code>build</code></td>
+<td>O(nodes · ALPHA)</td>
+</tr>
+<tr>
+<td><code>count_each</code>, <code>count_total</code></td>
+<td>O(</td>
+</tr>
+</tbody>
+</table>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Start with a trie</strong> of all patterns. Reading the text, we want to stay at the node for the <strong>longest suffix of what we've read</strong> that is also a prefix of some pattern.</p>
+<p><strong>Suffix links.</strong> For node v (string w), <code>link[v]</code> is the node for the longest proper suffix of w that is in the trie. It's KMP's failure function generalised to many patterns. Computed by BFS (shallow nodes first): the link of child <code>go[v][c]</code> is <code>go[link[v]][c]</code>.</p>
+<p><strong>Complete transitions.</strong> If v has no child for letter c, set <code>go[v][c] = go[link[v]][c]</code> — "fail over" to the suffix and try there. After BFS every state has a transition for every letter, so text processing is one array lookup per character.</p>
+<p><strong>Counting matches.</strong> When we are at state v, every pattern that is a suffix of v's string ends here — those are v, link[v], link[link[v]], …. <code>out_count</code> sums this chain in BFS order (link is shallower, so already computed). For per-pattern counts, record how often each state is visited, then push visit counts up the link tree in reverse BFS order, so each node ends up with the number of times its string occurred.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1202/E">CF 1202E — You Are Given Some Strings...</a> — occurrences ending/starting at each position, twice (forward and reversed).</li>
+<li><a href="https://codeforces.com/problemset/problem/963/D">CF 963D — Frequency of String</a> — all occurrence positions of distinct patterns (total is O(n√n)).</li>
+<li><a href="https://codeforces.com/problemset/problem/696/D">CF 696D — Legen...</a> — max happiness over the automaton, matrix power in (max, +).</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>06_strings/aho_corasick/aho_corasick.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>aho_corasick.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Aho-Corasick automaton: search MANY patterns in a text at once. O(total length * ALPHA) build.
+//
+//   AhoCorasick&lt;26, &#x27;a&#x27;&gt; ac;
+//   int id = ac.add(pattern);      // pattern ids 0, 1, 2, ...
+//   ac.build();
+//   ac.count_each(text)            -&gt; occurrences of every pattern in text, O(|text| + nodes)
+//   ac.go[state][c], ac.link[state], ac.terminal[state] -&gt; for DP over the automaton
+//   ac.out_count[state]            -&gt; number of patterns ending at this state or along its suffix links
+template &lt;int ALPHA = 26, char BASE = &#x27;a&#x27;&gt;
+struct AhoCorasick {
+    std::vector&lt;std::array&lt;int, ALPHA&gt;&gt; go;
+    std::vector&lt;int&gt; link, out_count, order;
+    std::vector&lt;std::vector&lt;int&gt;&gt; terminal;  // terminal[state] = pattern ids ending exactly here
+    std::vector&lt;int&gt; pattern_node;
+
+    AhoCorasick() { new_node(); }
+
+    int add(const std::string&amp; p) {
+        int v = 0;
+        for (char ch : p) {
+            int c = ch - BASE;
+            if (go[v][c] == -1) {
+                int u = new_node();
+                go[v][c] = u;
+            }
+            v = go[v][c];
+        }
+        terminal[v].push_back((int)pattern_node.size());
+        pattern_node.push_back(v);
+        return (int)pattern_node.size() - 1;
+    }
+
+    void build() {
+        link.assign(go.size(), 0);
+        out_count.assign(go.size(), 0);
+        order.clear();
+        std::vector&lt;int&gt; q;
+        for (int c = 0; c &lt; ALPHA; c++) {
+            if (go[0][c] == -1) go[0][c] = 0;
+            else link[go[0][c]] = 0, q.push_back(go[0][c]);
+        }
+        for (size_t i = 0; i &lt; q.size(); i++) {  // BFS: suffix links point to shallower states
+            int v = q[i];
+            order.push_back(v);
+            for (int c = 0; c &lt; ALPHA; c++) {
+                int u = go[v][c];
+                if (u == -1) {
+                    go[v][c] = go[link[v]][c];  // missing transition = follow the suffix link
+                } else {
+                    link[u] = go[link[v]][c];
+                    q.push_back(u);
+                }
+            }
+        }
+        for (int v = 0; v &lt; (int)go.size(); v++) out_count[v] = (int)terminal[v].size();
+        for (int v : order) out_count[v] += out_count[link[v]];
+    }
+
+    std::vector&lt;long long&gt; count_each(const std::string&amp; text) const {
+        std::vector&lt;long long&gt; hits(go.size(), 0), res(pattern_node.size(), 0);
+        int v = 0;
+        for (char ch : text) v = go[v][ch - BASE], hits[v]++;
+        for (int i = (int)order.size() - 1; i &gt;= 0; i--) hits[link[order[i]]] += hits[order[i]];  // push up the link tree
+        for (size_t id = 0; id &lt; pattern_node.size(); id++) res[id] = hits[pattern_node[id]];
+        return res;
+    }
+
+    long long count_total(const std::string&amp; text) const {
+        long long total = 0;
+        int v = 0;
+        for (char ch : text) v = go[v][ch - BASE], total += out_count[v];
+        return total;
+    }
+
+private:
+    int new_node() {
+        go.emplace_back();
+        go.back().fill(-1);
+        terminal.emplace_back();
+        return (int)go.size() - 1;
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../06_strings/manacher/manacher.html">← Manacher&#x27;s algorithm (all palindromes)</a></span><span><a href="../../06_strings/suffix_array/suffix_array.html">Suffix array + LCP →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

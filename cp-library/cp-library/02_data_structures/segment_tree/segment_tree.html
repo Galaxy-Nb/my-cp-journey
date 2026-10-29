@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segment tree (point update, range query)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Data structures</span></div></header><main>
+<span class="badge" style="background:#03a89e">Specialist</span> <span class="path">02_data_structures/segment_tree/segment_tree.cpp</span>
+<h1>Segment tree (point update, range query)</h1>
+<p class="lede">Any associative operation over a changing array — sum, min, max, gcd, matrix product, custom structs — in O(log n).</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> Point updates + range queries for <strong>any associative</strong> operation (<code>op(op(a,b),c) = op(a,op(b,c))</code>) with an identity element <code>e</code> (<code>op(e, x) = x</code>). Covers everything a Fenwick tree does, plus min/max/gcd and non-commutative things like "concatenate these brackets".</p>
+<pre><code class="language-cpp">SegTree sum(n, 0LL, [](long long a, long long b) { return a + b; });
+SegTree mn(a, INT_MAX, [](int a, int b) { return min(a, b); });   // build from a vector
+
+sum.set(i, v);          // a[i] = v
+sum.get(i);             // a[i]
+sum.query(l, r);        // op over a[l..r)
+sum.all();              // op over the whole array
+// binary search on the tree (pred must be true for e and monotone):
+int r = sum.max_right(l, [&amp;](long long s) { return s &lt;= K; });  // largest r with sum(l, r) &lt;= K
+int l2 = sum.min_left(r0, [&amp;](long long s) { return s &lt;= K; }); // smallest l with sum(l, r0) &lt;= K
+</code></pre>
+<p><strong>Custom node</strong> — e.g. maximum subarray sum:</p>
+<pre><code class="language-cpp">struct Node { long long sum, pre, suf, best; };
+Node e{0, LLONG_MIN / 4, LLONG_MIN / 4, LLONG_MIN / 4};   // identity
+auto op = [](const Node&amp; a, const Node&amp; b) {
+    return Node{a.sum + b.sum, max(a.pre, a.sum + b.pre), max(b.suf, b.sum + a.suf),
+                max({a.best, b.best, a.suf + b.pre})};
+};
+SegTree seg(n, e, op);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>build</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>set</code>, <code>query</code>, <code>max_right</code>, <code>min_left</code></td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>get</code>, <code>all</code></td>
+<td>O(1)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotchas.</strong> <code>e</code> must truly be neutral (for min use a value larger than anything, not 0). For range <em>updates</em> use the lazy segment tree.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>A tournament bracket.</strong> Leaves hold the array. Each internal node holds <code>op</code> of its two children, so the root holds the answer for the whole array.</p>
+<div class="figure"><svg viewBox="0 0 560 210" width="560" role="img" aria-label="Segment tree over 8 elements; the query [1,6) uses three nodes">
+<g style="stroke:var(--muted);stroke-width:1.4">
+<line x1="280" y1="30" x2="140" y2="80"/><line x1="280" y1="30" x2="420" y2="80"/>
+<line x1="140" y1="80" x2="70" y2="130"/><line x1="140" y1="80" x2="210" y2="130"/>
+<line x1="420" y1="80" x2="350" y2="130"/><line x1="420" y1="80" x2="490" y2="130"/>
+<line x1="70" y1="130" x2="35" y2="180"/><line x1="70" y1="130" x2="105" y2="180"/>
+<line x1="210" y1="130" x2="175" y2="180"/><line x1="210" y1="130" x2="245" y2="180"/>
+<line x1="350" y1="130" x2="315" y2="180"/><line x1="350" y1="130" x2="385" y2="180"/>
+<line x1="490" y1="130" x2="455" y2="180"/><line x1="490" y1="130" x2="525" y2="180"/></g>
+<g style="fill:var(--card);stroke:var(--line);stroke-width:1.5">
+<rect x="245" y="15" width="70" height="28" rx="6"/><rect x="105" y="66" width="70" height="28" rx="6"/><rect x="385" y="66" width="70" height="28" rx="6"/>
+<rect x="40" y="116" width="60" height="28" rx="6"/><rect x="320" y="116" width="60" height="28" rx="6"/><rect x="460" y="116" width="60" height="28" rx="6"/>
+<rect x="10" y="166" width="50" height="28" rx="6"/><rect x="150" y="166" width="50" height="28" rx="6"/><rect x="220" y="166" width="50" height="28" rx="6"/>
+<rect x="290" y="166" width="50" height="28" rx="6"/><rect x="360" y="166" width="50" height="28" rx="6"/><rect x="430" y="166" width="50" height="28" rx="6"/><rect x="500" y="166" width="50" height="28" rx="6"/></g>
+<g style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.2">
+<rect x="80" y="166" width="50" height="28" rx="6"/><rect x="180" y="116" width="60" height="28" rx="6"/><rect x="320" y="116" width="60" height="28" rx="6"/></g>
+<g style="fill:var(--fg);font-size:12px" text-anchor="middle">
+<text x="280" y="34">[0,8)</text><text x="140" y="85">[0,4)</text><text x="420" y="85">[4,8)</text>
+<text x="70" y="135">[0,2)</text><text x="210" y="135">[2,4)</text><text x="350" y="135">[4,6)</text><text x="490" y="135">[6,8)</text>
+<text x="35" y="185">0</text><text x="105" y="185">1</text><text x="175" y="185">2</text><text x="245" y="185">3</text>
+<text x="315" y="185">4</text><text x="385" y="185">5</text><text x="455" y="185">6</text><text x="525" y="185">7</text></g></svg>
+<figcaption>query(1, 6) is answered by the three highlighted nodes: [1,2), [2,4), [4,6).</figcaption></div>
+
+<p><strong>Query.</strong> Any range splits into at most ~2 log n nodes that exactly tile it (at most two per level). Combine them left to right.</p>
+<p><strong>Update.</strong> Change a leaf, then recompute its parent, grandparent… up to the root: log n nodes.</p>
+<p><strong>Iterative layout (what this code does).</strong> Round n up to a power of two <code>size</code>. Node 1 is the root; node i has children 2i and 2i+1; leaves are <code>size..2·size−1</code>. For a query, put <code>l</code> and <code>r</code> at the leaf level and walk up together: if <code>l</code> is a right child, its node is fully inside — use it and step right; if <code>r</code> is a right boundary, use the node to its left. Two accumulators (<code>left</code>, <code>right</code>) keep the order correct even if <code>op</code> is not commutative. No recursion → fast.</p>
+<p><strong>max_right (binary search on the tree).</strong> Starting at l, keep absorbing the largest aligned block whose addition still satisfies <code>pred</code>. When a block would break <code>pred</code>, descend into it, taking its left child whenever possible. Because <code>pred</code> is monotone, this finds the exact boundary in O(log n) — much faster than binary search over <code>query</code> (O(log² n)).</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/339/D">CF 339D — Xenia and Bit Operations</a> — alternating OR/XOR levels; point updates.</li>
+<li><a href="https://codeforces.com/problemset/problem/380/C">CF 380C — Sereja and Brackets</a> — custom node (matched, open, close).</li>
+<li><a href="https://codeforces.com/problemset/problem/474/F">CF 474F — Ant colony</a> — node = (gcd, min, count of min).</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>02_data_structures/segment_tree/segment_tree.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>segment_tree.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Segment tree over a monoid (associative op + identity element).
+// Point update, range query, and binary search on the tree. Iterative (fast, no recursion).
+//
+//   SegTree seg(n, 0LL, [](long long a, long long b) { return a + b; });          // range sum
+//   SegTree seg(a, INT_MAX, [](int a, int b) { return std::min(a, b); });         // range min
+//
+//   seg.set(i, v); seg.get(i); seg.query(l, r) over [l, r); seg.all();
+//   seg.max_right(l, pred): largest r with pred(query(l, r)) == true   (pred monotone, pred(e) true)
+//   seg.min_left(r, pred):  smallest l with pred(query(l, r)) == true
+
+template &lt;class T, class Op&gt;
+struct SegTree {
+    int n = 0, size = 1, log = 0;
+    T e;
+    Op op;
+    std::vector&lt;T&gt; tree;
+
+    SegTree(int n_, T identity, Op op_) : SegTree(std::vector&lt;T&gt;(n_, identity), identity, op_) {}
+    SegTree(const std::vector&lt;T&gt;&amp; a, T identity, Op op_) : n((int)a.size()), e(identity), op(op_) {
+        while (size &lt; n) size &lt;&lt;= 1, log++;
+        tree.assign(2 * size, e);
+        for (int i = 0; i &lt; n; i++) tree[size + i] = a[i];
+        for (int i = size - 1; i &gt;= 1; i--) pull(i);
+    }
+
+    void set(int p, const T&amp; v) {
+        assert(0 &lt;= p &amp;&amp; p &lt; n);
+        p += size;
+        tree[p] = v;
+        for (p &gt;&gt;= 1; p &gt;= 1; p &gt;&gt;= 1) pull(p);
+    }
+    const T&amp; get(int p) const { return tree[p + size]; }
+
+    T query(int l, int r) const {
+        assert(0 &lt;= l &amp;&amp; l &lt;= r &amp;&amp; r &lt;= n);
+        T left = e, right = e;  // keep order: op is not assumed commutative
+        for (l += size, r += size; l &lt; r; l &gt;&gt;= 1, r &gt;&gt;= 1) {
+            if (l &amp; 1) left = op(left, tree[l++]);
+            if (r &amp; 1) right = op(tree[--r], right);
+        }
+        return op(left, right);
+    }
+    T all() const { return tree[1]; }
+
+    template &lt;class Pred&gt;
+    int max_right(int l, Pred pred) const {
+        assert(0 &lt;= l &amp;&amp; l &lt;= n &amp;&amp; pred(e));
+        if (l == n) return n;
+        l += size;
+        T acc = e;
+        do {
+            while (l % 2 == 0) l &gt;&gt;= 1;
+            if (!pred(op(acc, tree[l]))) {
+                while (l &lt; size) {
+                    l = 2 * l;
+                    if (pred(op(acc, tree[l]))) acc = op(acc, tree[l++]);
+                }
+                return l - size;
+            }
+            acc = op(acc, tree[l++]);
+        } while ((l &amp; -l) != l);
+        return n;
+    }
+
+    template &lt;class Pred&gt;
+    int min_left(int r, Pred pred) const {
+        assert(0 &lt;= r &amp;&amp; r &lt;= n &amp;&amp; pred(e));
+        if (r == 0) return 0;
+        r += size;
+        T acc = e;
+        do {
+            r--;
+            while (r &gt; 1 &amp;&amp; (r % 2)) r &gt;&gt;= 1;
+            if (!pred(op(tree[r], acc))) {
+                while (r &lt; size) {
+                    r = 2 * r + 1;
+                    if (pred(op(tree[r], acc))) acc = op(tree[r--], acc);
+                }
+                return r + 1 - size;
+            }
+            acc = op(tree[r], acc);
+        } while ((r &amp; -r) != r);
+        return 0;
+    }
+
+private:
+    void pull(int i) { tree[i] = op(tree[2 * i], tree[2 * i + 1]); }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../02_data_structures/ordered_set/ordered_set.html">← Ordered set (order statistics tree)</a></span><span><a href="../../02_data_structures/sparse_table/sparse_table.html">Sparse table →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Miller-Rabin &amp; Pollard&#x27;s rho (64-bit factorisation)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Math</span></div></header><main>
+<span class="badge" style="background:#e03c3c">Grandmaster</span> <span class="path">05_math/miller_rabin_pollard/miller_rabin_pollard.cpp</span>
+<h1>Miller-Rabin &amp; Pollard&#x27;s rho (64-bit factorisation)</h1>
+<p class="lede">Test primality of numbers up to 1.8·10¹⁹ deterministically and factorise them in about n^(1/4) steps.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> Numbers up to 10¹⁸ (too big for √n trial division, which would be 10⁹ steps): is it prime? what are its factors / divisors?</p>
+<pre><code class="language-cpp">is_prime_u64(n);          // deterministic for all n &lt; 2^64
+factor_u64(n);            // sorted primes with repetition: 360 -&gt; {2,2,2,3,3,5}
+factor_pairs(n);          // {(2,3), (3,2), (5,1)}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>is_prime_u64</code></td>
+<td>~ 7 modular exponentiations (≈ 500 multiplications)</td>
+</tr>
+<tr>
+<td><code>factor_u64</code></td>
+<td>expected O(n^(1/4)) — about 0.03 ms for n ≈ 10¹⁸</td>
+</tr>
+</tbody>
+</table>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Fermat test idea.</strong> For prime p, a^(p−1) ≡ 1 (mod p). If it fails for some a, n is composite. Some composites fool it (Carmichael numbers), so Miller-Rabin uses a stronger version.</p>
+<p><strong>Miller-Rabin.</strong> Write n − 1 = d·2ˢ with d odd. For prime n, the sequence a^d, a^(2d), a^(4d), …, a^(n−1) must end at 1, and the first time it becomes 1 it must come from −1 (because x² ≡ 1 mod a prime means x ≡ ±1). If the sequence doesn't start at 1 and never hits −1, n is definitely composite. Testing the 7 specific bases {2, 325, 9375, 28178, 450775, 9780504, 1795265022} has been proven to catch <strong>every</strong> composite below 2⁶⁴ — so the test is deterministic.</p>
+<p><strong>Pollard's rho.</strong> Pick a pseudo-random sequence xᵢ₊₁ = xᵢ² + c (mod n). Suppose p is an unknown prime factor of n. Taken mod p, the sequence lives in only p values, so it must start repeating after about √p steps (birthday paradox) — its picture looks like the Greek letter ρ: a tail into a loop. When two values collide mod p, their difference is divisible by p, so <code>gcd(|x − y|, n)</code> reveals a factor. Since p ≤ √n, this takes about n^(1/4) steps.</p>
+<p><strong>Brent's improvements</strong> (used here): detect the cycle with doubling segment lengths instead of two pointers, and multiply 128 differences together before taking one gcd — far fewer slow gcd calls.</p>
+<p><strong>Full factorisation.</strong> If n is prime, done; otherwise find a factor d with rho and recurse on d and n/d. Small primes are stripped first by trial division.</p>
+<p><strong><code>__int128</code>.</strong> Multiplying two 64-bit numbers mod n needs 128 bits temporarily; GCC's <code>unsigned __int128</code> handles that.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1033/D">CF 1033D — Divisors</a> — numbers up to 2·10¹⁸ with 3–5 divisors.</li>
+<li><a href="https://codeforces.com/problemset/problem/1305/F">CF 1305F — Kuroni and the Punishment</a> — factor random candidates ≈ 10¹².</li>
+<li><a href="https://judge.yosupo.jp/problem/factorize">Library Checker — Factorize</a> — benchmark: 100 numbers up to 10¹⁸.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>05_math/miller_rabin_pollard/miller_rabin_pollard.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>miller_rabin_pollard.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Primality test and factorization for 64-bit numbers.
+//   is_prime_u64(n)   deterministic Miller-Rabin, ~O(7 * log n) multiplications
+//   factor_u64(n)     sorted list of prime factors with repetition (Pollard&#x27;s rho, Brent), ~O(n^(1/4))
+//   factor_pairs(n)   {(prime, exponent)}
+namespace pollard {
+using u64 = unsigned long long;
+using u128 = unsigned __int128;
+
+inline u64 mul(u64 a, u64 b, u64 m) { return (u64)((u128)a * b % m); }
+inline u64 power(u64 a, u64 e, u64 m) {
+    u64 r = 1;
+    for (a %= m; e; e &gt;&gt;= 1, a = mul(a, a, m))
+        if (e &amp; 1) r = mul(r, a, m);
+    return r;
+}
+
+inline bool is_prime_u64(u64 n) {
+    if (n &lt; 2) return false;
+    for (u64 p : {2ULL, 3ULL, 5ULL, 7ULL, 11ULL, 13ULL, 17ULL, 19ULL, 23ULL, 29ULL, 31ULL, 37ULL})
+        if (n % p == 0) return n == p;
+    u64 d = n - 1;
+    int s = 0;
+    while ((d &amp; 1) == 0) d &gt;&gt;= 1, s++;
+    // These 7 bases are proven to be enough for every n &lt; 2^64.
+    for (u64 a : {2ULL, 325ULL, 9375ULL, 28178ULL, 450775ULL, 9780504ULL, 1795265022ULL}) {
+        u64 x = power(a % n, d, n);
+        if (a % n == 0 || x == 1 || x == n - 1) continue;
+        bool composite = true;
+        for (int r = 1; r &lt; s; r++) {
+            x = mul(x, x, n);
+            if (x == n - 1) { composite = false; break; }
+        }
+        if (composite) return false;
+    }
+    return true;
+}
+
+inline u64 rho(u64 n) {
+    if (n % 2 == 0) return 2;
+    static std::mt19937_64 rng(712367);
+    while (true) {
+        u64 c = rng() % (n - 1) + 1, y = rng() % n, g = 1, q = 1, x = 0, ys = 0;
+        auto f = [&amp;](u64 v) { return (mul(v, v, n) + c) % n; };
+        const int M = 128;
+        for (u64 r = 1; g == 1; r &lt;&lt;= 1) {  // Brent&#x27;s cycle detection with batched gcds
+            x = y;
+            for (u64 i = 0; i &lt; r; i++) y = f(y);
+            for (u64 k = 0; k &lt; r &amp;&amp; g == 1; k += M) {
+                ys = y;
+                for (u64 i = 0; i &lt; M &amp;&amp; i &lt; r - k; i++) y = f(y), q = mul(q, x &gt; y ? x - y : y - x, n);
+                g = std::gcd(q, n);
+            }
+        }
+        if (g == n) {
+            do ys = f(ys), g = std::gcd(x &gt; ys ? x - ys : ys - x, n);
+            while (g == 1);
+        }
+        if (g != n) return g;
+    }
+}
+
+inline void factor_rec(u64 n, std::vector&lt;u64&gt;&amp; out) {
+    if (n == 1) return;
+    if (is_prime_u64(n)) { out.push_back(n); return; }
+    u64 d = rho(n);
+    factor_rec(d, out);
+    factor_rec(n / d, out);
+}
+}  // namespace pollard
+
+inline bool is_prime_u64(unsigned long long n) { return pollard::is_prime_u64(n); }
+
+inline std::vector&lt;unsigned long long&gt; factor_u64(unsigned long long n) {
+    std::vector&lt;unsigned long long&gt; res;
+    for (unsigned long long p : {2ULL, 3ULL, 5ULL, 7ULL, 11ULL, 13ULL})
+        while (n % p == 0) res.push_back(p), n /= p;
+    pollard::factor_rec(n, res);
+    std::sort(res.begin(), res.end());
+    return res;
+}
+
+inline std::vector&lt;std::pair&lt;unsigned long long, int&gt;&gt; factor_pairs(unsigned long long n) {
+    std::vector&lt;std::pair&lt;unsigned long long, int&gt;&gt; res;
+    for (auto p : factor_u64(n)) {
+        if (!res.empty() &amp;&amp; res.back().first == p) res.back().second++;
+        else res.push_back({p, 1});
+    }
+    return res;
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../05_math/fwht/fwht.html">← Fast Walsh-Hadamard transform (XOR / AND / OR convolution)</a></span><span><a href="../../06_strings/prefix_function/prefix_function.html">Prefix function &amp; KMP →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

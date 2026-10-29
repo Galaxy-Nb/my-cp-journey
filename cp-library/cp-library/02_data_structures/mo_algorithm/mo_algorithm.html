@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mo&#x27;s algorithm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Data structures</span></div></header><main>
+<span class="badge" style="background:#a24ccf">Candidate Master</span> <span class="path">02_data_structures/mo_algorithm/mo_algorithm.cpp</span>
+<h1>Mo&#x27;s algorithm</h1>
+<p class="lede">Answer many offline range queries when you can only add/remove one element at a time — O((n + q)·√n) moves.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> All queries are known in advance (offline), there are no updates, and the answer for a window is easy to maintain when one element enters or leaves — but hard to merge (so no segment tree). Examples: number of distinct values in a range, sum of cnt² · value, pairs of equal elements in a range.</p>
+<pre><code class="language-cpp">vector&lt;pair&lt;int,int&gt;&gt; qs = {{l0, r0}, {l1, r1}, ...};   // half-open [l, r)
+vector&lt;int&gt; cnt(MAXV), ans(qs.size());
+int distinct = 0;
+mo_run_simple(n, qs,
+    [&amp;](int i) { if (cnt[a[i]]++ == 0) distinct++; },   // add element i
+    [&amp;](int i) { if (--cnt[a[i]] == 0) distinct--; },   // remove element i
+    [&amp;](int qi) { ans[qi] = distinct; });               // window == qs[qi]
+// side-dependent updates: mo_run(n, qs, add_left, add_right, remove_left, remove_right, answer)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>total pointer moves</td>
+<td>O(n·√q + q·log q) — about n√n</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotchas.</strong> Make add/remove O(1): use arrays, not <code>map</code>. With n = q = 2·10⁵ you get ≈ 10⁸ moves — fine, but only if each move is a few instructions.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>The window.</strong> Keep the current window <code>[l, r)</code> and its answer. To move to another query, slide l and r one step at a time, calling add/remove. The total cost depends only on <strong>how far</strong> the pointers travel — so the order in which queries are answered matters a lot.</p>
+<p><strong>Smart order.</strong> Cut the array into blocks of size B ≈ n/√q. Sort queries by the block of their l, and within one block by r (alternately increasing and decreasing — the "odd-even" trick saves about half of the r-movement).</p>
+<p><strong>Why it's fast.</strong>
+- Inside one block, l moves at most B per query → q·B total.
+- For one block, r only moves in one direction → at most n per block, n·(n/B) total.
+- With B = n/√q both parts are about n√q.</p>
+<p>Think of a mail carrier: delivering letters in sorted street order instead of the order they arrived.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/86/D">CF 86D — Powerful array</a> — maintain Σ cnt[s]² · s.</li>
+<li><a href="https://codeforces.com/problemset/problem/617/E">CF 617E — XOR and Favorite Number</a> — Mo over prefix xors.</li>
+<li><a href="https://codeforces.com/problemset/problem/375/D">CF 375D — Tree and Queries</a> — Mo on the Euler tour of a tree.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>02_data_structures/mo_algorithm/mo_algorithm.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>mo_algorithm.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Mo&#x27;s algorithm: answer many OFFLINE range queries [l, r) in O((n + q) * sqrt(n)) &quot;add/remove&quot; steps.
+//
+//   mo_run(n, queries,
+//          add_left,  add_right,      // element i enters the window (from the left / right side)
+//          remove_left, remove_right, // element i leaves the window
+//          answer);                   // answer(qi): window is now exactly queries[qi]
+//
+//   If adding/removing does not care about the side, use mo_run_simple(n, queries, add, remove, answer).
+
+template &lt;class AddL, class AddR, class RemL, class RemR, class Answer&gt;
+void mo_run(int n, const std::vector&lt;std::pair&lt;int, int&gt;&gt;&amp; queries, AddL add_left, AddR add_right,
+            RemL remove_left, RemR remove_right, Answer answer) {
+    int q = (int)queries.size();
+    if (q == 0) return;
+    int block = std::max(1, (int)(n / std::max(1.0, std::sqrt((double)q))));
+    std::vector&lt;int&gt; order(q);
+    std::iota(order.begin(), order.end(), 0);
+    std::sort(order.begin(), order.end(), [&amp;](int a, int b) {
+        int ba = queries[a].first / block, bb = queries[b].first / block;
+        if (ba != bb) return ba &lt; bb;
+        return (ba &amp; 1) ? queries[a].second &gt; queries[b].second : queries[a].second &lt; queries[b].second;
+    });
+    int l = 0, r = 0;  // current window [l, r), empty
+    for (int qi : order) {
+        auto [ql, qr] = queries[qi];
+        while (l &gt; ql) add_left(--l);
+        while (r &lt; qr) add_right(r++);
+        while (l &lt; ql) remove_left(l++);
+        while (r &gt; qr) remove_right(--r);
+        answer(qi);
+    }
+}
+
+template &lt;class Add, class Remove, class Answer&gt;
+void mo_run_simple(int n, const std::vector&lt;std::pair&lt;int, int&gt;&gt;&amp; queries, Add add, Remove remove, Answer answer) {
+    mo_run(n, queries, add, add, remove, remove, answer);
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../02_data_structures/li_chao_tree/li_chao_tree.html">← Li Chao tree (lines, min/max at a point)</a></span><span><a href="../../02_data_structures/persistent_segment_tree/persistent_segment_tree.html">Persistent segment tree →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

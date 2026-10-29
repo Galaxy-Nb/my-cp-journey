@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merge sort &amp; counting inversions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Basics</span></div></header><main>
+<span class="badge" style="background:#3a9b3a">Pupil</span> <span class="path">01_basics/merge_sort/merge_sort.cpp</span>
+<h1>Merge sort &amp; counting inversions</h1>
+<p class="lede">Sort in O(n log n) and count pairs i &lt; j with a[i] &gt; a[j] at the same time.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> You need the number of <em>inversions</em> (pairs out of order). It measures "how unsorted" an array is and equals the minimum number of adjacent swaps to sort it.</p>
+<pre><code class="language-cpp">long long inv = count_inversions(a);          // a is not modified
+long long inv2 = merge_sort_count(a);         // sorts a in place and returns the count
+count_inversions(a, greater&lt;int&gt;());          // pairs i &lt; j with a[i] &lt; a[j]
+</code></pre>
+<p>Time O(n log n), extra memory O(n). Works for any type with a comparator.</p>
+<blockquote>
+<p><strong>Gotcha.</strong> The answer can reach n(n−1)/2 ≈ 2·10¹⁰ for n = 2·10⁵, so it is a <code>long long</code>.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Merge sort.</strong> Split the array in halves, sort each half, then <em>merge</em> two sorted lists by repeatedly taking the smaller front element — like merging two sorted stacks of exam papers. This implementation is <em>bottom-up</em>: first merge pieces of size 1 into size 2, then 2 into 4, and so on (no recursion).</p>
+<p><strong>Counting during the merge.</strong> While merging a left part <code>L</code> and right part <code>R</code> (both sorted), suppose we take <code>R[j]</code> because it is smaller than the current <code>L[i]</code>. Then <code>R[j]</code> is also smaller than everything still waiting in <code>L</code> (they're ≥ L[i]), and all those elements were originally <em>before</em> <code>R[j]</code>. So we just found <code>mid − i</code> inversions at once:</p>
+<pre><code>L = [2, 5, 9]    R = [3, 4]
+take 2 | take 3: 3 &lt; 5,9  -&gt; +2 | take 4: 4 &lt; 5,9 -&gt; +2 | take 5, 9
+total cross inversions = 4
+</code></pre>
+<p>Every inversion is a pair that sits in different halves at exactly one level of the recursion, so it is counted exactly once. Each level is O(n) and there are log n levels.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1430/E">CF 1430E — String Reversal</a> — answer is an inversion count.</li>
+<li><a href="https://codeforces.com/problemset/problem/1676/H2">CF 1676H2 — Maximum Crossings (Hard Version)</a> — count pairs i &lt; j with a[i] ≥ a[j].</li>
+<li><a href="https://codeforces.com/problemset/problem/911/D">CF 911D — Inversion Counting</a> — parity of inversions.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>01_basics/merge_sort/merge_sort.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>merge_sort.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Merge sort that also counts inversions (pairs i &lt; j with cmp(a[j], a[i])).
+
+template &lt;class T, class Cmp = std::less&lt;T&gt;&gt;
+long long merge_sort_count(std::vector&lt;T&gt;&amp; a, Cmp cmp = Cmp()) {
+    int n = (int)a.size();
+    std::vector&lt;T&gt; buf(n);
+    long long inversions = 0;
+    // Bottom-up: merge runs of width 1, 2, 4, ...
+    for (int width = 1; width &lt; n; width *= 2) {
+        for (int lo = 0; lo &lt; n - width; lo += 2 * width) {
+            int mid = lo + width, hi = std::min(lo + 2 * width, n);
+            int i = lo, j = mid, k = lo;
+            while (i &lt; mid &amp;&amp; j &lt; hi) {
+                if (cmp(a[j], a[i])) {
+                    inversions += mid - i;  // a[j] jumps over every remaining left element
+                    buf[k++] = a[j++];
+                } else {
+                    buf[k++] = a[i++];
+                }
+            }
+            while (i &lt; mid) buf[k++] = a[i++];
+            while (j &lt; hi) buf[k++] = a[j++];
+            for (int t = lo; t &lt; hi; t++) a[t] = buf[t];
+        }
+    }
+    return inversions;
+}
+
+template &lt;class T, class Cmp = std::less&lt;T&gt;&gt;
+long long count_inversions(std::vector&lt;T&gt; a, Cmp cmp = Cmp()) {
+    return merge_sort_count(a, cmp);
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../01_basics/coordinate_compression/coordinate_compression.html">← Coordinate compression</a></span><span><a href="../../01_basics/two_pointers/two_pointers.html">Two pointers (sliding window) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bipartite matching (Hopcroft-Karp)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Graphs</span></div></header><main>
+<span class="badge" style="background:#3d6bd6">Expert</span> <span class="path">04_graphs/hopcroft_karp/hopcroft_karp.cpp</span>
+<h1>Bipartite matching (Hopcroft-Karp)</h1>
+<p class="lede">Maximum matching between a left and a right set in O(E√V); plus minimum vertex cover via König&#x27;s theorem.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> Pair items from two groups (students–projects, rows–columns, numbers–values) where each item is used at most once, maximise the number of pairs. Also: minimum vertex cover = maximum matching (König), maximum independent set = V − matching, minimum path cover in a DAG = V − matching.</p>
+<pre><code class="language-cpp">HopcroftKarp hk(L, R);          // left 0..L-1, right 0..R-1
+hk.add_edge(l, r);
+int m = hk.max_matching();
+hk.match_left[l];  hk.match_right[r];   // partner or -1
+auto [coverL, coverR] = hk.min_vertex_cover();   // |coverL| + |coverR| == m
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_matching</code></td>
+<td>O(E √V)</td>
+</tr>
+<tr>
+<td><code>min_vertex_cover</code></td>
+<td>O(V + E)</td>
+</tr>
+</tbody>
+</table>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Augmenting path.</strong> A path that starts at a free left vertex, alternates non-matching / matching edges, and ends at a free right vertex. Flipping every edge on it (matched ↔ unmatched) increases the matching by 1. A matching is maximum exactly when no augmenting path exists (Berge's theorem).</p>
+<p><strong>Simple Kuhn's algorithm</strong> finds one augmenting path at a time: O(V·E).</p>
+<p><strong>Hopcroft-Karp</strong> finds many at once:
+1. <strong>BFS</strong> from all free left vertices simultaneously, computing layers (<code>dist</code>) along alternating paths. Stop at the layer where a free right vertex appears — this is the length of the <em>shortest</em> augmenting paths.
+2. <strong>DFS</strong> from each free left vertex, only stepping to the next layer, to find a maximal set of vertex-disjoint shortest augmenting paths; flip them all. Dead ends get <code>dist = −1</code> so they're never retried in this phase.</p>
+<p>The shortest augmenting length grows every phase, and a counting argument shows only O(√V) phases are needed — hence O(E√V).</p>
+<p><strong>König's theorem (vertex cover).</strong> From every free left vertex, explore alternating paths. Let Z be everything reached. The cover is (left vertices <strong>not</strong> in Z) ∪ (right vertices <strong>in</strong> Z); its size equals the matching.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1139/E">CF 1139E — Maximize Mex</a> — offline, augmenting one value at a time.</li>
+<li><a href="https://codeforces.com/problemset/problem/387/D">CF 387D — George and Interesting Graph</a> — try every centre, matching on the rest.</li>
+<li><a href="https://codeforces.com/problemset/problem/1404/E">CF 1404E — Bricks</a> — minimum vertex cover = matching (König).</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>04_graphs/hopcroft_karp/hopcroft_karp.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>hopcroft_karp.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Hopcroft-Karp maximum bipartite matching. O(E sqrt V).
+// Left side vertices 0..L-1, right side 0..R-1.
+//
+//   HopcroftKarp hk(L, R);
+//   hk.add_edge(l, r);
+//   int m = hk.max_matching();
+//   hk.match_left[l]  -&gt; right partner of l, or -1;   hk.match_right[r] -&gt; left partner, or -1
+//   hk.min_vertex_cover() -&gt; {left vertices, right vertices} (König&#x27;s theorem; size == matching)
+struct HopcroftKarp {
+    int L, R;
+    std::vector&lt;std::vector&lt;int&gt;&gt; adj;
+    std::vector&lt;int&gt; match_left, match_right, dist;
+
+    HopcroftKarp(int L_, int R_) : L(L_), R(R_), adj(L_), match_left(L_, -1), match_right(R_, -1), dist(L_) {}
+
+    void add_edge(int l, int r) { adj[l].push_back(r); }
+
+    int max_matching() {
+        int result = 0;
+        while (bfs()) {
+            std::vector&lt;int&gt; it(L, 0);
+            for (int l = 0; l &lt; L; l++)
+                if (match_left[l] == -1 &amp;&amp; dfs(l, it)) result++;
+        }
+        return result;
+    }
+
+    std::pair&lt;std::vector&lt;int&gt;, std::vector&lt;int&gt;&gt; min_vertex_cover() {
+        // vertices reachable from free left vertices by alternating paths
+        std::vector&lt;bool&gt; vis_l(L, false), vis_r(R, false);
+        std::vector&lt;int&gt; q;
+        for (int l = 0; l &lt; L; l++) if (match_left[l] == -1) vis_l[l] = true, q.push_back(l);
+        for (size_t i = 0; i &lt; q.size(); i++)
+            for (int r : adj[q[i]])
+                if (!vis_r[r]) {
+                    vis_r[r] = true;
+                    int l2 = match_right[r];
+                    if (l2 != -1 &amp;&amp; !vis_l[l2]) vis_l[l2] = true, q.push_back(l2);
+                }
+        std::vector&lt;int&gt; left, right;
+        for (int l = 0; l &lt; L; l++) if (!vis_l[l]) left.push_back(l);
+        for (int r = 0; r &lt; R; r++) if (vis_r[r]) right.push_back(r);
+        return {left, right};
+    }
+
+private:
+    bool bfs() {
+        std::vector&lt;int&gt; q;
+        bool found = false;
+        for (int l = 0; l &lt; L; l++) {
+            if (match_left[l] == -1) dist[l] = 0, q.push_back(l);
+            else dist[l] = -1;
+        }
+        for (size_t i = 0; i &lt; q.size(); i++) {
+            int l = q[i];
+            for (int r : adj[l]) {
+                int l2 = match_right[r];
+                if (l2 == -1) found = true;
+                else if (dist[l2] == -1) dist[l2] = dist[l] + 1, q.push_back(l2);
+            }
+        }
+        return found;
+    }
+    bool dfs(int l, std::vector&lt;int&gt;&amp; it) {
+        for (int&amp; i = it[l]; i &lt; (int)adj[l].size(); i++) {
+            int r = adj[l][i], l2 = match_right[r];
+            if (l2 == -1 || (dist[l2] == dist[l] + 1 &amp;&amp; dfs(l2, it))) {
+                match_left[l] = r;
+                match_right[r] = l;
+                return true;
+            }
+        }
+        dist[l] = -1;  // dead end: never try l again in this phase
+        return false;
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../04_graphs/euler_path/euler_path.html">← Eulerian path &amp; circuit (Hierholzer)</a></span><span><a href="../../04_graphs/scc/scc.html">Strongly Connected Components →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

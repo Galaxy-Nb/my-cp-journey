@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monotonic stack &amp; monotonic queue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Data structures</span></div></header><main>
+<span class="badge" style="background:#3a9b3a">Pupil</span> <span class="path">02_data_structures/monotonic_stack_queue/monotonic_stack_queue.cpp</span>
+<h1>Monotonic stack &amp; monotonic queue</h1>
+<p class="lede">Nearest smaller/greater element for every index, and sliding-window min/max — both in O(n).</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong>
+- "For each i, the closest j to the left (or right) with a[j] &lt; a[i]" → <strong>monotonic stack</strong>. Shows up in largest rectangle in a histogram, counting subarrays where a[i] is the minimum, stock span…
+- "Minimum (or maximum) of every window of length k", or of a queue that you push/pop → <strong>monotonic queue</strong>.</p>
+<pre><code class="language-cpp">auto L = previous_better(a);                      // L[i] = last j &lt; i with a[j] &lt;  a[i], else -1
+auto R = next_better(a);                          // R[i] = first j &gt; i with a[j] &lt;  a[i], else n
+auto Lg = previous_better(a, greater&lt;int&gt;());     // previous strictly greater
+auto Le = previous_better(a, less_equal&lt;int&gt;());  // previous smaller-or-equal
+auto mins = sliding_window(a, k);                 // mins[i] = min of a[i..i+k)
+auto maxs = sliding_window(a, k, greater&lt;int&gt;());
+
+MonotonicQueue&lt;long long&gt; q;          // a FIFO queue that knows its minimum
+q.push(x);  q.pop();  q.best();  q.size();
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>previous_better</code>, <code>next_better</code>, <code>sliding_window</code></td>
+<td>O(n) total</td>
+</tr>
+<tr>
+<td><code>MonotonicQueue::push / pop / best</code></td>
+<td>O(1) amortised</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotcha (counting subarrays by minimum).</strong> To count each subarray once when values repeat, use strict on one side and non-strict on the other: <code>previous_better(a, less&lt;&gt;())</code> with <code>next_better(a, less_equal&lt;&gt;())</code>. Then a[i] is the minimum of <code>(i − L[i]) · (R[i] − i)</code> subarrays.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Monotonic stack.</strong> Walk left to right keeping a stack of indices whose values are increasing. When a new value <code>a[i]</code> arrives, pop every index whose value is <strong>not</strong> better than <code>a[i]</code>; those can never be the answer for anyone to the right, because <code>a[i]</code> is both closer and at least as good. Whatever remains on top is the nearest better element for <code>i</code>. Then push <code>i</code>.</p>
+<p>Analogy: people standing in a line looking left; a tall person hides everyone shorter behind them, so you only need to remember the "visible" ones.</p>
+<pre><code>a = 3 1 4 1 5   (previous strictly smaller)
+i=0: stack []      -&gt; -1, push 0      stack [3]
+i=1: pop 3 (3&gt;=1)  -&gt; -1, push 1      stack [1]
+i=2: top 1 &lt; 4     -&gt;  1, push 2      stack [1,4]
+i=3: pop 4, pop 1  -&gt; -1, push 3      stack [1]
+i=4: top 1 &lt; 5     -&gt;  3
+</code></pre>
+<p>Each index is pushed once and popped at most once → O(n) total even though there is a loop inside a loop.</p>
+<p><strong>Monotonic queue.</strong> Same idea at both ends of a deque. On <code>push(x)</code> we remove from the back every element not better than <code>x</code> (they are older <em>and</em> worse, so they can never be the minimum again). The front is always the best. <code>pop()</code> removes the oldest element: if that element is still at the front of the deque, drop it; otherwise it had already been thrown away earlier. We give every element an id (its push number) to tell these cases apart.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/1407/D">CF 1407D — Discrete Centrifugal Jumps</a> — DP transitions from monotonic stacks.</li>
+<li><a href="https://codeforces.com/problemset/problem/547/B">CF 547B — Mike and Feet</a> — for each a[i], the widest window where it is the minimum.</li>
+<li><a href="https://codeforces.com/problemset/problem/1849/E">CF 1849E — Max to the Right of Min</a> — two monotonic stacks while sweeping.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>02_data_structures/monotonic_stack_queue/monotonic_stack_queue.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>monotonic_stack_queue.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Monotonic stack (nearest &quot;better&quot; element to the left / right)
+// and monotonic queue (sliding-window minimum / maximum).
+
+// For each i: the largest j &lt; i with better(a[j], a[i]) == true, or -1.
+// better = std::less&lt;T&gt;()        -&gt; previous strictly smaller element
+// better = std::less_equal&lt;T&gt;()  -&gt; previous smaller-or-equal element
+// better = std::greater&lt;T&gt;()     -&gt; previous strictly greater element
+template &lt;class T, class Better = std::less&lt;T&gt;&gt;
+std::vector&lt;int&gt; previous_better(const std::vector&lt;T&gt;&amp; a, Better better = Better()) {
+    int n = (int)a.size();
+    std::vector&lt;int&gt; res(n), st;
+    for (int i = 0; i &lt; n; i++) {
+        while (!st.empty() &amp;&amp; !better(a[st.back()], a[i])) st.pop_back();
+        res[i] = st.empty() ? -1 : st.back();
+        st.push_back(i);
+    }
+    return res;
+}
+
+// For each i: the smallest j &gt; i with better(a[j], a[i]) == true, or n.
+template &lt;class T, class Better = std::less&lt;T&gt;&gt;
+std::vector&lt;int&gt; next_better(const std::vector&lt;T&gt;&amp; a, Better better = Better()) {
+    int n = (int)a.size();
+    std::vector&lt;int&gt; res(n), st;
+    for (int i = n - 1; i &gt;= 0; i--) {
+        while (!st.empty() &amp;&amp; !better(a[st.back()], a[i])) st.pop_back();
+        res[i] = st.empty() ? n : st.back();
+        st.push_back(i);
+    }
+    return res;
+}
+
+// FIFO queue that can report its best element (min by default) in O(1).
+// MonotonicQueue&lt;int&gt; q;                       -&gt; minimum
+// MonotonicQueue&lt;int, std::greater&lt;int&gt;&gt; q;    -&gt; maximum
+template &lt;class T, class Cmp = std::less&lt;T&gt;&gt;
+struct MonotonicQueue {
+    std::deque&lt;std::pair&lt;T, long long&gt;&gt; dq;  // (value, id); values are &quot;increasing&quot; w.r.t. Cmp
+    long long head = 0, tail = 0;            // ids of the oldest and next elements
+    Cmp cmp;
+
+    explicit MonotonicQueue(Cmp c = Cmp()) : cmp(c) {}
+
+    void push(const T&amp; x) {
+        while (!dq.empty() &amp;&amp; !cmp(dq.back().first, x)) dq.pop_back();
+        dq.emplace_back(x, tail++);
+    }
+    // Removes the oldest element.
+    void pop() {
+        if (!dq.empty() &amp;&amp; dq.front().second == head) dq.pop_front();
+        head++;
+    }
+    const T&amp; best() const { return dq.front().first; }
+    long long size() const { return tail - head; }
+    bool empty() const { return head == tail; }
+};
+
+// best value in every window of length k: result[i] = best of a[i..i+k).
+template &lt;class T, class Cmp = std::less&lt;T&gt;&gt;
+std::vector&lt;T&gt; sliding_window(const std::vector&lt;T&gt;&amp; a, int k, Cmp cmp = Cmp()) {
+    MonotonicQueue&lt;T, Cmp&gt; q(cmp);
+    std::vector&lt;T&gt; res;
+    for (int i = 0; i &lt; (int)a.size(); i++) {
+        q.push(a[i]);
+        if (q.size() &gt; k) q.pop();
+        if (i &gt;= k - 1) res.push_back(q.best());
+    }
+    return res;
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../02_data_structures/dsu/dsu.html">← Disjoint Set Union (Union-Find)</a></span><span><a href="../../02_data_structures/fenwick/fenwick.html">Fenwick tree (Binary Indexed Tree) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

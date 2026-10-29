@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eulerian path &amp; circuit (Hierholzer)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Graphs</span></div></header><main>
+<span class="badge" style="background:#3d6bd6">Expert</span> <span class="path">04_graphs/euler_path/euler_path.cpp</span>
+<h1>Eulerian path &amp; circuit (Hierholzer)</h1>
+<p class="lede">A walk using every edge exactly once — existence test and construction in O(V + E).</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> "Use every edge (domino, word overlap, road) exactly once", reconstructing a string from all its k-length pieces (de Bruijn style), drawing a figure without lifting the pen.</p>
+<pre><code class="language-cpp">EulerPath ep(n, /*directed=*/true);
+ep.add_edge(u, v);
+auto [ok, verts, eids] = ep.find();        // or ep.find(start)
+// ok: an Euler path exists; verts = vertex sequence (m + 1 items), eids = edge ids in order
+bool circuit = ok &amp;&amp; verts.front() == verts.back();
+</code></pre>
+<p><strong>Existence rules</strong> (all edges must be in one connected piece):</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Euler circuit</th>
+<th>Euler path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>undirected</td>
+<td>every degree even</td>
+<td>0 or 2 odd-degree vertices (start at one)</td>
+</tr>
+<tr>
+<td>directed</td>
+<td>in = out everywhere</td>
+<td>one vertex out = in + 1 (start), one in = out + 1 (end), rest equal</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>find</code></td>
+<td>O(V + E), iterative</td>
+</tr>
+</tbody>
+</table>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Hierholzer's algorithm.</strong> Walk from the start along unused edges, marking them, until you get stuck. In a graph satisfying the rules you can only get stuck at the end vertex. Some edges may be left unused — but they form loops attached to vertices you passed. Backtrack along your walk; at any vertex with unused edges, walk a loop from there and <em>splice</em> it into the path.</p>
+<p><strong>Stack formulation (the code).</strong> Keep a stack of vertices. Look at the top vertex: if it still has an unused edge, take it and push the other end. If not, pop it and append it to the answer. The answer comes out <strong>reversed</strong>, so reverse at the end. Each edge is used once and each vertex's adjacency pointer only moves forward → linear time.</p>
+<p><strong>Connectivity check.</strong> If the produced path has fewer than m edges, some edges were in another component → no Euler path.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/508/D">CF 508D — Tanya and Password</a> — edges = 3-letter pieces, vertices = 2-letter prefixes.</li>
+<li><a href="https://codeforces.com/problemset/problem/723/E">CF 723E — One-Way Reform</a> — pair odd vertices with a dummy, orient along an Euler circuit.</li>
+<li><a href="https://codeforces.com/problemset/problem/1361/C">CF 1361C — Johnny and Megan's Necklace</a> — binary search + Euler circuit.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>04_graphs/euler_path/euler_path.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>euler_path.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Eulerian path / circuit (Hierholzer&#x27;s algorithm, iterative). O(V + E).
+// A path that uses every EDGE exactly once.
+//
+//   EulerPath ep(n, directed);
+//   ep.add_edge(u, v);
+//   auto [ok, verts, edge_ids] = ep.find();        // any start
+//   auto [ok, verts, edge_ids] = ep.find(start);   // must start at `start`
+//   ok == false if no Euler path exists (or the edges are not all connected).
+//   For a CIRCUIT, check verts.front() == verts.back().
+struct EulerPath {
+    int n, m = 0;
+    bool directed;
+    std::vector&lt;std::vector&lt;std::pair&lt;int, int&gt;&gt;&gt; adj;  // (to, edge id)
+    std::vector&lt;int&gt; indeg, outdeg;
+
+    EulerPath(int n_, bool directed_) : n(n_), directed(directed_), adj(n_), indeg(n_, 0), outdeg(n_, 0) {}
+
+    void add_edge(int u, int v) {
+        adj[u].push_back({v, m});
+        if (!directed) adj[v].push_back({u, m});
+        outdeg[u]++, indeg[v]++;
+        m++;
+    }
+
+    std::tuple&lt;bool, std::vector&lt;int&gt;, std::vector&lt;int&gt;&gt; find(int start = -1) {
+        if (start == -1) start = choose_start();
+        if (start == -1) return {false, {}, {}};
+        std::vector&lt;bool&gt; used(m, false);
+        std::vector&lt;int&gt; ptr(n, 0), verts, eids;
+        std::vector&lt;std::pair&lt;int, int&gt;&gt; stack = {{start, -1}};  // (vertex, edge used to arrive)
+        while (!stack.empty()) {
+            auto [v, e] = stack.back();
+            int&amp; i = ptr[v];
+            while (i &lt; (int)adj[v].size() &amp;&amp; used[adj[v][i].second]) i++;
+            if (i == (int)adj[v].size()) {
+                verts.push_back(v);
+                if (e != -1) eids.push_back(e);
+                stack.pop_back();
+            } else {
+                auto [to, id] = adj[v][i];
+                used[id] = true;
+                stack.push_back({to, id});
+            }
+        }
+        if ((int)eids.size() != m) return {false, {}, {}};  // graph not connected
+        std::reverse(verts.begin(), verts.end());
+        std::reverse(eids.begin(), eids.end());
+        return {true, verts, eids};
+    }
+
+private:
+    int choose_start() const {
+        int start = -1, odd = 0, plus = 0, minus = 0;
+        for (int v = 0; v &lt; n; v++) if (outdeg[v] + indeg[v] &gt; 0 &amp;&amp; start == -1) start = v;
+        if (start == -1) return 0;  // no edges: trivial path
+        for (int v = 0; v &lt; n; v++) {
+            if (directed) {
+                int d = outdeg[v] - indeg[v];
+                if (d == 1) plus++, start = v;
+                else if (d == -1) minus++;
+                else if (d != 0) return -1;
+            } else if ((outdeg[v] + indeg[v]) % 2) {
+                if (odd++ == 0) start = v;
+            }
+        }
+        if (directed &amp;&amp; !((plus == 0 &amp;&amp; minus == 0) || (plus == 1 &amp;&amp; minus == 1))) return -1;
+        if (!directed &amp;&amp; odd != 0 &amp;&amp; odd != 2) return -1;
+        return start;
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../04_graphs/bridges_articulation/bridges_articulation.html">← Bridges, articulation points, 2-edge-connected components</a></span><span><a href="../../04_graphs/hopcroft_karp/hopcroft_karp.html">Bipartite matching (Hopcroft-Karp) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

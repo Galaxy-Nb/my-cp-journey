@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gaussian elimination (linear systems)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Math</span></div></header><main>
+<span class="badge" style="background:#e08a00">Master</span> <span class="path">05_math/gaussian_elimination/gaussian_elimination.cpp</span>
+<h1>Gaussian elimination (linear systems)</h1>
+<p class="lede">Solve A·x = b with doubles, modulo a prime, or over GF(2) with bitsets; determinant and rank.</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong> n linear equations in m unknowns: probability/expected value systems (random walks), counting solutions mod p, XOR equation systems (light-switch puzzles), determinants (counting spanning trees — Kirchhoff's theorem).</p>
+<pre><code class="language-cpp">auto [status, x] = gauss&lt;double&gt;(A, b);       // or gauss&lt;mint&gt;(A, b) for exact mod-p
+// status 0: no solution, 1: unique, 2: infinitely many (x = one solution, free vars = 0)
+determinant(A);  rank_of(A);
+
+// XOR system: row = m coefficient bits + bit m = right-hand side
+vector&lt;bitset&lt;1001&gt;&gt; rows(n);
+auto [st, xs] = gauss_xor(rows, m);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gauss</code>, <code>determinant</code>, <code>rank_of</code></td>
+<td>O(n · m · min(n, m))</td>
+</tr>
+<tr>
+<td><code>gauss_xor</code></td>
+<td>O(n · m · min(n, m) / 64)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Gotchas.</strong> With doubles, the code uses partial pivoting (largest pivot) and EPS = 1e−9; badly conditioned systems may still lose precision — prefer modular arithmetic when the problem allows. For n ≈ 2000 over GF(2) the bitset version is essential.</p>
+</blockquote>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Elimination = the school method, organised.</strong> Go column by column. Find a row with a non-zero entry in this column (the <em>pivot</em>), swap it up, scale it so the pivot is 1, and subtract multiples of it from <strong>every other</strong> row to make the rest of the column 0. After processing all columns, each pivot column contains a single 1 (reduced row-echelon form), and the solution can be read off directly.</p>
+<p><strong>Free variables &amp; consistency.</strong> A column without a pivot is a <em>free</em> variable (any value works → infinitely many solutions); we set it to 0. A row that became all zeros on the left but has a non-zero right-hand side reads "0 = c" → no solution. The code checks every equation at the end.</p>
+<p><strong>Pivot choice.</strong> For doubles, choosing the largest |value| keeps rounding errors from blowing up. For exact types (ModInt), any non-zero pivot works.</p>
+<p><strong>Determinant.</strong> Eliminate below the diagonal only; det = product of pivots, with a sign flip for each row swap.</p>
+<p><strong>GF(2) with bitsets.</strong> Over {0, 1}, "subtract a multiple" is just XOR. A <code>bitset</code> XORs 64 coefficients per machine instruction, so a 2000×2000 system takes ≈ 2000·2000·2000/64 = 1.25·10⁸ simple operations.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/832/E">CF 832E — Vasya and Shifts</a> — linear system mod 5, count solutions via rank.</li>
+<li><a href="https://codeforces.com/problemset/problem/24/D">CF 24D — Broken robot</a> — expected values; each row is a tridiagonal system.</li>
+<li><a href="https://codeforces.com/problemset/problem/1155/E">CF 1155E — Guess the Root</a> — interactive: query 11 points, solve for the coefficients mod p.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>05_math/gaussian_elimination/gaussian_elimination.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>gaussian_elimination.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Gaussian elimination: solve A x = b (n equations, m unknowns). O(n * m * min(n, m)).
+// T = double / long double (uses EPS and partial pivoting) or ModInt (exact).
+//
+//   auto [status, x] = gauss&lt;double&gt;(A, b);   // status: 0 = no solution, 1 = unique, 2 = infinitely many
+//   (for status 2, x is one valid solution with free variables set to 0)
+//   determinant(A), rank_of(A)
+//   gauss_xor(rows, m)  -&gt; system over GF(2) with bitset rows (last column = right-hand side)
+template &lt;class T&gt;
+bool gauss_is_zero(const T&amp; x) {
+    if constexpr (std::is_floating_point_v&lt;T&gt;) return std::abs(x) &lt; T(1e-9);
+    else return x == T(0);
+}
+
+template &lt;class T&gt;
+std::pair&lt;int, std::vector&lt;T&gt;&gt; gauss(std::vector&lt;std::vector&lt;T&gt;&gt; A, std::vector&lt;T&gt; b) {
+    int n = (int)A.size(), m = n ? (int)A[0].size() : 0;
+    for (int i = 0; i &lt; n; i++) A[i].push_back(b[i]);  // augmented matrix
+    std::vector&lt;int&gt; where(m, -1);                     // where[col] = row holding that pivot
+    int row = 0;
+    for (int col = 0; col &lt; m &amp;&amp; row &lt; n; col++) {
+        int sel = row;
+        for (int i = row; i &lt; n; i++) {
+            if constexpr (std::is_floating_point_v&lt;T&gt;) {
+                if (std::abs(A[i][col]) &gt; std::abs(A[sel][col])) sel = i;  // biggest pivot = most stable
+            } else if (!gauss_is_zero(A[i][col])) {
+                sel = i;
+                break;
+            }
+        }
+        if (gauss_is_zero(A[sel][col])) continue;
+        std::swap(A[sel], A[row]);
+        where[col] = row;
+        T inv = T(1) / A[row][col];
+        for (int j = col; j &lt;= m; j++) A[row][j] = A[row][j] * inv;
+        for (int i = 0; i &lt; n; i++)
+            if (i != row &amp;&amp; !gauss_is_zero(A[i][col])) {
+                T f = A[i][col];
+                for (int j = col; j &lt;= m; j++) A[i][j] = A[i][j] - f * A[row][j];
+            }
+        row++;
+    }
+    std::vector&lt;T&gt; x(m, T(0));
+    for (int col = 0; col &lt; m; col++)
+        if (where[col] != -1) x[col] = A[where[col]][m];
+    for (int i = 0; i &lt; n; i++) {  // check every equation
+        T s = T(0);
+        for (int j = 0; j &lt; m; j++) s = s + A[i][j] * x[j];
+        if (!gauss_is_zero(s - A[i][m])) return {0, {}};
+    }
+    for (int col = 0; col &lt; m; col++)
+        if (where[col] == -1) return {2, x};
+    return {1, x};
+}
+
+template &lt;class T&gt;
+T determinant(std::vector&lt;std::vector&lt;T&gt;&gt; A) {
+    int n = (int)A.size();
+    T det = T(1);
+    for (int col = 0; col &lt; n; col++) {
+        int sel = col;
+        for (int i = col; i &lt; n; i++) {
+            if constexpr (std::is_floating_point_v&lt;T&gt;) {
+                if (std::abs(A[i][col]) &gt; std::abs(A[sel][col])) sel = i;
+            } else if (!gauss_is_zero(A[i][col])) {
+                sel = i;
+                break;
+            }
+        }
+        if (gauss_is_zero(A[sel][col])) return T(0);
+        if (sel != col) std::swap(A[sel], A[col]), det = T(0) - det;
+        det = det * A[col][col];
+        T inv = T(1) / A[col][col];
+        for (int i = col + 1; i &lt; n; i++) {
+            T f = A[i][col] * inv;
+            for (int j = col; j &lt; n; j++) A[i][j] = A[i][j] - f * A[col][j];
+        }
+    }
+    return det;
+}
+
+template &lt;class T&gt;
+int rank_of(std::vector&lt;std::vector&lt;T&gt;&gt; A) {
+    int n = (int)A.size(), m = n ? (int)A[0].size() : 0, row = 0;
+    for (int col = 0; col &lt; m &amp;&amp; row &lt; n; col++) {
+        int sel = -1;
+        for (int i = row; i &lt; n; i++)
+            if (!gauss_is_zero(A[i][col])) { sel = i; break; }
+        if (sel == -1) continue;
+        std::swap(A[sel], A[row]);
+        for (int i = row + 1; i &lt; n; i++) {
+            T f = A[i][col] / A[row][col];
+            for (int j = col; j &lt; m; j++) A[i][j] = A[i][j] - f * A[row][j];
+        }
+        row++;
+    }
+    return row;
+}
+
+// GF(2) system: each row is a bitset of m coefficients plus bit m = right-hand side.
+// Returns {status, x} with the same status meaning as gauss(). MAXB must be &gt; m.
+template &lt;size_t MAXB&gt;
+std::pair&lt;int, std::bitset&lt;MAXB&gt;&gt; gauss_xor(std::vector&lt;std::bitset&lt;MAXB&gt;&gt; rows, int m) {
+    int n = (int)rows.size(), row = 0;
+    std::vector&lt;int&gt; where(m, -1);
+    for (int col = 0; col &lt; m &amp;&amp; row &lt; n; col++) {
+        for (int i = row; i &lt; n; i++)
+            if (rows[i][col]) { std::swap(rows[i], rows[row]); break; }
+        if (!rows[row][col]) continue;
+        where[col] = row;
+        for (int i = 0; i &lt; n; i++)
+            if (i != row &amp;&amp; rows[i][col]) rows[i] ^= rows[row];  // whole-row XOR: 64 columns per machine op
+        row++;
+    }
+    std::bitset&lt;MAXB&gt; x;
+    for (int col = 0; col &lt; m; col++)
+        if (where[col] != -1) x[col] = rows[where[col]][m];
+    for (int i = row; i &lt; n; i++)
+        if (rows[i][m]) return {0, {}};
+    for (int col = 0; col &lt; m; col++)
+        if (where[col] == -1) return {2, x};
+    return {1, x};
+}
+</code></pre></details>
+<nav class="pn"><span><a href="../../05_math/fft_ntt/fft_ntt.html">← FFT / NTT (fast polynomial multiplication)</a></span><span><a href="../../05_math/fwht/fwht.html">Fast Walsh-Hadamard transform (XOR / AND / OR convolution) →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

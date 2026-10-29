@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Centroid decomposition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5d5d66;--card:#ffffff;--line:#e4e1da;--accent:#2f5bd3;--accent-soft:#e8eefc;
+--code-bg:#f4f2ee;--warn:#fff6e0;--warn-line:#e7c66b;--ok:#e9f7ef;--ok-line:#7cc49a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;
+--accent:#8aa8ff;--accent-soft:#232c45;--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e8ea;--muted:#a3a3ad;--card:#1d1f24;--line:#30323a;--accent:#8aa8ff;--accent-soft:#232c45;
+--code-bg:#202228;--warn:#2d2717;--warn-line:#7a6526;--ok:#17291f;--ok-line:#2f6b47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.65 "Source Serif 4",Georgia,serif}
+header.top{border-bottom:1px solid var(--line);background:var(--card)}
+header.top .in{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+font:14px/1.4 "Inter",system-ui,sans-serif}
+header.top a{color:var(--accent);text-decoration:none}
+main{max-width:880px;margin:0 auto;padding:24px 16px 80px}
+h1,h2,h3,h4{font-family:"Inter",system-ui,sans-serif;line-height:1.25;letter-spacing:-.01em}
+h1{font-size:2rem;margin:.2em 0 .1em}
+h2{font-size:1.4rem;margin-top:2.2em;padding-top:.6em;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin-top:1.6em}
+.lede{color:var(--muted);font-size:1.08rem;margin:.2em 0 1.2em}
+.badge{display:inline-block;font:600 12px/1 "Inter",system-ui,sans-serif;color:#fff;padding:5px 9px;border-radius:999px;vertical-align:middle}
+.path{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--accent)}
+code{font:0.88em "JetBrains Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5;font-size:14px}
+pre code{background:none;padding:0;font-size:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-family:"Inter",system-ui,sans-serif;font-size:.88rem}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid var(--warn-line);background:var(--warn);border-radius:0 6px 6px 0}
+blockquote p{margin:.3em 0}
+.part{font:700 12px/1 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:6px}
+details.code{margin-top:1em;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+details.code summary{cursor:pointer;padding:10px 14px;font:600 14px "Inter",system-ui,sans-serif}
+details.code pre{margin:0;border:none;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.copy{float:right;font:600 12px "Inter",system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);
+border-radius:6px;padding:4px 10px;cursor:pointer;margin:-2px 0 0 8px}
+nav.pn{display:flex;justify-content:space-between;gap:12px;margin-top:3em;font:14px "Inter",system-ui,sans-serif;flex-wrap:wrap}
+nav.pn a{text-decoration:none}
+svg text{font-family:"Inter",system-ui,sans-serif}
+.figure{margin:1.2em 0;text-align:center}
+.figure svg{max-width:100%;height:auto}
+.figure figcaption{font-size:.9rem;color:var(--muted)}
+ul.problems li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.card:hover{border-color:var(--accent)}
+.card b{font-family:"Inter",system-ui,sans-serif;display:block;margin:6px 0 2px}
+.card span.s{color:var(--muted);font-size:.92rem;line-height:1.4;display:block}
+</style></head><body>
+
+<header class="top"><div class="in"><a href="../../index.html">CP Library</a><span>›</span><span>Trees</span></div></header><main>
+<span class="badge" style="background:#e08a00">Master</span> <span class="path">03_trees/centroid_decomposition/centroid_decomposition.cpp</span>
+<h1>Centroid decomposition</h1>
+<p class="lede">Recursively split a tree at its centre; every path passes through exactly one &quot;centroid ancestor&quot; — counting paths and nearest-marked-vertex queries in O(n log n).</p>
+<h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>When to use.</strong>
+1. <strong>Count/optimise over all paths</strong> ("how many pairs at distance exactly k", "path with sum k using fewest edges").
+2. <strong>Online nearest queries</strong>: "paint v red", "distance from v to the nearest red vertex".</p>
+<pre><code class="language-cpp">CentroidDecomposition cd(adj);
+cd.root;  cd.cpar[v];  cd.level[v];          // the centroid tree (depth &lt;= log2 n)
+cd.anc[v][i], cd.dist[v][i];                 // centroid ancestors of v (top first) and tree distances
+
+// nearest red vertex (CF 342E):
+vector&lt;int&gt; best(n, INF);
+auto paint = [&amp;](int v) { for (size_t i = 0; i &lt; cd.anc[v].size(); i++)
+                             best[cd.anc[v][i]] = min(best[cd.anc[v][i]], cd.dist[v][i]); };
+auto ask = [&amp;](int v) { int r = INF; for (size_t i = 0; i &lt; cd.anc[v].size(); i++)
+                             r = min(r, best[cd.anc[v][i]] + cd.dist[v][i]); return r; };
+
+// divide &amp; conquer over paths:
+cd.decompose([&amp;](int c, const vector&lt;bool&gt;&amp; blocked) {
+    // explore c's component with a DFS from c that never enters blocked vertices,
+    // count paths passing through c
+});
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Time / memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>build (with <code>anc</code>/<code>dist</code>)</td>
+<td>O(n log n) time and memory</td>
+</tr>
+<tr>
+<td>per query in the "nearest" pattern</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>decompose</code> total</td>
+<td>O(n log n) if your per-component work is linear</td>
+</tr>
+</tbody>
+</table>
+<h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
+<p><strong>Centroid.</strong> A vertex whose removal leaves pieces of size ≤ n/2. Every tree has one. Find it by computing subtree sizes and checking, for each vertex, its biggest piece (its largest child subtree, or everything above it, <code>total − size[v]</code>).</p>
+<p><strong>Decomposition.</strong> Pick the centroid c, <em>remove</em> it, and recurse into each remaining piece. Each piece is at most half the size, so recursion depth ≤ log₂ n. The centroids form a new tree — the <strong>centroid tree</strong> — where c is the parent of the centroids of its pieces.</p>
+<p><strong>Why paths are easy.</strong> Take any path u–v in the original tree. Look at the first centroid (highest in the centroid tree) that lies on it: before it was removed, u and v were in the same piece; after, they're split. So <strong>every path passes through exactly one centroid</strong>, namely the LCA of u and v in the centroid tree, and <code>dist(u, v) = dist(u, c) + dist(c, v)</code>. To count all paths we only count, at each centroid, the paths going through it — and each vertex takes part in only log n such counts.</p>
+<p><strong>The anc/dist lists.</strong> While processing centroid c, a BFS over its piece records <code>dist(v, c)</code> for every v in the piece. Each vertex is in ≤ log n pieces, giving n log n entries. They make "nearest marked" queries a loop over log n ancestors.</p>
+<p><strong>Iterative implementation.</strong> Both finding centroids and recording distances use BFS orders instead of recursion, so a path of 2·10⁵ vertices is no problem.</p>
+<h2><span class="part">Practice</span>Practice problems</h2>
+<ul>
+<li><a href="https://codeforces.com/problemset/problem/342/E">CF 342E — Xenia and Tree</a> — paint red / nearest red (pattern above).</li>
+<li><a href="https://codeforces.com/problemset/problem/161/D">CF 161D — Distance in Tree</a> — count pairs at distance exactly k.</li>
+<li><a href="https://codeforces.com/problemset/problem/321/C">CF 321C — Ciel the Commander</a> — the answer <em>is</em> the centroid-tree level.</li>
+</ul>
+<h2><span class="part">Code</span>Full implementation</h2>
+<p>This is exactly the file <code>03_trees/centroid_decomposition/centroid_decomposition.cpp</code>. Paste it below the includes of <code>00_setup/template/template.cpp</code> (the line marked <code>PASTE LIBRARY SNIPPETS HERE</code>).</p>
+<details class="code" open><summary>centroid_decomposition.cpp<button class="copy" data-target="src">Copy code</button></summary><pre><code class="language-cpp" id="src">// Centroid decomposition. Builds the &quot;centroid tree&quot; (depth O(log n)) and, for every vertex,
+// its distances to all of its centroid ancestors.
+//
+//   CentroidDecomposition cd(adj);
+//   cd.root                  -&gt; root of the centroid tree
+//   cd.cpar[v]               -&gt; parent of v in the centroid tree (-1 for the root)
+//   cd.level[v]              -&gt; depth of v in the centroid tree (root = 0)
+//   cd.anc[v][i], cd.dist[v][i] -&gt; i-th centroid ancestor of v (i = 0 is the top) and dist to it;
+//                               anc[v].back() == v with dist 0
+//
+// Divide &amp; conquer usage: cd.decompose(process) calls process(c, blocked) for every centroid c,
+// top-down. `blocked[x]` is true for c and for all vertices already used as centroids, so a DFS
+// from c&#x27;s neighbours that skips blocked vertices explores exactly c&#x27;s current component.
+
+struct CentroidDecomposition {
+    int n, root = -1;
+    std::vector&lt;std::vector&lt;int&gt;&gt; adj;  // own copy (safe even if the caller&#x27;s graph is a temporary)
+    std::vector&lt;int&gt; cpar, level;
+    std::vector&lt;std::vector&lt;int&gt;&gt; anc, dist;
+
+    explicit CentroidDecomposition(const std::vector&lt;std::vector&lt;int&gt;&gt;&amp; adj_)
+        : n((int)adj_.size()), adj(adj_), cpar(n, -1), level(n, 0), anc(n), dist(n) {
+        decompose([&amp;](int c, const std::vector&lt;bool&gt;&amp; blocked) {
+            // record distance from c to every vertex of its component
+            std::vector&lt;int&gt; q = {c}, d = {0}, par = {-1};
+            for (size_t i = 0; i &lt; q.size(); i++) {
+                int v = q[i];
+                anc[v].push_back(c);
+                dist[v].push_back(d[i]);
+                for (int to : adj[v])
+                    if (to != par[i] &amp;&amp; !blocked[to]) q.push_back(to), d.push_back(d[i] + 1), par.push_back(v);
+            }
+        });
+    }
+
+    template &lt;class F&gt;
+    void decompose(F process) {
+        std::vector&lt;bool&gt; blocked(n, false);
+        std::vector&lt;int&gt; sz(n, 0), par(n, -1);
+        struct Task { int start, parent_centroid, lvl; };
+        std::vector&lt;Task&gt; tasks = {{0, -1, 0}};
+        for (size_t ti = 0; ti &lt; tasks.size(); ti++) {  // BFS over centroid tree levels
+            Task task = tasks[ti];
+            int c = find_centroid(task.start, blocked, sz, par);
+            cpar[c] = task.parent_centroid;
+            level[c] = task.lvl;
+            if (task.parent_centroid == -1) root = c;
+            blocked[c] = true;
+            process(c, blocked);
+            for (int to : adj[c])
+                if (!blocked[to]) tasks.push_back({to, c, task.lvl + 1});
+        }
+    }
+
+private:
+    int find_centroid(int start, const std::vector&lt;bool&gt;&amp; blocked, std::vector&lt;int&gt;&amp; sz, std::vector&lt;int&gt;&amp; par) const {
+        std::vector&lt;int&gt; order = {start};
+        par[start] = -1;
+        for (size_t i = 0; i &lt; order.size(); i++) {
+            int v = order[i];
+            for (int to : adj[v])
+                if (to != par[v] &amp;&amp; !blocked[to]) par[to] = v, order.push_back(to);
+        }
+        int total = (int)order.size();
+        for (int i = total - 1; i &gt;= 0; i--) {
+            int v = order[i];
+            sz[v] = 1;
+            for (int to : adj[v])
+                if (to != par[v] &amp;&amp; !blocked[to]) sz[v] += sz[to];
+        }
+        for (int v : order) {
+            int biggest = total - sz[v];
+            for (int to : adj[v])
+                if (to != par[v] &amp;&amp; !blocked[to] &amp;&amp; sz[to] &gt; biggest) biggest = sz[to];
+            if (2 * biggest &lt;= total) return v;
+        }
+        return start;
+    }
+};
+</code></pre></details>
+<nav class="pn"><span><a href="../../03_trees/hld/hld.html">← Heavy-Light Decomposition</a></span><span><a href="../../03_trees/link_cut_tree/link_cut_tree.html">Link-Cut Tree →</a></span></nav></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<script>
+try{document.querySelectorAll('pre code').forEach(function(b){if(!b.className)b.className='language-cpp';hljs.highlightElement(b);});}catch(e){}
+document.querySelectorAll('button.copy').forEach(function(btn){btn.addEventListener('click',function(e){
+e.preventDefault();var t=document.getElementById(btn.dataset.target).innerText;
+navigator.clipboard.writeText(t).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy code';},1500);});});});
+</script></body></html>

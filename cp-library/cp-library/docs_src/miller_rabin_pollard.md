@@ -5,18 +5,78 @@ summary: Test primality of numbers up to 1.8·10¹⁹ deterministically and fact
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.** Numbers up to 10¹⁸ (too big for √n trial division, which would be 10⁹ steps): is it prime? what are its factors / divisors?
+**In one line:** tells whether a number up to 1.8·10¹⁹ is prime (deterministically) and splits it into prime factors in a fraction of a millisecond.
 
-```cpp
-is_prime_u64(n);          // deterministic for all n < 2^64
-factor_u64(n);            // sorted primes with repetition: 360 -> {2,2,2,3,3,5}
-factor_pairs(n);          // {(2,3), (3,2), (5,1)}
+### When to use it
+
+Trial division up to √n needs 10⁹ steps for n ≈ 10¹⁸ — far too slow. These two algorithms handle 64-bit numbers:
+
+- **Miller-Rabin** — "is n prime?" with 7 fixed checks that are proven correct for every n < 2⁶⁴;
+- **Pollard's rho** — finds a factor of a composite n in about n^(1/4) steps, applied recursively to get the full factorisation.
+
+Uses: number of divisors of a 10¹⁸ number, "is this huge number prime", randomised gcd tricks (factor a few random candidates, try each prime), totients of huge numbers, primitive roots of big moduli.
+
+**Signals in the statement:** n up to 10¹⁸ with "prime", "divisors", "factorise"; only a few hundred numbers (each factorisation takes ~0.03 ms but with a noticeable constant).
+
+**Use something else when:** numbers ≤ 10⁷ → sieve; ≤ 10¹² and only a few → trial division (`number_theory::factorize`).
+
+### Interface
+
+| Call | Returns | Time |
+|---|---|---|
+| `is_prime_u64(n)` | `bool`, exact for all `unsigned long long` n | ~7 modular exponentiations |
+| `factor_u64(n)` | sorted `vector<unsigned long long>` of prime factors **with repetition** (`factor_u64(12) = {2, 2, 3}`); empty for n = 1 | expected O(n^(1/4)) |
+| `factor_pairs(n)` | `vector<pair<prime, exponent>>` (`12 → {(2,2), (3,1)}`) | same |
+
+### How to use it, step by step
+
+1. Paste `miller_rabin_pollard.cpp`.
+2. Read the number as `unsigned long long` (or `long long` if ≤ 9·10¹⁸).
+3. Call `factor_pairs(n)`; the number of divisors is Π (eᵢ + 1), their sum Π (pᵢ^(eᵢ+1) − 1)/(pᵢ − 1).
+
+### Worked example
+
+*Problem:* for each number print whether it is prime, its factorisation and its number of divisors.
+
+```example
+// paste: miller_rabin_pollard
+int main() {
+    int t;
+    cin >> t;
+    while (t--) {
+        unsigned long long n;
+        cin >> n;
+        cout << (is_prime_u64(n) ? "prime" : "composite") << " :";
+        unsigned long long divisors = 1;
+        for (auto [p, e] : factor_pairs(n)) {
+            cout << ' ' << p << '^' << e;
+            divisors *= e + 1;
+        }
+        cout << " | divisors " << divisors << '\n';
+    }
+}
 ```
 
-| Function | Time |
-|---|---|
-| `is_prime_u64` | ~ 7 modular exponentiations (≈ 500 multiplications) |
-| `factor_u64` | expected O(n^(1/4)) — about 0.03 ms for n ≈ 10¹⁸ |
+```input
+4
+1000000007
+600851475143
+1000000000000000000
+999999999999999989
+```
+
+```output
+prime : 1000000007^1 | divisors 2
+composite : 71^1 839^1 1471^1 6857^1 | divisors 16
+composite : 2^18 5^18 | divisors 361
+prime : 999999999999999989^1 | divisors 2
+```
+
+### Gotchas
+
+- Pollard's rho is randomised; the seed is fixed, so results are reproducible, and hacking it is impractical.
+- Each factorisation of a ~10¹⁸ number with two large prime factors costs ~10⁴–10⁵ multiplications — fine for 100s of numbers, not for 10⁶ of them.
+- n = 0 and n = 1 are neither prime nor factorisable (`factor_u64(1)` is empty).
 
 ## Part 2 — How it works inside
 

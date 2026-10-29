@@ -52,7 +52,7 @@ template <class T> void dbg_one(const vector<T>& v) { cerr << '['; for (size_t i
 template <class... Ts> void dbg_all(const Ts&... xs) { ((dbg_one(xs), cerr << ' '), ...); cerr << '\n'; }
 #define dbg(...) cerr << "[" << #__VA_ARGS__ << "] = ", dbg_all(__VA_ARGS__)
 #else
-#define dbg(...) 0
+#define dbg(...) ((void)0)
 #endif
 
 mt19937_64 rng((ull)chrono::steady_clock::now().time_since_epoch().count());

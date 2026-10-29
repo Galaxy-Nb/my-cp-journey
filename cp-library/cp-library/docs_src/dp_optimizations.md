@@ -5,28 +5,83 @@ summary: Four standard ways to cut a slow DP from O(k·n²) or O(n³) down to O(
 ---
 ## Part 1 — Using it (black box)
 
-| Technique | DP shape | Condition | Speed-up |
-|---|---|---|---|
-| **Divide & Conquer** | `dp[i][j] = min_{p<j} dp[i−1][p] + cost(p, j)` | optimal p is monotone in j (cost satisfies the quadrangle inequality) | O(k n²) → O(k n log n) |
-| **Knuth** | `dp[l][r] = min_{l<m<r} dp[l][m] + dp[m][r] + w(l, r)` | opt(l, r−1) ≤ opt(l, r) ≤ opt(l+1, r) | O(n³) → O(n²) |
-| **Convex Hull Trick** | `dp[i] = min_j (k_j · x_i + b_j)` | slopes monotone & queries monotone (else Li Chao) | O(n²) → O(n) |
-| **Aliens / WQS** | "use exactly k items" | answer(k) convex in k | removes the k dimension: × O(log C) |
+**In one line:** four standard ways to make a correct-but-slow DP fast enough — divide & conquer optimization, Knuth's optimization, the monotone convex hull trick, and the Aliens (Lagrangian) trick.
 
-```cpp
-// split [0, n) into k segments minimising sum of cost(l, r):
-long long best = divide_conquer_dp<long long>(n, k, [&](int l, int r) { return cost(l, r); });
+### When to use it
 
-// optimal merging of adjacent piles, w(l, r) = sum of a[l..r):
-long long m = knuth_dp<long long>(n, [&](int l, int r) { return pre[r] - pre[l]; });
+You already have a DP that is too slow. Match its shape:
 
-MonotoneCHT<long long> cht;         // add slopes in non-increasing order, query x non-decreasing
-cht.add(k, b);  cht.query(x);       // min of k*x + b
+| Your DP looks like | Use | Speed-up |
+|---|---|---|
+| `dp[j][i] = min over p < i of dp[j−1][p] + cost(p, i)` — split an array into **k groups** | `divide_conquer_dp` | O(k·n²) → O(k·n log n) |
+| `dp[l][r] = min over l < m < r of dp[l][m] + dp[m][r] + w(l, r)` — **merging intervals** (optimal merge, optimal BST) | `knuth_dp` | O(n³) → O(n²) |
+| `dp[i] = min over j of (k_j · x_i + b_j)`, slopes added in sorted order, queries x sorted | `MonotoneCHT` | O(n²) → O(n) |
+| same but arbitrary order | Li Chao tree (`02_data_structures/li_chao_tree`) | O(n log C) |
+| "choose **exactly k** items/segments" and the answer is convex in k | `aliens` | removes the k dimension, × O(log C) |
 
-// solve(lambda) -> {min over solutions of (cost - lambda*count), count of that optimum (largest on ties)}
-long long ans = aliens(k, -1e12, 1e12, solve);
+**When do D&C and Knuth apply?** When `cost` satisfies the *quadrangle inequality* `cost(a, c) + cost(b, d) ≤ cost(a, d) + cost(b, c)` for a ≤ b ≤ c ≤ d. Typical costs that satisfy it: (sum of the segment)², number of pairs of equal elements inside the segment, variance-like costs, sum of the segment for interval merging. If unsure: write the slow DP, print the optimal split points on random tests, and check they're monotone.
+
+**Signals in the statement:** "split into k contiguous groups minimising Σ cost(group)", n up to 10⁴–10⁵ with k up to a few hundred; "merge adjacent piles"; DP with a product term `b[j]·x[i]`.
+
+### Interface
+
+| Call | Meaning | Time |
+|---|---|---|
+| `divide_conquer_dp<T>(n, k, cost)` | min total cost of splitting `[0, n)` into exactly k non-empty segments; `cost(l, r)` = cost of segment `[l, r)` (should be O(1), e.g. via prefix sums) | O(k · n log n) |
+| `knuth_dp<T>(n, w)` | `dp[0][n]` for `dp[l][r] = min dp[l][m] + dp[m][r] + w(l, r)`, `dp[i][i+1] = 0`; `w(l, r)` for the range `[l, r)` | O(n²) |
+| `MonotoneCHT<T> cht;` `cht.add(k, b)` `cht.query(x)` | lower envelope of lines; **slopes non-increasing** over `add`s, **x non-decreasing** over queries; returns min k·x + b | O(1) amortised |
+| `aliens(k, lo, hi, solve)` | `solve(λ)` must return `{min over solutions of (cost − λ·count), count of that optimum (largest on ties)}`; returns the optimal cost using exactly k | O(log(hi − lo) · solve) |
+
+### How to use it, step by step
+
+1. Write the slow DP and test it on small cases.
+2. Identify the shape; check the condition (monotone optimum / convexity) on random tests against the slow version.
+3. Replace the slow DP by the matching call, keeping `cost` O(1) with prefix sums.
+
+### Worked example
+
+*Problem:* split an array into exactly k contiguous groups minimising Σ (group sum)²; then compute the optimal cost of merging adjacent piles (merging two piles costs their total size) — Knuth.
+
+```example
+// paste: dp_optimizations
+int main() {
+    int n, k;
+    cin >> n >> k;
+    vector<long long> a(n), pre(n + 1, 0);
+    for (int i = 0; i < n; i++) cin >> a[i], pre[i + 1] = pre[i] + a[i];
+    auto seg_sq = [&](int l, int r) { long long s = pre[r] - pre[l]; return s * s; };
+    cout << divide_conquer_dp<long long>(n, k, seg_sq) << '\n';
+    cout << knuth_dp<long long>(n, [&](int l, int r) { return pre[r] - pre[l]; }) << '\n';
+    // CHT: dp[i] = min_j dp[j] + (pre[i]-pre[j])^2 + 10  (any number of groups, each costs 10 extra)
+    MonotoneCHT<long long> cht;
+    vector<long long> dp(n + 1, 0);
+    cht.add(-2 * pre[0], dp[0] + pre[0] * pre[0]);
+    for (int i = 1; i <= n; i++) {
+        dp[i] = cht.query(pre[i]) + pre[i] * pre[i] + 10;
+        cht.add(-2 * pre[i], dp[i] + pre[i] * pre[i]);
+    }
+    cout << dp[n] << '\n';
+}
 ```
 
-**Quadrangle inequality** (for D&C and Knuth): `cost(a, c) + cost(b, d) ≤ cost(a, d) + cost(b, c)` for a ≤ b ≤ c ≤ d. True for things like (segment sum)², segment variance, number of inversions in a segment… When unsure: write the O(n²) DP, print opt indices on random tests, and check they're monotone.
+```input
+5 2
+1 3 2 4 1
+```
+
+```output
+61
+26
+75
+```
+
+(k = 2 groups: [1 3 2] [4 1] → 36 + 25 = 61. Merging piles 1 3 2 4 1 optimally costs 26. With an extra cost of 10 per group, the best split is [1 3] [2] [4 1]: 16 + 4 + 25 + 3·10 = 75.)
+
+### Gotchas
+
+- These are *optimizations*: they give wrong answers silently if the condition doesn't hold. Always verify against the slow DP on random small inputs.
+- `MonotoneCHT` needs slopes added in non-increasing order and queries in non-decreasing x — with prefix sums of positive numbers both hold automatically (slopes −2·pre decrease, x = pre increases).
+- `aliens` needs integer costs and a sensible λ range (e.g. ±10¹²).
 
 ## Part 2 — How it works inside
 

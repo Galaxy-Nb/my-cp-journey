@@ -5,36 +5,83 @@ summary: The file you start every problem from. All library snippets are pasted 
 ---
 ## Part 1 — Using it (black box)
 
-**What it is.** A ready `main.cpp`: all standard headers, short type names, a debug macro, a random generator, and a `solve()` that runs once per test case. Every snippet in this library is designed to be pasted at the line
+**In one line:** the `main.cpp` you start every single problem from; every other file in this library is pasted into it.
 
-```cpp
-// ======================= PASTE LIBRARY SNIPPETS HERE =======================
+### When to use it
+
+Always. In a contest you don't want to retype includes, fast-input lines and helper functions under time pressure, and you don't want each problem to start slightly differently. The template gives you one fixed, tested starting point:
+
+- every standard header the library needs is already included, so **no snippet has its own `#include`**;
+- input/output is already made fast;
+- there is a `solve()` function that runs once per test case, which keeps variables of one test from leaking into the next (a very common Wrong Answer cause);
+- a debug printer that is automatically switched off on the judge.
+
+### Interface
+
+| Name | What it is / does | Notes |
+|---|---|---|
+| `ll`, `ull`, `ld` | `long long`, `unsigned long long`, `long double` | use `ll` for anything that can exceed 2·10⁹ |
+| `pii`, `pll` | `pair<int,int>`, `pair<ll,ll>` | |
+| `chmin(a, b)` | sets `a = min(a, b)`; returns `true` if `a` changed | handy in DP: `if (chmin(dp[v], cand)) parent[v] = u;` |
+| `chmax(a, b)` | sets `a = max(a, b)`; returns `true` if `a` changed | |
+| `dbg(x, y, ...)` | prints `[x, y] = <x> <y>` to stderr | active only when compiled with `-DLOCAL`; on the judge it does nothing |
+| `rng()` | random 64-bit number, seeded by the clock | for shuffling, random pivots, hashing bases |
+| `solve()` | your solution for **one** test case | |
+| `main()` | sets up fast I/O, reads `t`, calls `solve()` t times | delete `cin >> t;` for single-test problems |
+| `PASTE LIBRARY SNIPPETS HERE` | the line where library code goes | paste in the order of their `Requires:` notes |
+
+### How to use it, step by step
+
+1. Copy `template.cpp` to a new file, e.g. `A.cpp`.
+2. Read the problem. Does the input start with the number of test cases `t`? If **not**, delete the line `cin >> t;` (then `t` stays 1).
+3. If you need library tools, open their `.cpp` files and paste them, one after another, at the `PASTE LIBRARY SNIPPETS HERE` line. If a file says `Requires: X`, paste `X` above it.
+4. Write the logic for one test case inside `solve()`. Read with `cin >>`, print with `cout << ... << '\n'`.
+5. Compile locally with debug on: `g++ -std=c++17 -O2 -Wall -Wextra -DLOCAL A.cpp -o A && ./A < in.txt`.
+6. Submit the same file unchanged (the judge doesn't define `LOCAL`, so `dbg` lines vanish).
+
+### Worked example
+
+*Problem:* t test cases; each gives n and an array of n numbers. Print the sum and the maximum.
+
+```example
+void solve() {
+    int n;
+    cin >> n;
+    vector<ll> a(n);
+    for (auto& x : a) cin >> x;
+    ll sum = 0, mx = LLONG_MIN;
+    for (ll x : a) { sum += x; chmax(mx, x); }
+    dbg(n, sum);                       // printed only with -DLOCAL
+    cout << sum << ' ' << mx << '\n';
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int t = 1;
+    cin >> t;
+    while (t--) solve();
+}
 ```
 
-**How to start a problem**
-
-1. Copy `template.cpp` → `main.cpp`.
-2. Paste any snippets you need at the marked line (if a snippet says `Requires: X`, paste `X` above it).
-3. Write your logic inside `solve()`.
-4. If the problem has only **one** test case, delete the line `cin >> t;`.
-
-**What you get**
-
-| Name | Meaning |
-|---|---|
-| `ll`, `ull`, `ld` | `long long`, `unsigned long long`, `long double` |
-| `pii`, `pll` | pairs of ints / long longs |
-| `chmin(a, b)` / `chmax(a, b)` | `a = min(a, b)` / `a = max(a, b)`, returns `true` if `a` changed |
-| `dbg(x, y, ...)` | prints `[x, y] = 3 7` to stderr — **only** when compiled with `-DLOCAL`, so it never breaks a submission |
-| `rng()` | 64-bit random number (seeded by time, so hackers cannot predict it) |
-
-**Compile locally**
-
-```bash
-g++ -std=c++17 -O2 -Wall -Wextra -DLOCAL main.cpp -o main && ./main < input.txt
+```input
+2
+3
+1 5 2
+2
+-7 1000000000000
 ```
 
-> **Gotchas.** `ios::sync_with_stdio(false)` makes `cin/cout` fast, but after it you must **not** mix `cin` with `scanf` or `cout` with `printf`. Print newlines with `'\n'`, not `endl` (`endl` flushes the buffer every time and can be 10× slower).
+```output
+8 5
+999999999993 1000000000000
+```
+
+### Gotchas
+
+- After `ios::sync_with_stdio(false)`, never mix `cin` with `scanf` or `cout` with `printf`.
+- Print `'\n'`, not `endl` — `endl` flushes output every time and can be 10× slower on big outputs. (Exception: interactive problems, where you *must* flush after each query.)
+- Global arrays are zero-initialised once; if `solve()` uses globals, reset them yourself for each test case.
 
 ## Part 2 — How it works inside
 

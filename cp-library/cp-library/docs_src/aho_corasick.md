@@ -5,26 +5,97 @@ summary: Search for many patterns at once in O(text + total pattern length); an 
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.** Many patterns, one (or many) texts: count occurrences of each pattern, check if any forbidden word appears, DP "number of strings of length n containing/avoiding these words" (states = automaton nodes).
+**In one line:** builds one automaton from many patterns, then scans a text once and finds **all occurrences of all patterns** in O(text + total pattern length).
 
-```cpp
-AhoCorasick<26, 'a'> ac;
-int id = ac.add(pattern);         // ids 0, 1, 2, ...
-ac.build();                       // call once after adding everything
-vector<long long> c = ac.count_each(text);   // c[id] = occurrences of pattern id
-long long total = ac.count_total(text);      // occurrences of all patterns together
-// automaton for DP:
-ac.go[state][c];      // next state after reading letter c (always defined after build)
-ac.link[state];       // suffix link
-ac.out_count[state];  // number of patterns ending here, including via suffix links
-ac.terminal[state];   // pattern ids ending exactly at this node
+### When to use it
+
+Running KMP once per pattern costs O(k · |text|) for k patterns. Aho-Corasick handles them together:
+
+- count how many times each of many words appears in a text;
+- check whether a text contains any "forbidden" word;
+- **DP over strings that avoid / must contain some words**: the automaton's states are "how much of some pattern we're currently matching", so dp[length][state] counts strings (often combined with matrix power for huge lengths);
+- for each position of the text, how many patterns end there (`out_count`).
+
+**Signals in the statement:** "a dictionary of patterns" with total length up to 10⁵–10⁶, "count occurrences of each", "strings of length n that contain none of the given words".
+
+**Use something else when:** one pattern → KMP / Z / hashing; patterns arrive online → harder (not this tool).
+
+### Interface
+
+Alphabet is a template parameter: `AhoCorasick<26, 'a'>` for lowercase letters.
+
+| Call / field | Meaning | Time |
+|---|---|---|
+| `AhoCorasick<26, 'a'> ac;` | empty automaton | |
+| `int id = ac.add(p)` | add pattern p; ids are 0, 1, 2, … (duplicates get separate ids) | O(|p|) |
+| `ac.build()` | finish construction — call once after all `add`s | O(states · ALPHA) |
+| `ac.count_each(text)` | `vector<long long>`: occurrences of every pattern id in text (overlaps counted) | O(|text| + states) |
+| `ac.count_total(text)` | total number of occurrences of all patterns | O(|text|) |
+| `ac.go[v][c]` | next state from state v on letter index c (always defined after `build`) | O(1) |
+| `ac.link[v]` | suffix link (longest proper suffix that is also a trie node) | O(1) |
+| `ac.out_count[v]` | number of patterns that end when reaching state v (including via suffix links) | O(1) |
+| `ac.terminal[v]` | ids of patterns ending exactly at node v | |
+
+State 0 is the root (empty string).
+
+### How to use it, step by step
+
+1. `add` every pattern, then `build()`.
+2. For counting, call `count_each(text)`.
+3. For DP: states are 0..`go.size()−1`; transition `v → go[v][c]`; a state is "bad" if `out_count[v] > 0` (it completes some pattern).
+
+### Worked example
+
+*Problem:* given k patterns and a text, print how many times each pattern occurs, the total, and the number of strings of length 3 over {a, b} that contain no pattern (a small DP over the automaton).
+
+```example
+// paste: aho_corasick
+int main() {
+    int k;
+    cin >> k;
+    AhoCorasick<26, 'a'> ac;
+    for (int i = 0; i < k; i++) { string p; cin >> p; ac.add(p); }
+    ac.build();
+    string text;
+    cin >> text;
+    for (long long c : ac.count_each(text)) cout << c << ' ';
+    cout << "| total " << ac.count_total(text) << '\n';
+    int S = ac.go.size();
+    vector<long long> dp(S, 0);
+    dp[0] = 1;
+    for (int len = 0; len < 3; len++) {
+        vector<long long> nd(S, 0);
+        for (int v = 0; v < S; v++)
+            for (int c = 0; c < 2; c++) {                // letters 'a' and 'b'
+                int u = ac.go[v][c];
+                if (ac.out_count[u] == 0) nd[u] += dp[v];
+            }
+        dp = nd;
+    }
+    cout << accumulate(dp.begin(), dp.end(), 0LL) << '\n';
+}
 ```
 
-| | Time |
-|---|---|
-| `add` | O(length) |
-| `build` | O(nodes · ALPHA) |
-| `count_each`, `count_total` | O(|text| + nodes) |
+```input
+3
+ab
+bab
+bb
+abababb
+```
+
+```output
+3 2 1 | total 6
+2
+```
+
+(In "abababb": "ab" occurs at positions 1, 3, 5, "bab" at 2 and 4, "bb" at 6. For the DP: avoiding "ab" and "bb" means no letter may be followed by 'b', so the only strings of length 3 are "aaa" and "baa".)
+
+### Gotchas
+
+- Characters must be in `[BASE, BASE + ALPHA)`.
+- Memory: states × ALPHA ints — 10⁶ total pattern length × 26 ≈ 104 MB.
+- `count_each` counts overlapping occurrences; identical patterns each get the full count.
 
 ## Part 2 — How it works inside
 

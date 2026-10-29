@@ -5,19 +5,80 @@ summary: The longest palindrome centred at every position, in O(n); O(1) "is s[l
 ---
 ## Part 1 — Using it (black box)
 
-```cpp
-Manacher m(s);              // string or vector
-m.odd[i];                   // # odd palindromes centred at i  (longest = 2*odd[i]-1, centred at i)
-m.even[i];                  // # even palindromes centred between i-1 and i (longest = 2*even[i])
-m.is_palindrome(l, r);      // s[l..r) palindrome?  O(1)
-auto [start, len] = m.longest();
-m.count();                  // total number of palindromic substrings (with positions)
+**In one line:** finds, for every centre of the string, the longest palindrome around it — all in O(n) — so palindrome questions become O(1).
+
+### When to use it
+
+- the **longest palindromic substring**;
+- the **number of palindromic substrings** (counted by position);
+- "is s[l..r] a palindrome?" for many queries (O(1) each after preprocessing);
+- the longest palindromic **prefix/suffix** (check `is_palindrome(0, r)` for each r);
+- counting palindromes starting/ending at each position (difference arrays over the radii).
+
+**Signals in the statement:** "palindrome" with n up to 10⁶, or many palindrome queries; O(n²) expansion around centres is too slow.
+
+**Use something else when:** you need *distinct* palindromes or palindromic factorisation → palindromic tree; simple one-off checks → just compare with the reverse.
+
+### Interface
+
+Works with `std::string` or `vector<T>`.
+
+| Call / field | Meaning | Time |
+|---|---|---|
+| `Manacher m(s)` | preprocess | O(n) |
+| `m.odd[i]` | number of odd-length palindromes centred at i; the longest has length `2·odd[i] − 1` and starts at `i − odd[i] + 1` | O(1) |
+| `m.even[i]` | number of even-length palindromes centred between i−1 and i; the longest has length `2·even[i]` and starts at `i − even[i]` | O(1) |
+| `m.is_palindrome(l, r)` | is s[l..r) a palindrome? | O(1) |
+| `m.longest()` | `pair{start, length}` of a longest palindromic substring | O(n) |
+| `m.count()` | number of palindromic substrings (each position pair counted once) | O(n) |
+
+### How to use it, step by step
+
+1. `Manacher m(s);`
+2. For 1-indexed inclusive queries "l r" call `m.is_palindrome(l − 1, r)`.
+3. Use `longest()` / `count()` or read `odd` / `even` for custom counting.
+
+### Worked example
+
+*Problem:* print the longest palindromic substring, the number of palindromic substrings, and answer queries "is s[l..r] a palindrome?".
+
+```example
+// paste: manacher
+int main() {
+    string s;
+    int q;
+    cin >> s >> q;
+    Manacher m(s);
+    auto [start, len] = m.longest();
+    cout << s.substr(start, len) << ' ' << m.count() << '\n';
+    while (q--) {
+        int l, r;
+        cin >> l >> r;
+        cout << (m.is_palindrome(l - 1, r) ? "yes" : "no") << '\n';
+    }
+}
 ```
 
-| | Time |
-|---|---|
-| build | O(n) |
-| queries | O(1) / O(n) for `longest`, `count` |
+```input
+abacabad 3
+1 7
+2 4
+3 6
+```
+
+```output
+abacaba 13
+yes
+no
+no
+```
+
+(The 13 palindromes: 8 single letters, "aba" ×2, "aca", "bacab", "abacaba".)
+
+### Gotchas
+
+- `count()` counts *occurrences* (positions), not distinct palindromes — "aa" in "aaa" counts twice.
+- `odd[i] ≥ 1` always (the single character), `even[i]` may be 0.
 
 ## Part 2 — How it works inside
 

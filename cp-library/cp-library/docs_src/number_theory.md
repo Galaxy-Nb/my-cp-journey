@@ -5,26 +5,87 @@ summary: Modular power, extended gcd, inverses for any modulus, Chinese Remainde
 ---
 ## Part 1 — Using it (black box)
 
-```cpp
-pow_mod(a, e, m);              // a^e mod m, any 64-bit m (uses __int128)
-mul_mod(a, b, m);              // a*b mod m without overflow
-auto [g, x, y] = ext_gcd(a, b);   // a*x + b*y = g = gcd(a, b)
-inv_mod(a, m);                 // inverse of a mod m, -1 if gcd(a, m) != 1 (m need not be prime)
-auto [x0, M] = crt({r1, r2}, {m1, m2});   // x ≡ r_i (mod m_i); answer x0 mod M=lcm; {-1,-1} if impossible
-phi(n);                        // Euler's totient: count of 1..n coprime with n
-divisors(n);  factorize(n);    // O(sqrt n)
-discrete_log(a, b, m);         // smallest x >= 0 with a^x ≡ b (mod m), -1 if none
-floor_div(a, b);  ceil_div(a, b);   // correct for negatives (C++ '/' truncates toward 0)
+**In one line:** the everyday number-theory functions — modular power for 64-bit moduli, extended gcd, inverses for any modulus, Chinese Remainder Theorem, Euler's φ, divisors, factorisation, discrete logarithm, correct floor/ceil division.
+
+### When to use it
+
+| Question | Function |
+|---|---|
+| aᵉ mod m with m up to 10¹⁸ (where `a * b` overflows `long long`) | `pow_mod`, `mul_mod` |
+| solve a·x + b·y = c in integers (lines, jugs, steps of two sizes) | `ext_gcd` |
+| inverse of a mod m when m is **not** prime | `inv_mod` |
+| x ≡ r₁ (mod m₁), x ≡ r₂ (mod m₂), … — find x (calendars, periodic events) | `crt` |
+| how many numbers in 1..n are coprime with n; exponent reduction aᵉ ≡ a^(e mod φ(m)) | `phi` |
+| list all divisors / prime factors of n ≤ 10¹² | `divisors`, `factorize` |
+| smallest x with aˣ ≡ b (mod m) | `discrete_log` |
+| ⌊a/b⌋ and ⌈a/b⌉ when a or b may be negative (C++ `/` rounds toward 0!) | `floor_div`, `ceil_div` |
+
+**Signals in the statement:** gcd/lcm, "find integers x, y", remainders, periodicity, modulus not prime, "exponent tower", negative numbers divided by something.
+
+**Use something else when:** you need factorisations of **many** numbers ≤ 10⁷ → sieve (O(log n) each); numbers up to 10¹⁸ → Pollard's rho.
+
+### Interface
+
+| Call | Returns | Time |
+|---|---|---|
+| `mul_mod(a, b, m)` | a·b mod m without overflow (uses `__int128`) | O(1) |
+| `pow_mod(a, e, m)` | aᵉ mod m (a may be negative, e ≥ 0) | O(log e) |
+| `auto [g, x, y] = ext_gcd(a, b)` | g = gcd(a, b) and x, y with a·x + b·y = g | O(log) |
+| `inv_mod(a, m)` | a⁻¹ mod m in [0, m), or **−1** if gcd(a, m) ≠ 1 | O(log m) |
+| `auto [x, M] = crt(r, m)` | `r`, `m` are vectors; x is the smallest non-negative solution and M = lcm of all mᵢ; **{−1, −1}** if no solution. Moduli need not be coprime | O(k log) |
+| `phi(n)` | Euler's totient | O(√n) |
+| `divisors(n)` | sorted `vector<long long>` of all divisors | O(√n) |
+| `factorize(n)` | `vector<pair<prime, exponent>>` | O(√n) |
+| `discrete_log(a, b, m)` | smallest x ≥ 0 with aˣ ≡ b (mod m), or −1 (any m, not necessarily prime) | O(√m) |
+| `floor_div(a, b)`, `ceil_div(a, b)` | mathematically correct ⌊a/b⌋, ⌈a/b⌉ | O(1) |
+
+### How to use it, step by step
+
+1. Paste `number_theory.cpp`; all functions work on `long long`.
+2. For a·x + b·y = c: solvable iff g = gcd(a, b) divides c; then multiply the `ext_gcd` x, y by c/g. All solutions: x + k·(b/g), y − k·(a/g).
+3. For CRT, collect remainders and moduli into two vectors and call `crt` once.
+
+### Worked example
+
+*Problem:* demonstrate each function: solve 12x + 42y = 6, inverses, a system of congruences, φ, divisors, a discrete log, and negative division.
+
+```example
+// paste: number_theory
+int main() {
+    auto [g, x, y] = ext_gcd(12, 42);
+    cout << g << ' ' << 12 * x + 42 * y << '\n';            // gcd and the check a*x + b*y
+    cout << inv_mod(3, 10) << ' ' << inv_mod(4, 10) << '\n';  // 3*7 = 21 ≡ 1; 4 has no inverse mod 10
+    auto [r, M] = crt({2, 3, 2}, {3, 5, 7});
+    cout << r << ' ' << M << '\n';                          // x ≡ 2 (3), 3 (5), 2 (7)
+    auto [r2, M2] = crt({1, 2}, {4, 6});
+    cout << r2 << ' ' << M2 << '\n';                        // odd and even at once: impossible
+    cout << phi(36) << " :";
+    for (long long d : divisors(36)) cout << ' ' << d;
+    cout << '\n' << discrete_log(2, 3, 11) << '\n';         // 2^8 = 256 ≡ 3 (mod 11)
+    cout << floor_div(-7, 2) << ' ' << ceil_div(-7, 2) << ' ' << (-7 / 2) << '\n';
+    cout << pow_mod(2, 1000000000000000000LL, 1000000000000000003LL) << '\n';
+}
 ```
 
-| Function | Time |
-|---|---|
-| `pow_mod`, `ext_gcd`, `inv_mod` | O(log) |
-| `crt` (k equations) | O(k log) |
-| `phi`, `divisors`, `factorize` | O(√n) |
-| `discrete_log` | O(√m) (hash map) |
+```input
+```
 
-> **Gotchas.** For many factorisations of numbers ≤ 10⁷ use the sieve (O(log n) each). For n up to 10¹⁸ use Pollard's rho. `crt` handles non-coprime moduli but the lcm must fit in 64 bits.
+```output
+6 6
+7 -1
+23 105
+-1 -1
+12 : 1 2 3 4 6 9 12 18 36
+8
+-4 -3 -3
+250000000000000001
+```
+
+### Gotchas
+
+- C++ `-7 / 2 == -3` and `-7 % 2 == -1`: use `floor_div`, and `((a % m) + m) % m` for a non-negative remainder.
+- `crt` needs lcm(m₁, …) to fit in `long long` (≤ 9·10¹⁸).
+- `phi`, `divisors`, `factorize` are O(√n): fine for one n ≤ 10¹², too slow for 10⁵ numbers of that size.
 
 ## Part 2 — How it works inside
 

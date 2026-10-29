@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,52 +66,174 @@ ul.problems li{margin:.35em 0}
 <h1>Segment tree (point update, range query)</h1>
 <p class="lede">Any associative operation over a changing array — sum, min, max, gcd, matrix product, custom structs — in O(log n).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Point updates + range queries for <strong>any associative</strong> operation (<code>op(op(a,b),c) = op(a,op(b,c))</code>) with an identity element <code>e</code> (<code>op(e, x) = x</code>). Covers everything a Fenwick tree does, plus min/max/gcd and non-commutative things like "concatenate these brackets".</p>
-<pre><code class="language-cpp">SegTree sum(n, 0LL, [](long long a, long long b) { return a + b; });
-SegTree mn(a, INT_MAX, [](int a, int b) { return min(a, b); });   // build from a vector
-
-sum.set(i, v);          // a[i] = v
-sum.get(i);             // a[i]
-sum.query(l, r);        // op over a[l..r)
-sum.all();              // op over the whole array
-// binary search on the tree (pred must be true for e and monotone):
-int r = sum.max_right(l, [&amp;](long long s) { return s &lt;= K; });  // largest r with sum(l, r) &lt;= K
-int l2 = sum.min_left(r0, [&amp;](long long s) { return s &lt;= K; }); // smallest l with sum(l, r0) &lt;= K
-</code></pre>
-<p><strong>Custom node</strong> — e.g. maximum subarray sum:</p>
-<pre><code class="language-cpp">struct Node { long long sum, pre, suf, best; };
-Node e{0, LLONG_MIN / 4, LLONG_MIN / 4, LLONG_MIN / 4};   // identity
-auto op = [](const Node&amp; a, const Node&amp; b) {
-    return Node{a.sum + b.sum, max(a.pre, a.sum + b.pre), max(b.suf, b.sum + a.suf),
-                max({a.best, b.best, a.suf + b.pre})};
-};
-SegTree seg(n, e, op);
-</code></pre>
+<p><strong>In one line:</strong> an array where you can change single elements and ask "combine everything in a[l..r)" for <em>any</em> associative operation, both in O(log n).</p>
+<h3>When to use it</h3>
+<p>The segment tree is the Swiss-army knife of range queries. Use it when elements change (point updates) and you ask questions about ranges, and the question can be answered by <strong>combining answers of two neighbouring pieces</strong>:</p>
+<ul>
+<li>sum, min, max, gcd, xor, product mod p;</li>
+<li>min <strong>and its position</strong> (combine pairs);</li>
+<li>custom "node" information: maximum subarray sum, number of matched brackets, longest run of 1s, a 2×2 matrix (DP transitions composed along the range)…</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "change a[i]" + "query on [l, r]"; "find the first index ≥ l where the prefix sum exceeds k" or "first element ≥ x to the right of l" (use <code>max_right</code>); n, q up to 2–5·10⁵.</p>
+<p><strong>Use something else when:</strong> no updates → prefix sums / sparse table (simpler, faster); updates touch whole ranges → lazy segment tree; only sums → Fenwick (shorter, ~2× faster).</p>
+<h3>Interface</h3>
+<p>You choose a type <code>T</code>, an <strong>operation</strong> <code>op(T, T) -&gt; T</code> that is associative (<code>op(op(a,b),c) == op(a,op(b,c))</code>), and its <strong>identity</strong> <code>e</code> (<code>op(e, x) == op(x, e) == x</code>). Common choices:</p>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Query</th>
+<th><code>T</code></th>
+<th><code>e</code></th>
+<th><code>op</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sum</td>
+<td><code>long long</code></td>
+<td><code>0</code></td>
+<td><code>a + b</code></td>
+</tr>
+<tr>
+<td>min</td>
+<td><code>int</code></td>
+<td><code>INT_MAX</code></td>
+<td><code>min(a, b)</code></td>
+</tr>
+<tr>
+<td>max</td>
+<td><code>long long</code></td>
+<td><code>LLONG_MIN</code></td>
+<td><code>max(a, b)</code></td>
+</tr>
+<tr>
+<td>gcd</td>
+<td><code>long long</code></td>
+<td><code>0</code></td>
+<td><code>gcd(a, b)</code></td>
+</tr>
+<tr>
+<td>min + position</td>
+<td><code>pair&lt;int,int&gt;</code></td>
+<td><code>{INT_MAX, -1}</code></td>
+<td><code>min(a, b)</code></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>What it does / returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>build</td>
+<td><code>SegTree seg(n, e, op)</code></td>
+<td>n elements, all equal to <code>e</code></td>
 <td>O(n)</td>
 </tr>
 <tr>
-<td><code>set</code>, <code>query</code>, <code>max_right</code>, <code>min_left</code></td>
+<td><code>SegTree seg(vec, e, op)</code></td>
+<td>built from a <code>vector&lt;T&gt;</code></td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>seg.set(i, x)</code></td>
+<td>a[i] = x</td>
 <td>O(log n)</td>
 </tr>
 <tr>
-<td><code>get</code>, <code>all</code></td>
+<td><code>seg.get(i)</code></td>
+<td>a[i]</td>
 <td>O(1)</td>
+</tr>
+<tr>
+<td><code>seg.query(l, r)</code></td>
+<td>op(a[l], …, a[r−1]) in order; <code>e</code> if l == r</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>seg.all()</code></td>
+<td>op over the whole array</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>seg.max_right(l, pred)</code></td>
+<td>the largest r such that <code>pred(query(l, r))</code> is true. <code>pred</code> must be true for <code>e</code> and become false at most once as r grows</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>seg.min_left(r, pred)</code></td>
+<td>the smallest l such that <code>pred(query(l, r))</code> is true</td>
+<td>O(log n)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotchas.</strong> <code>e</code> must truly be neutral (for min use a value larger than anything, not 0). For range <em>updates</em> use the lazy segment tree.</p>
-</blockquote>
+<p>To change by a delta: <code>seg.set(i, seg.get(i) + d)</code>.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Decide what one element stores (<code>T</code>) and how two neighbouring ranges combine (<code>op</code>) — check it's associative.</li>
+<li>Pick the identity <code>e</code> (must be truly neutral: for min it's +∞, not 0).</li>
+<li>Build with a vector of leaf values.</li>
+<li>Answer queries with <code>query(l − 1, r)</code> for 1-indexed inclusive input, updates with <code>set</code>.</li>
+<li>For "first position where…" questions, use <code>max_right</code> / <code>min_left</code> with a predicate on the accumulated value.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> q operations on an array: <code>1 i x</code> sets a[i] = x; <code>2 l r</code> prints the minimum of a[l..r] and where it is (leftmost); <code>3 l k</code> prints the first index p ≥ l with a[l] + … + a[p] ≥ k (or −1). 1-indexed.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>segment_tree.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, q;
+    cin &gt;&gt; n &gt;&gt; q;
+    vector&lt;long long&gt; a(n);
+    for (auto&amp; x : a) cin &gt;&gt; x;
+    vector&lt;pair&lt;long long, int&gt;&gt; leaves(n);
+    for (int i = 0; i &lt; n; i++) leaves[i] = {a[i], i};
+    SegTree mn(leaves, pair&lt;long long, int&gt;{LLONG_MAX, -1},
+               [](pair&lt;long long, int&gt; x, pair&lt;long long, int&gt; y) { return min(x, y); });
+    SegTree sum(a, 0LL, [](long long x, long long y) { return x + y; });
+    while (q--) {
+        int type;
+        cin &gt;&gt; type;
+        if (type == 1) {
+            int i; long long x;
+            cin &gt;&gt; i &gt;&gt; x;
+            mn.set(i - 1, {x, i - 1});
+            sum.set(i - 1, x);
+        } else if (type == 2) {
+            int l, r;
+            cin &gt;&gt; l &gt;&gt; r;
+            auto [value, pos] = mn.query(l - 1, r);
+            cout &lt;&lt; value &lt;&lt; &quot; at &quot; &lt;&lt; pos + 1 &lt;&lt; &#x27;\n&#x27;;
+        } else {
+            int l; long long k;
+            cin &gt;&gt; l &gt;&gt; k;
+            // largest r with sum(l-1, r) &lt; k  -&gt;  element r is where the sum reaches k
+            int r = sum.max_right(l - 1, [&amp;](long long s) { return s &lt; k; });
+            cout &lt;&lt; (r == n ? -1 : r + 1) &lt;&lt; &#x27;\n&#x27;;
+        }
+    }
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>5 5
+4 2 6 2 8
+2 1 5
+3 2 7
+1 2 9
+2 1 5
+3 4 100</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>2 at 2
+3
+2 at 4
+-1</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>A wrong identity is the classic bug: <code>e = 0</code> for min makes every answer 0.</li>
+<li><code>query</code> keeps the left-to-right order, so non-commutative operations (matrix products, string hashes) work.</li>
+<li><code>max_right</code>'s predicate must be <strong>monotone</strong> (true, true, …, false, false) as the range grows — "sum &lt; k" is monotone only if values are non-negative.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>A tournament bracket.</strong> Leaves hold the array. Each internal node holds <code>op</code> of its two children, so the root holds the answer for the whole array.</p>
 <div class="figure"><svg viewBox="0 0 560 210" width="560" role="img" aria-label="Segment tree over 8 elements; the query [1,6) uses three nodes">

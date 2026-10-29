@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,31 +66,92 @@ ul.problems li{margin:.35em 0}
 <h1>Longest increasing subsequence</h1>
 <p class="lede">Length and one optimal subsequence in O(n log n); strict or non-decreasing; best length ending at each index.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<pre><code class="language-cpp">int len = lis_length(a);              // strictly increasing
-int len2 = lis_length(a, false);      // non-decreasing
-vector&lt;int&gt; idx = lis_indices(a);     // indices of one longest subsequence
-vector&lt;int&gt; best = lis_ending_at(a);  // best[i] = LIS length ending exactly at i
-</code></pre>
+<p><strong>In one line:</strong> the longest subsequence whose values keep increasing (elements in order, gaps allowed), found in O(n log n) — length, one actual subsequence, and the best length ending at each position.</p>
+<h3>When to use it</h3>
+<p>A <em>subsequence</em> keeps the original order but may skip elements. LIS and its variants hide in many problems:</p>
+<ul>
+<li>"remove the fewest elements so the rest is sorted" → n − LIS (non-decreasing if equal values are allowed);</li>
+<li>"nest envelopes/boxes": sort by width ascending (height descending for ties), then LIS on heights;</li>
+<li>"minimum number of decreasing sequences that cover the array" = LIS (Dilworth's theorem);</li>
+<li>"the longest chain" in 2D after sorting by one coordinate;</li>
+<li>for each element: is it in <strong>every</strong> / <strong>some</strong> / <strong>no</strong> LIS? (<code>lis_ending_at</code> from the left, and from the right on the reversed negated array).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "subsequence", "increasing", "remove minimum elements to make sorted", n up to 2·10⁵ (O(n²) DP is too slow).</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Call</th>
+<th>Returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>all</td>
+<td><code>lis_length(a)</code></td>
+<td>length of the longest <strong>strictly</strong> increasing subsequence</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><code>lis_length(a, false)</code></td>
+<td>length of the longest <strong>non-decreasing</strong> subsequence</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><code>lis_indices(a, strict = true)</code></td>
+<td><code>vector&lt;int&gt;</code> of indices (increasing) of one optimal subsequence</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><code>lis_ending_at(a, strict = true)</code></td>
+<td><code>best[i]</code> = length of the longest such subsequence that ends exactly at i</td>
 <td>O(n log n)</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Tricks.</strong> Longest <em>decreasing</em>: negate the values. 2D (envelopes): sort by width ascending and, for equal widths, height <strong>descending</strong>, then LIS on heights. "Minimum number of non-increasing sequences covering the array" = LIS length (Dilworth).</p>
+<p><code>a</code> is a <code>vector&lt;T&gt;</code> of any comparable type (<code>int</code>, <code>long long</code>, <code>pair</code>…). For <strong>decreasing</strong>, negate the values (or use <code>pair</code>s cleverly).</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Decide strict (<code>&lt;</code>) vs non-strict (<code>≤</code>).</li>
+<li>If the problem is 2D, sort first so that only one coordinate needs the LIS.</li>
+<li>Call the function you need.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> print the LIS length (strict and non-strict), one longest strictly increasing subsequence, the minimum number of elements to delete to make the array non-decreasing, and the best length ending at each index.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>lis.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;int&gt; a(n);
+    for (auto&amp; x : a) cin &gt;&gt; x;
+    cout &lt;&lt; lis_length(a) &lt;&lt; &#x27; &#x27; &lt;&lt; lis_length(a, false) &lt;&lt; &#x27;\n&#x27;;
+    for (int i : lis_indices(a)) cout &lt;&lt; a[i] &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27; &lt;&lt; n - lis_length(a, false) &lt;&lt; &#x27;\n&#x27;;
+    for (int x : lis_ending_at(a)) cout &lt;&lt; x &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>8
+3 1 4 1 5 9 2 6</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>4 4
+1 4 5 6
+4
+1 1 2 1 3 4 2 4</pre></div>
+
+<p>(1 4 5 9 would also be a valid longest subsequence. Deleting 4 elements leaves a non-decreasing sequence such as 1 1 5 6.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>Strict vs non-strict changes the answer as soon as values repeat — read the statement carefully.</li>
+<li>The <code>tails</code> array inside is <em>not</em> a valid subsequence; always use <code>lis_indices</code> to reconstruct.</li>
+<li>For 2D nesting with equal widths, sort heights <strong>descending</strong> within equal widths so two boxes of the same width can't be chained.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>tails array.</strong> <code>tails[k]</code> = the smallest possible last value of an increasing subsequence of length k+1 seen so far. Smaller tails are better: they leave more room to extend.</p>
-<p>For each x:
-- if x is bigger than every tail, it extends the longest subsequence → push x;
-- otherwise find the first tail ≥ x (<code>lower_bound</code>) and replace it with x — we found a subsequence of the same length ending lower.</p>
+<p>For each x:</p>
+<ul>
+<li>if x is bigger than every tail, it extends the longest subsequence → push x;</li>
+<li>otherwise find the first tail ≥ x (<code>lower_bound</code>) and replace it with x — we found a subsequence of the same length ending lower.</li>
+</ul>
 <p><code>tails</code> is always sorted, so this is binary search: O(log n) per element. Its final size is the LIS length. (Note: <code>tails</code> itself is generally <em>not</em> a valid subsequence.)</p>
 <pre><code>a = 3 1 4 1 5 9 2 6
 tails: [3] -&gt; [1] -&gt; [1 4] -&gt; [1 4] -&gt; [1 4 5] -&gt; [1 4 5 9] -&gt; [1 2 5 9] -&gt; [1 2 5 6]   length 4

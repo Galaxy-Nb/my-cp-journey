@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,40 +66,127 @@ ul.problems li{margin:.35em 0}
 <h1>Monotonic stack &amp; monotonic queue</h1>
 <p class="lede">Nearest smaller/greater element for every index, and sliding-window min/max — both in O(n).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong>
-- "For each i, the closest j to the left (or right) with a[j] &lt; a[i]" → <strong>monotonic stack</strong>. Shows up in largest rectangle in a histogram, counting subarrays where a[i] is the minimum, stock span…
-- "Minimum (or maximum) of every window of length k", or of a queue that you push/pop → <strong>monotonic queue</strong>.</p>
-<pre><code class="language-cpp">auto L = previous_better(a);                      // L[i] = last j &lt; i with a[j] &lt;  a[i], else -1
-auto R = next_better(a);                          // R[i] = first j &gt; i with a[j] &lt;  a[i], else n
-auto Lg = previous_better(a, greater&lt;int&gt;());     // previous strictly greater
-auto Le = previous_better(a, less_equal&lt;int&gt;());  // previous smaller-or-equal
-auto mins = sliding_window(a, k);                 // mins[i] = min of a[i..i+k)
-auto maxs = sliding_window(a, k, greater&lt;int&gt;());
-
-MonotonicQueue&lt;long long&gt; q;          // a FIFO queue that knows its minimum
-q.push(x);  q.pop();  q.best();  q.size();
-</code></pre>
+<p><strong>In one line:</strong> for every element, finds the nearest element to its left/right that is smaller (or greater) — and gives sliding-window minimums — all in O(n).</p>
+<h3>When to use it</h3>
+<p>Two closely related tools.</p>
+<p><strong>Monotonic stack (<code>previous_better</code>, <code>next_better</code>).</strong> For each index i, "where is the closest j to the left (or right) whose value beats a[i]?" This is the key step in:</p>
+<ul>
+<li><em>contribution technique</em>: "sum over all subarrays of their minimum" — a[i] is the minimum of every subarray that stays strictly between the previous smaller and the next smaller element;</li>
+<li>largest rectangle in a histogram (each bar extends until a smaller bar);</li>
+<li>"how many days until a warmer day" / stock span;</li>
+<li>DP transitions that jump to the nearest bigger element.</li>
+</ul>
+<p><strong>Monotonic queue (<code>MonotonicQueue</code>, <code>sliding_window</code>).</strong> A FIFO queue that can tell its minimum (or maximum) in O(1): sliding-window min/max, and DP like <code>dp[i] = min(dp[j]) + c</code> over the last k positions.</p>
+<p><strong>Signals in the statement:</strong> "nearest greater/smaller", "for every subarray… minimum/maximum", "window of length k", "visible", "next larger", n up to 10⁶.</p>
+<h3>Interface</h3>
+<p>"Better" is defined by a comparator <code>better(x, y)</code> meaning <em>"x beats y"</em>:</p>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Comparator</th>
+<th><code>previous_better</code> finds the nearest…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>less&lt;T&gt;()</code> (default)</td>
+<td>strictly smaller</td>
+</tr>
+<tr>
+<td><code>less_equal&lt;T&gt;()</code></td>
+<td>smaller or equal</td>
+</tr>
+<tr>
+<td><code>greater&lt;T&gt;()</code></td>
+<td>strictly greater</td>
+</tr>
+<tr>
+<td><code>greater_equal&lt;T&gt;()</code></td>
+<td>greater or equal</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>previous_better</code>, <code>next_better</code>, <code>sliding_window</code></td>
-<td>O(n) total</td>
+<td><code>previous_better(a, better)</code></td>
+<td><code>vector&lt;int&gt; L</code>: <code>L[i]</code> = largest j &lt; i with <code>better(a[j], a[i])</code>, or <strong>−1</strong></td>
+<td>O(n)</td>
 </tr>
 <tr>
-<td><code>MonotonicQueue::push / pop / best</code></td>
+<td><code>next_better(a, better)</code></td>
+<td><code>vector&lt;int&gt; R</code>: <code>R[i]</code> = smallest j &gt; i with <code>better(a[j], a[i])</code>, or <strong>n</strong></td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>sliding_window(a, k, cmp)</code></td>
+<td><code>vector&lt;T&gt;</code> of size n−k+1: <code>res[i]</code> = best of <code>a[i..i+k)</code>; <code>cmp = less</code> → minimum, <code>greater</code> → maximum</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>MonotonicQueue&lt;T, Cmp&gt; q;</code></td>
+<td>empty queue; default min, <code>MonotonicQueue&lt;T, greater&lt;T&gt;&gt;</code> for max</td>
+<td></td>
+</tr>
+<tr>
+<td><code>q.push(x)</code> / <code>q.pop()</code></td>
+<td>add at the back / remove the <strong>oldest</strong> element</td>
 <td>O(1) amortised</td>
+</tr>
+<tr>
+<td><code>q.best()</code></td>
+<td>min (or max) of the elements currently in the queue (must be non-empty)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>q.size()</code>, <code>q.empty()</code></td>
+<td></td>
+<td>O(1)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotcha (counting subarrays by minimum).</strong> To count each subarray once when values repeat, use strict on one side and non-strict on the other: <code>previous_better(a, less&lt;&gt;())</code> with <code>next_better(a, less_equal&lt;&gt;())</code>. Then a[i] is the minimum of <code>(i − L[i]) · (R[i] − i)</code> subarrays.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Decide which neighbour you need (smaller/greater, strict or not, left/right) and pick the comparator from the table.</li>
+<li>For counting "subarrays where a[i] is the minimum", combine <code>L = previous_better(a, less&lt;&gt;())</code> with <code>R = next_better(a, less_equal&lt;&gt;())</code> (strict on one side only, so equal values aren't counted twice). Then a[i] is the minimum of <code>(i − L[i]) · (R[i] − i)</code> subarrays.</li>
+<li>For windows: <code>sliding_window(a, k)</code> directly, or a <code>MonotonicQueue</code> if the window size varies or you need it inside a DP.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> print the sum of the minimums of <strong>all</strong> subarrays, then the minimum of every window of length k.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>monotonic_stack_queue.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, k;
+    cin &gt;&gt; n &gt;&gt; k;
+    vector&lt;long long&gt; a(n);
+    for (auto&amp; x : a) cin &gt;&gt; x;
+    auto L = previous_better(a, less&lt;long long&gt;());        // previous strictly smaller
+    auto R = next_better(a, less_equal&lt;long long&gt;());      // next smaller-or-equal
+    long long total = 0;
+    for (int i = 0; i &lt; n; i++) total += a[i] * (i - L[i]) * (R[i] - i);
+    cout &lt;&lt; total &lt;&lt; &#x27;\n&#x27;;
+    for (long long m : sliding_window(a, k)) cout &lt;&lt; m &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>4 2
+3 1 2 4</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>17
+1 1 2</pre></div>
+
+<p>(Subarray minimums: [3]=3, [1]=1, [2]=2, [4]=4, [3 1]=1, [1 2]=1, [2 4]=2, [3 1 2]=1, [1 2 4]=1, [3 1 2 4]=1 → 17.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>The index convention: −1 and n mean "none" — they make the counting formula work without special cases.</li>
+<li>Equal values: using strict comparison on both sides counts a subarray once per equal minimum (too many). Strict on one side, non-strict on the other.</li>
+<li><code>q.pop()</code> removes the <em>oldest</em> pushed element, even if it is no longer stored internally — that's correct behaviour, not a bug.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Monotonic stack.</strong> Walk left to right keeping a stack of indices whose values are increasing. When a new value <code>a[i]</code> arrives, pop every index whose value is <strong>not</strong> better than <code>a[i]</code>; those can never be the answer for anyone to the right, because <code>a[i]</code> is both closer and at least as good. Whatever remains on top is the nearest better element for <code>i</code>. Then push <code>i</code>.</p>
 <p>Analogy: people standing in a line looking left; a tall person hides everyone shorter behind them, so you only need to remember the "visible" ones.</p>

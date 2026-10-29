@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,30 +66,84 @@ ul.problems li{margin:.35em 0}
 <h1>Minimum spanning tree (Kruskal &amp; Prim)</h1>
 <p class="lede">Connect all vertices with the cheapest set of edges. Kruskal (sort + DSU) or Prim (heap).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<pre><code class="language-cpp">// Requires DSU (02_data_structures/dsu/dsu.cpp) pasted before this snippet
-vector&lt;tuple&lt;long long, int, int&gt;&gt; edges;        // (weight, u, v)
-auto [total, used] = kruskal(n, edges);          // used = indices into edges
-long long t2 = prim(adj);                        // adj[u] = {(v, w)}; graph must be connected
-</code></pre>
+<p><strong>In one line:</strong> connects all vertices using a subset of edges with the <strong>smallest possible total weight</strong> (no cycles needed).</p>
+<h3>When to use it</h3>
+<p>A spanning tree uses n − 1 edges to connect all n vertices; the minimum spanning tree (MST) is the cheapest one. It shows up as:</p>
+<ul>
+<li>"connect all houses/computers with minimum total cable";</li>
+<li>"minimum cost to make the graph connected", sometimes with extra choices (build a well at a house = an edge to a virtual vertex 0);</li>
+<li><strong>bottleneck paths</strong>: the MST path between u and v minimises the maximum edge on the path ("the heaviest truck that can travel between u and v" uses the maximum spanning tree);</li>
+<li>"for each edge, the MST weight if this edge must be included" (MST + max edge on a path via LCA).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "connect all", "minimum total cost of roads", "each pair must be connected directly or indirectly", "minimise the maximum edge".</p>
+<p><strong>Use something else when:</strong> you need shortest paths (MST ≠ shortest paths!) → Dijkstra; directed graphs need an arborescence (different algorithm).</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Call</th>
+<th>Returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>kruskal</code></td>
+<td><code>kruskal(n, edges)</code></td>
+<td><code>pair{total weight, ids}</code> where <code>edges</code> = <code>vector&lt;tuple&lt;W, int, int&gt;&gt;</code> of <code>(weight, u, v)</code> and <code>ids</code> are indices into <code>edges</code> of the chosen ones. On a disconnected graph: a minimum spanning <strong>forest</strong> (<code>ids.size() &lt; n − 1</code>)</td>
 <td>O(E log E)</td>
 </tr>
 <tr>
-<td><code>prim</code></td>
+<td><code>prim(adj, start = 0)</code></td>
+<td>total weight; <code>adj[u]</code> = <code>(v, w)</code> pairs; the graph must be connected</td>
 <td>O(E log V)</td>
 </tr>
 </tbody>
 </table>
-<p>If the graph is disconnected, <code>kruskal</code> returns a minimum spanning <strong>forest</strong> (<code>used.size() &lt; n − 1</code>).</p>
+<p><strong>Requires:</strong> <code>kruskal</code> uses DSU — paste <code>02_data_structures/dsu/dsu.cpp</code> first.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Store edges as <code>(w, u, v)</code> (0-indexed).</li>
+<li><code>auto [total, ids] = kruskal(n, edges);</code></li>
+<li>Check connectivity: <code>ids.size() == n − 1</code>.</li>
+<li>For a <strong>maximum</strong> spanning tree, negate the weights (or sort descending).</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> n villages; m possible roads with costs. Print the minimum total cost to connect all villages (or <code>IMPOSSIBLE</code>) and the chosen roads.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>dsu.cpp</code>, <code>mst.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, m;
+    cin &gt;&gt; n &gt;&gt; m;
+    vector&lt;tuple&lt;long long, int, int&gt;&gt; edges;
+    for (int i = 0; i &lt; m; i++) {
+        int a, b; long long w;
+        cin &gt;&gt; a &gt;&gt; b &gt;&gt; w;
+        edges.push_back({w, a - 1, b - 1});
+    }
+    auto [total, ids] = kruskal(n, edges);
+    if ((int)ids.size() != n - 1) { cout &lt;&lt; &quot;IMPOSSIBLE\n&quot;; return 0; }
+    cout &lt;&lt; total &lt;&lt; &#x27;\n&#x27;;
+    for (int id : ids) {
+        auto [w, u, v] = edges[id];
+        cout &lt;&lt; u + 1 &lt;&lt; &#x27;-&#x27; &lt;&lt; v + 1 &lt;&lt; &#x27; &#x27;;
+    }
+    cout &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>4 5
+1 2 4
+2 3 1
+3 4 3
+1 4 2
+1 3 5</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>6
+2-3 1-4 3-4</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>Equal weights: any MST is valid; the chosen edge set may differ from the expected output unless the problem asks for a specific one.</li>
+<li>Total weight can exceed <code>int</code> — use <code>long long</code>.</li>
+<li><code>prim</code> assumes connectivity; on a disconnected graph it only spans the start vertex's component.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Kruskal.</strong> Sort edges from cheapest. Go through them and take an edge if it connects two <em>different</em> components (checked with DSU); otherwise it would close a cycle, skip it.</p>
 <p><strong>Why greedy is right — the cut property.</strong> Split the vertices into any two groups. The cheapest edge crossing between them is always safe to include in some MST (if an MST didn't use it, swap it in for the crossing edge the MST does use — the total can only drop). Kruskal's chosen edge is the cheapest crossing edge for the cut "its component vs the rest".</p>

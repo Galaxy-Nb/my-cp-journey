@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,49 +66,122 @@ ul.problems li{margin:.35em 0}
 <h1>Eulerian path &amp; circuit (Hierholzer)</h1>
 <p class="lede">A walk using every edge exactly once — existence test and construction in O(V + E).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> "Use every edge (domino, word overlap, road) exactly once", reconstructing a string from all its k-length pieces (de Bruijn style), drawing a figure without lifting the pen.</p>
-<pre><code class="language-cpp">EulerPath ep(n, /*directed=*/true);
-ep.add_edge(u, v);
-auto [ok, verts, eids] = ep.find();        // or ep.find(start)
-// ok: an Euler path exists; verts = vertex sequence (m + 1 items), eids = edge ids in order
-bool circuit = ok &amp;&amp; verts.front() == verts.back();
-</code></pre>
+<p><strong>In one line:</strong> finds a walk that uses <strong>every edge exactly once</strong> (an Euler path / circuit), or tells you that none exists — in O(V + E).</p>
+<h3>When to use it</h3>
+<p>Don't confuse it with Hamiltonian paths (every <em>vertex</em> once — NP-hard). Euler paths are about edges and are easy:</p>
+<ul>
+<li>"draw the figure without lifting the pen" / "walk every street exactly once";</li>
+<li><strong>reconstruct a string from its pieces</strong>: all substrings of length 3 are given; make vertices = 2-letter prefixes/suffixes and edges = pieces — an Euler path spells the string;</li>
+<li>de Bruijn sequences (every k-digit combination appears once);</li>
+<li>orient edges so that in-degree and out-degree differ by at most 1 at every vertex (walk an Euler circuit and orient along it).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "each road/piece/domino used exactly once", "restore the string from all its substrings of length k", "orient every edge so that…".</p>
 <p><strong>Existence rules</strong> (all edges must be in one connected piece):</p>
 <table>
 <thead>
 <tr>
 <th></th>
-<th>Euler circuit</th>
+<th>Euler circuit (start = end)</th>
 <th>Euler path</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>undirected</td>
-<td>every degree even</td>
-<td>0 or 2 odd-degree vertices (start at one)</td>
+<td>every vertex has even degree</td>
+<td>exactly 0 or 2 vertices of odd degree (start at one of them)</td>
 </tr>
 <tr>
 <td>directed</td>
-<td>in = out everywhere</td>
-<td>one vertex out = in + 1 (start), one in = out + 1 (end), rest equal</td>
+<td>in-degree = out-degree for every vertex</td>
+<td>one vertex with out = in + 1 (start), one with in = out + 1 (end), all others equal</td>
 </tr>
 </tbody>
 </table>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Call</th>
+<th>Meaning</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>find</code></td>
-<td>O(V + E), iterative</td>
+<td><code>EulerPath ep(n, directed)</code></td>
+<td>empty graph; <code>directed = true/false</code></td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>ep.add_edge(u, v)</code></td>
+<td>add an edge (ids 0, 1, 2, … in order); self-loops and parallel edges are fine</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>auto [ok, verts, eids] = ep.find()</code></td>
+<td>picks a valid start automatically. <code>ok</code> = path exists; <code>verts</code> = vertex sequence (m + 1 vertices); <code>eids</code> = edge ids in walking order</td>
+<td>O(V + E)</td>
+</tr>
+<tr>
+<td><code>ep.find(start)</code></td>
+<td>force the walk to begin at <code>start</code> (<code>ok</code> is false if impossible from there)</td>
+<td>O(V + E)</td>
 </tr>
 </tbody>
 </table>
+<p>A circuit was found iff <code>ok &amp;&amp; verts.front() == verts.back()</code>.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Build the graph (decide vertices and edges carefully for string problems — often vertices are (k−1)-length strings).</li>
+<li>Call <code>find()</code>.</li>
+<li>If <code>ok</code>, output <code>verts</code> (or translate them back to characters).</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> restore a string of length n + 2 from its n substrings of length 3 (given in any order), or print <code>NO</code>. Vertices are 2-letter strings; piece "abc" is an edge "ab" → "bc".</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>euler_path.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n;
+    cin &gt;&gt; n;
+    map&lt;string, int&gt; id;
+    vector&lt;string&gt; name;
+    auto get = [&amp;](const string&amp; s) {
+        auto it = id.find(s);
+        if (it != id.end()) return it-&gt;second;
+        id[s] = (int)name.size();
+        name.push_back(s);
+        return (int)name.size() - 1;
+    };
+    vector&lt;pair&lt;int, int&gt;&gt; pieces;
+    for (int i = 0; i &lt; n; i++) {
+        string p;
+        cin &gt;&gt; p;
+        pieces.push_back({get(p.substr(0, 2)), get(p.substr(1, 2))});
+    }
+    EulerPath ep((int)name.size(), true);
+    for (auto [u, v] : pieces) ep.add_edge(u, v);
+    auto [ok, verts, eids] = ep.find();
+    if (!ok) { cout &lt;&lt; &quot;NO\n&quot;; return 0; }
+    string s = name[verts[0]];
+    for (size_t i = 1; i &lt; verts.size(); i++) s += name[verts[i]][1];
+    cout &lt;&lt; &quot;YES\n&quot; &lt;&lt; s &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>5
+aca
+aba
+aba
+cab
+bac</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>YES
+abacaba</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>Isolated vertices (with no edges) are ignored by the connectivity check — only edges must be connected.</li>
+<li>For undirected graphs each edge is used once in either direction; for directed graphs only along its direction.</li>
+<li>The result is reversed-and-rebuilt internally; <code>eids[i]</code> is the edge between <code>verts[i]</code> and <code>verts[i+1]</code>.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Hierholzer's algorithm.</strong> Walk from the start along unused edges, marking them, until you get stuck. In a graph satisfying the rules you can only get stuck at the end vertex. Some edges may be left unused — but they form loops attached to vertices you passed. Backtrack along your walk; at any vertex with unused edges, walk a loop from there and <em>splice</em> it into the path.</p>
 <p><strong>Stack formulation (the code).</strong> Keep a stack of vertices. Look at the top vertex: if it still has an unused edge, take it and push the other end. If not, pop it and append it to the answer. The answer comes out <strong>reversed</strong>, so reverse at the end. Each edge is used once and each vertex's adjacency pointer only moves forward → linear time.</p>

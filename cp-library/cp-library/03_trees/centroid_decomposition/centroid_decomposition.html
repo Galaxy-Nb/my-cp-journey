@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,48 +66,124 @@ ul.problems li{margin:.35em 0}
 <h1>Centroid decomposition</h1>
 <p class="lede">Recursively split a tree at its centre; every path passes through exactly one &quot;centroid ancestor&quot; — counting paths and nearest-marked-vertex queries in O(n log n).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong>
-1. <strong>Count/optimise over all paths</strong> ("how many pairs at distance exactly k", "path with sum k using fewest edges").
-2. <strong>Online nearest queries</strong>: "paint v red", "distance from v to the nearest red vertex".</p>
-<pre><code class="language-cpp">CentroidDecomposition cd(adj);
-cd.root;  cd.cpar[v];  cd.level[v];          // the centroid tree (depth &lt;= log2 n)
-cd.anc[v][i], cd.dist[v][i];                 // centroid ancestors of v (top first) and tree distances
-
-// nearest red vertex (CF 342E):
-vector&lt;int&gt; best(n, INF);
-auto paint = [&amp;](int v) { for (size_t i = 0; i &lt; cd.anc[v].size(); i++)
-                             best[cd.anc[v][i]] = min(best[cd.anc[v][i]], cd.dist[v][i]); };
-auto ask = [&amp;](int v) { int r = INF; for (size_t i = 0; i &lt; cd.anc[v].size(); i++)
-                             r = min(r, best[cd.anc[v][i]] + cd.dist[v][i]); return r; };
-
-// divide &amp; conquer over paths:
-cd.decompose([&amp;](int c, const vector&lt;bool&gt;&amp; blocked) {
-    // explore c's component with a DFS from c that never enters blocked vertices,
-    // count paths passing through c
-});
-</code></pre>
+<p><strong>In one line:</strong> breaks a tree into a hierarchy of "centres" of depth O(log n), so that every path in the tree passes through exactly one centre — the key to counting paths and to "nearest marked vertex" queries.</p>
+<h3>When to use it</h3>
+<p>Two families of problems:</p>
+<ol>
+<li><strong>Questions about all paths</strong> of the tree: "how many pairs of vertices are at distance exactly k (or ≤ k)?", "is there a path of length k with total weight w?", "the longest path with some property". Brute force is O(n²) pairs; centroid decomposition makes it O(n log n) or O(n log² n).</li>
+<li><strong>Online distance queries with updates</strong>: "mark vertex v", "distance from v to the nearest marked vertex". Each vertex has only O(log n) centroid ancestors, and the shortest path to any vertex passes through one of them.</li>
+</ol>
+<p><strong>Signals in the statement:</strong> "number of pairs (u, v) with dist(u, v) = k", "nearest red/marked vertex", "paths of length k", tree with n ≤ 2·10⁵.</p>
+<p><strong>Use something else when:</strong> paths have one fixed endpoint (the root) → simple DFS; path sums with updates → HLD; subtree aggregates → DSU on tree / Euler tour.</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
-<th>Time / memory</th>
+<th>Call / field</th>
+<th>Meaning</th>
+<th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>build (with <code>anc</code>/<code>dist</code>)</td>
-<td>O(n log n) time and memory</td>
+<td><code>CentroidDecomposition cd(adj)</code></td>
+<td>builds everything (the tree must be connected)</td>
+<td>O(n log n) time &amp; memory</td>
 </tr>
 <tr>
-<td>per query in the "nearest" pattern</td>
-<td>O(log n)</td>
+<td><code>cd.root</code></td>
+<td>root of the centroid tree</td>
+<td></td>
 </tr>
 <tr>
-<td><code>decompose</code> total</td>
-<td>O(n log n) if your per-component work is linear</td>
+<td><code>cd.cpar[v]</code></td>
+<td>parent of v in the <strong>centroid tree</strong> (−1 for the root)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>cd.level[v]</code></td>
+<td>depth in the centroid tree (≤ log₂ n)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>cd.anc[v]</code></td>
+<td><code>vector&lt;int&gt;</code>: the centroid ancestors of v, from the top centroid down to v itself</td>
+<td></td>
+</tr>
+<tr>
+<td><code>cd.dist[v]</code></td>
+<td><code>vector&lt;int&gt;</code>: tree distance from v to each <code>anc[v][i]</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>cd.decompose(process)</code></td>
+<td>calls <code>process(c, blocked)</code> for every centroid c, top-down; <code>blocked[x]</code> is true for c and every earlier centroid, so a DFS from c that skips blocked vertices sees exactly c's current piece</td>
+<td>O(n log n) + your work</td>
 </tr>
 </tbody>
 </table>
+<h3>How to use it, step by step</h3>
+<p><strong>Pattern A — nearest marked vertex:</strong> keep <code>best[c]</code> = distance from centroid c to the nearest marked vertex in its piece.</p>
+<ul>
+<li>mark v: for each i, <code>best[anc[v][i]] = min(best[...], dist[v][i])</code>;</li>
+<li>query v: answer = min over i of <code>best[anc[v][i]] + dist[v][i]</code>.</li>
+</ul>
+<p><strong>Pattern B — count paths (divide &amp; conquer):</strong> in <code>decompose</code>, for centroid c, DFS into each neighbouring subtree (skipping blocked vertices) collecting depths; combine counts from different subtrees (paths through c); also count paths that end at c.</p>
+<h3>Worked example</h3>
+<p><em>Problem (pattern A):</em> initially only vertex 1 is red. Queries: <code>1 v</code> paints v red; <code>2 v</code> prints the distance from v to the nearest red vertex.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>centroid_decomposition.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, q;
+    cin &gt;&gt; n &gt;&gt; q;
+    vector&lt;vector&lt;int&gt;&gt; adj(n);
+    for (int i = 0; i &lt; n - 1; i++) {
+        int a, b;
+        cin &gt;&gt; a &gt;&gt; b;
+        a--, b--;
+        adj[a].push_back(b), adj[b].push_back(a);
+    }
+    CentroidDecomposition cd(adj);
+    const int INF = 1e9;
+    vector&lt;int&gt; best(n, INF);
+    auto paint = [&amp;](int v) {
+        for (size_t i = 0; i &lt; cd.anc[v].size(); i++)
+            best[cd.anc[v][i]] = min(best[cd.anc[v][i]], cd.dist[v][i]);
+    };
+    auto ask = [&amp;](int v) {
+        int res = INF;
+        for (size_t i = 0; i &lt; cd.anc[v].size(); i++)
+            res = min(res, best[cd.anc[v][i]] + cd.dist[v][i]);
+        return res;
+    };
+    paint(0);
+    while (q--) {
+        int type, v;
+        cin &gt;&gt; type &gt;&gt; v;
+        v--;
+        if (type == 1) paint(v);
+        else cout &lt;&lt; ask(v) &lt;&lt; &#x27;\n&#x27;;
+    }
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>5 4
+1 2
+2 3
+2 4
+4 5
+2 1
+2 5
+1 2
+2 5</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>0
+3
+2</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>Memory n·log n for <code>anc</code>/<code>dist</code> — about 18 entries per vertex for 2·10⁵; fine.</li>
+<li><code>INF + dist</code> must not overflow — keep INF around 10⁹ with <code>int</code>.</li>
+<li>In pattern B, don't count a pair twice: combine each subtree only with the subtrees processed <em>before</em> it (or subtract same-subtree pairs).</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Centroid.</strong> A vertex whose removal leaves pieces of size ≤ n/2. Every tree has one. Find it by computing subtree sizes and checking, for each vertex, its biggest piece (its largest child subtree, or everything above it, <code>total − size[v]</code>).</p>
 <p><strong>Decomposition.</strong> Pick the centroid c, <em>remove</em> it, and recurse into each remaining piece. Each piece is at most half the size, so recursion depth ≤ log₂ n. The centroids form a new tree — the <strong>centroid tree</strong> — where c is the parent of the centroids of its pieces.</p>

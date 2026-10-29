@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,43 +66,130 @@ ul.problems li{margin:.35em 0}
 <h1>Knapsack family</h1>
 <p class="lede">0/1, unbounded and bounded knapsack in O(n·W); bitset subset sum (÷64); counting subsets per sum.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<pre><code class="language-cpp">vector&lt;pair&lt;int, long long&gt;&gt; items;        // (weight, value)
-knapsack_01(items, W);                     // each item at most once
-knapsack_unbounded(items, W);              // unlimited copies
-knapsack_bounded(items, cnt, W);           // item i at most cnt[i] times
-bitset&lt;100001&gt; can = subset_sum&lt;100001&gt;(weights);    // can[s]: some subset sums to s
-vector&lt;mint&gt; ways = count_subsets&lt;mint&gt;(weights, W); // ways[s] = number of subsets with sum s
-</code></pre>
+<p><strong>In one line:</strong> choose items with weights and values to maximise total value under a weight limit W — in O(n·W) — plus the related "which sums are reachable?" and "how many subsets have sum s?".</p>
+<h3>When to use it</h3>
 <table>
 <thead>
 <tr>
+<th>Situation</th>
 <th>Function</th>
-<th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>knapsack_01</code>, <code>knapsack_unbounded</code>, <code>count_subsets</code></td>
-<td>O(n · W)</td>
+<td>each item can be taken <strong>at most once</strong></td>
+<td><code>knapsack_01</code></td>
 </tr>
 <tr>
+<td>each item can be taken <strong>any number of times</strong> (coins, ribbon pieces)</td>
+<td><code>knapsack_unbounded</code></td>
+</tr>
+<tr>
+<td>item i can be taken <strong>at most cnt[i] times</strong></td>
 <td><code>knapsack_bounded</code></td>
-<td>O(W · Σ log cnt)</td>
 </tr>
 <tr>
-<td><code>subset_sum</code></td>
-<td>O(n · MAXW / 64)</td>
+<td>only "is sum s reachable?" for many s, weights large-ish</td>
+<td><code>subset_sum&lt;MAXW&gt;</code> (bitset, 64× faster)</td>
+</tr>
+<tr>
+<td>"how many subsets have sum s?" (mod p)</td>
+<td><code>count_subsets&lt;T&gt;</code></td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotchas.</strong> W up to ~10⁵–10⁶ only. If W is huge but values are small, swap roles: <code>dp[value] = minimum weight</code>. Sum of weights ≤ N with many equal items → group equal weights (at most √(2N) distinct) and use bounded knapsack.</p>
-</blockquote>
+<p><strong>Signals in the statement:</strong> a capacity/budget up to ~10⁵–10⁶ and items to choose; "split into two groups with sums as close as possible" (subset sum up to total/2); "can we pay exactly s"; "number of ways to make change".</p>
+<p><strong>Use something else when:</strong> W is huge (10⁹) but values are small → swap roles: dp[value] = minimum weight; n ≤ 40 → meet in the middle; items have a structure (e.g. all weights equal) → greedy.</p>
+<h3>Interface</h3>
+<p><code>items</code> is a <code>vector&lt;pair&lt;int, V&gt;&gt;</code> of (weight, value); <code>V</code> is the value type (<code>long long</code> usually).</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Returns</th>
+<th>Time</th>
+<th>Memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>knapsack_01(items, W)</code></td>
+<td>best total value with total weight ≤ W</td>
+<td>O(n·W)</td>
+<td>O(W)</td>
+</tr>
+<tr>
+<td><code>knapsack_unbounded(items, W)</code></td>
+<td>same, unlimited copies</td>
+<td>O(n·W)</td>
+<td>O(W)</td>
+</tr>
+<tr>
+<td><code>knapsack_bounded(items, cnt, W)</code></td>
+<td>same, at most <code>cnt[i]</code> copies of item i</td>
+<td>O(W · Σ log cnt[i])</td>
+<td>O(W)</td>
+</tr>
+<tr>
+<td><code>subset_sum&lt;MAXW&gt;(weights)</code></td>
+<td><code>bitset&lt;MAXW&gt;</code>: bit s set iff some subset sums to s (s &lt; MAXW, a compile-time constant)</td>
+<td>O(n·MAXW/64)</td>
+<td>O(MAXW/8) bytes</td>
+</tr>
+<tr>
+<td><code>count_subsets&lt;T&gt;(weights, W)</code></td>
+<td><code>vector&lt;T&gt;</code>: <code>ways[s]</code> for s = 0..W (use <code>T = ModInt</code> for big counts)</td>
+<td>O(n·W)</td>
+<td>O(W)</td>
+</tr>
+</tbody>
+</table>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Collect items as (weight, value).</li>
+<li>Pick the variant by how many times an item may be used.</li>
+<li>Call with the capacity W. For "exactly W" instead of "at most W", use <code>count_subsets</code> / <code>subset_sum</code> or initialise a custom DP with −∞.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> items (weight, value) and a capacity W. Print the best value for 0/1, unbounded and bounded (each item at most twice) knapsack; which sums ≤ 13 can be formed from the weights; and how many subsets of the weights sum to 8.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>knapsack.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, W;
+    cin &gt;&gt; n &gt;&gt; W;
+    vector&lt;pair&lt;int, long long&gt;&gt; items(n);
+    for (auto&amp; [w, v] : items) cin &gt;&gt; w &gt;&gt; v;
+    cout &lt;&lt; knapsack_01(items, W) &lt;&lt; &#x27; &#x27; &lt;&lt; knapsack_unbounded(items, W) &lt;&lt; &#x27; &#x27;
+         &lt;&lt; knapsack_bounded(items, vector&lt;int&gt;(n, 2), W) &lt;&lt; &#x27;\n&#x27;;
+    vector&lt;int&gt; weights;
+    for (auto [w, v] : items) weights.push_back(w);
+    auto can = subset_sum&lt;14&gt;(weights);
+    for (int s = 0; s &lt;= 13; s++) if (can[s]) cout &lt;&lt; s &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27; &lt;&lt; count_subsets&lt;long long&gt;(weights, 13)[8] &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>4 7
+1 1
+3 4
+4 5
+5 7</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>9 9 9
+0 1 3 4 5 6 7 8 9 10 12 13
+2</pre></div>
+
+<p>(Best with capacity 7: items of weight 3 and 4 → value 9. Sums 2 and 11 can't be formed from {1, 3, 4, 5}; sum 8 = 3 + 5 = 1 + 3 + 4.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>Loop direction is the whole difference between 0/1 (backwards) and unbounded (forwards) — handled inside.</li>
+<li><code>subset_sum</code>'s size is a template constant: write <code>subset_sum&lt;100001&gt;(w)</code> for sums up to 100000.</li>
+<li>Values can be large: use <code>long long</code>.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>0/1 knapsack.</strong> <code>dp[c]</code> = best value with total weight ≤ c using the items seen so far. Adding item (w, v): either skip it, or take it — then the rest must fit in c − w: <code>dp[c] = max(dp[c], dp[c − w] + v)</code>.</p>
-<p><strong>Why the loop direction matters.</strong>
-- Going <strong>downward</strong> in c (W → w), <code>dp[c − w]</code> still holds the value <em>before</em> this item, so the item is used at most once.
-- Going <strong>upward</strong>, <code>dp[c − w]</code> may already include this item, so it can be used again and again — that is the unbounded version.</p>
+<p><strong>Why the loop direction matters.</strong></p>
+<ul>
+<li>Going <strong>downward</strong> in c (W → w), <code>dp[c − w]</code> still holds the value <em>before</em> this item, so the item is used at most once.</li>
+<li>Going <strong>upward</strong>, <code>dp[c − w]</code> may already include this item, so it can be used again and again — that is the unbounded version.</li>
+</ul>
 <p><strong>Bounded (binary splitting).</strong> k copies of an item = bundles of 1, 2, 4, …, and the remainder. Any count 0..k is a sum of some bundles (binary representation), so a 0/1 knapsack over the bundles is equivalent, with only O(log k) bundles.</p>
 <p><strong>Bitset subset sum.</strong> Reachable sums as bits; adding weight w: <code>can |= can &lt;&lt; w</code> (shift every reachable sum up by w). One shift-or processes 64 sums per machine word.</p>
 <p><strong>Counting.</strong> Same as 0/1 but adding instead of taking max.</p>

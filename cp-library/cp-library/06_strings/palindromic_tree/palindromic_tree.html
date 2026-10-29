@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,29 +66,93 @@ ul.problems li{margin:.35em 0}
 <h1>Palindromic tree (eertree)</h1>
 <p class="lede">One node per distinct palindromic substring, built online in O(n) — counts, occurrences, palindromes ending at each position.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<pre><code class="language-cpp">PalindromicTree&lt;26, 'a'&gt; pt(s);      // or pt.add(c) one character at a time
-pt.distinct();                       // number of distinct palindromic substrings
-pt.ends_here[i];                     // how many palindromes end at position i
-auto occ = pt.occurrences();         // occ[v] = occurrences of palindrome v in s
-pt.node[v].len;  pt.node[v].link;  pt.node[v].next[c];   // raw tree for DP (palindromic factorisation...)
-// node 0: imaginary root of length -1, node 1: empty string; real palindromes are nodes 2, 3, ...
-</code></pre>
+<p><strong>In one line:</strong> stores every <strong>distinct</strong> palindromic substring as one node, built online in O(n) — giving distinct counts, occurrence counts and "palindromes ending here" for every position.</p>
+<h3>When to use it</h3>
+<p>Manacher tells you palindrome <em>radii</em>; the palindromic tree (eertree) organises the palindromes themselves:</p>
+<ul>
+<li>number of <strong>distinct</strong> palindromic substrings (at most n);</li>
+<li>how many times each palindrome occurs; sums over distinct palindromes of f(length, occurrences);</li>
+<li>number of palindromes <strong>ending at each position</strong> (and, on the reversed string, starting at each position) → count pairs of crossing/non-overlapping palindromes;</li>
+<li>palindromic factorisation DP (minimum number of palindromes to split a string), using the nodes' suffix links.</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "distinct palindromic substrings", "for each prefix, the number of new palindromes", "split into palindromes", "pairs of palindromes", n up to 10⁵–10⁶.</p>
+<p><strong>Use something else when:</strong> you only need the longest palindrome or O(1) palindrome checks → Manacher (simpler).</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Call / field</th>
+<th>Meaning</th>
 <th>Time</th>
-<th>Memory</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>build</td>
+<td><code>PalindromicTree&lt;26, 'a'&gt; pt(s)</code></td>
+<td>build for s (or start empty and <code>add</code>)</td>
 <td>O(n) amortised</td>
-<td>≤ n + 2 nodes × ALPHA ints</td>
+</tr>
+<tr>
+<td><code>pt.add(c)</code></td>
+<td>append character c; returns the node of the longest palindromic suffix</td>
+<td>amortised O(1)</td>
+</tr>
+<tr>
+<td><code>pt.distinct()</code></td>
+<td>number of distinct non-empty palindromic substrings</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>pt.ends_here[i]</code></td>
+<td>number of palindromes (with multiplicity of position) ending at index i</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>pt.occurrences()</code></td>
+<td><code>vector&lt;long long&gt; occ</code>: occ[v] = number of occurrences of palindrome v in s</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>pt.node[v].len</code>, <code>.link</code>, <code>.next[c]</code></td>
+<td>length, longest proper palindromic suffix, child "c + palindrome + c" (0 = none)</td>
+<td>O(1)</td>
 </tr>
 </tbody>
 </table>
+<p>Nodes 0 and 1 are the two roots (lengths −1 and 0); real palindromes are nodes 2, 3, …</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Build <code>PalindromicTree&lt;26, 'a'&gt; pt(s);</code></li>
+<li>Read <code>distinct()</code> / <code>ends_here</code> directly.</li>
+<li>For per-palindrome statistics, take <code>occ = pt.occurrences()</code> and loop over nodes v ≥ 2 using <code>node[v].len</code>.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> print the number of distinct palindromic substrings, the number of palindromes ending at each position, and every distinct palindrome's length with its number of occurrences.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>palindromic_tree.cpp</code></p><pre><code class="language-cpp">int main() {
+    string s;
+    cin &gt;&gt; s;
+    PalindromicTree&lt;26, &#x27;a&#x27;&gt; pt(s);
+    cout &lt;&lt; pt.distinct() &lt;&lt; &#x27;\n&#x27;;
+    for (int c : pt.ends_here) cout &lt;&lt; c &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+    auto occ = pt.occurrences();
+    for (size_t v = 2; v &lt; pt.node.size(); v++) cout &lt;&lt; pt.node[v].len &lt;&lt; &#x27;x&#x27; &lt;&lt; occ[v] &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>abaaba</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>6
+1 1 2 2 2 3
+1x4 1x2 3x2 2x1 4x1 6x1</pre></div>
+
+<p>(The palindromes are a (×4), b (×2), aba (×2), aa, baab and abaaba, in the order they first appear.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li><code>ends_here[i]</code> counts palindromes <em>ending at i</em>, i.e. it equals the depth of the longest palindromic suffix in the suffix-link tree.</li>
+<li>Memory: (n + 2) × ALPHA ints.</li>
+<li>Characters must be in <code>[BASE, BASE + ALPHA)</code>.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Fact.</strong> A string of length n has at most n distinct palindromic substrings: appending one character creates at most one <em>new</em> palindrome (the longest palindromic suffix; any shorter palindromic suffix is mirrored inside it, so it already appeared).</p>
 <p><strong>Nodes and edges.</strong> Each node is a palindrome. An edge labelled c from u goes to the palindrome <code>c + u + c</code>. Two roots make this uniform: length 0 (empty) and length −1 (so that "c + root₋₁ + c" is the single letter c).</p>

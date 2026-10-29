@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,29 +66,106 @@ ul.problems li{margin:.35em 0}
 <h1>Bridges, articulation points, 2-edge-connected components</h1>
 <p class="lede">Find edges and vertices whose removal disconnects an undirected graph, using one DFS with low-links.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Critical roads/routers, "orient edges so the graph stays strongly connected", compressing a graph into its <em>bridge tree</em> (a tree of 2-edge-connected components) and then working on that tree.</p>
-<pre><code class="language-cpp">LowLink g(n);
-int id = g.add_edge(u, v);      // undirected; ids 0, 1, 2, ...  (multi-edges OK)
-g.build();
-g.bridges;                       // ids of bridge edges
-g.articulation;                  // articulation vertices
-g.two_edge_comp[v];  g.two_edge_count;   // 2-edge-connected components
-// bridge tree: for each bridge (a, b): connect two_edge_comp[a] and two_edge_comp[b]
-</code></pre>
+<p><strong>In one line:</strong> finds the edges (bridges) and vertices (articulation points) whose removal would disconnect an undirected graph, and groups vertices into 2-edge-connected components.</p>
+<h3>When to use it</h3>
+<ul>
+<li><strong>Bridge</strong>: an edge that is the <em>only</em> connection between two parts — a critical road. Removing it splits a component.</li>
+<li><strong>Articulation point (cut vertex)</strong>: a vertex whose removal splits a component — a critical router.</li>
+<li><strong>2-edge-connected component</strong>: a maximal group where every two vertices stay connected even if any single edge fails. Contracting each group to a node turns the graph into a <strong>bridge tree</strong> — a tree, where tree techniques (diameter, LCA…) apply.</li>
+</ul>
+<p>Typical tasks: "can we orient every road one-way so that the city stays strongly connected?" (yes ⇔ no bridges), "add one edge to minimise the number of bridges" (diameter of the bridge tree), "which junctions are critical?".</p>
+<p><strong>Signals in the statement:</strong> "if this road is destroyed, can we still…", "critical edges/vertices", "orient the edges so that everyone can reach everyone", undirected graph, n, m ≤ 2·10⁵–10⁶.</p>
+<p><strong>Use something else when:</strong> the graph is directed → SCC.</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Call / field</th>
+<th>Meaning</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>build</code></td>
-<td>O(V + E), iterative</td>
+<td><code>LowLink g(n)</code></td>
+<td>empty undirected graph on n vertices</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>int id = g.add_edge(u, v)</code></td>
+<td>add an undirected edge; ids are 0, 1, 2, … in insertion order. Multi-edges are allowed</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>g.build()</code></td>
+<td>run the algorithm (call once, after all edges)</td>
+<td>O(V + E)</td>
+</tr>
+<tr>
+<td><code>g.bridges</code></td>
+<td><code>vector&lt;int&gt;</code>: ids of bridge edges</td>
+<td></td>
+</tr>
+<tr>
+<td><code>g.articulation</code></td>
+<td><code>vector&lt;int&gt;</code>: articulation vertices</td>
+<td></td>
+</tr>
+<tr>
+<td><code>g.two_edge_comp[v]</code></td>
+<td>2-edge-connected component id of v (0..<code>two_edge_count</code>−1)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>g.edges[id]</code></td>
+<td><code>{u, v}</code> of edge id</td>
+<td></td>
 </tr>
 </tbody>
 </table>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Add all edges (remember the ids if you need to report specific edges).</li>
+<li>Call <code>build()</code>.</li>
+<li>Read <code>bridges</code> / <code>articulation</code>, or build the bridge tree: for each bridge <code>(a, b)</code> connect <code>two_edge_comp[a]</code> and <code>two_edge_comp[b]</code>.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> print the bridges (as vertex pairs), the articulation points, and the number of 2-edge-connected components.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>bridges_articulation.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, m;
+    cin &gt;&gt; n &gt;&gt; m;
+    LowLink g(n);
+    for (int i = 0; i &lt; m; i++) {
+        int a, b;
+        cin &gt;&gt; a &gt;&gt; b;
+        g.add_edge(a - 1, b - 1);
+    }
+    g.build();
+    for (int id : g.bridges) cout &lt;&lt; g.edges[id].first + 1 &lt;&lt; &#x27;-&#x27; &lt;&lt; g.edges[id].second + 1 &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+    for (int v : g.articulation) cout &lt;&lt; v + 1 &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27; &lt;&lt; g.two_edge_count &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>6 6
+1 2
+2 3
+3 1
+3 4
+4 5
+5 6</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>3-4 4-5 5-6
+3 4 5
+4</pre></div>
+
+<p>(The triangle 1–2–3 survives any single edge failure; everything after it hangs on a chain of bridges.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>Two parallel edges between the same pair are <strong>not</strong> bridges — the code handles that by tracking edge ids.</li>
+<li>Self-loops are harmless but useless; skip them if you like.</li>
+<li>The graph may be disconnected; each component is processed.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>DFS tree + back edges.</strong> A DFS on an undirected graph produces tree edges and <em>back edges</em> (to an ancestor). There are no "cross" edges in undirected DFS.</p>
 <p><strong>low[v]</strong> = the smallest discovery time <code>tin</code> reachable from v's subtree using tree edges downward and <strong>one</strong> back edge. It answers: "can v's subtree escape above v without using the edge to v's parent?"</p>

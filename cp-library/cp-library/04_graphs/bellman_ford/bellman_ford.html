@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,27 +66,88 @@ ul.problems li{margin:.35em 0}
 <h1>Bellman-Ford (negative weights, negative cycles)</h1>
 <p class="lede">Shortest paths with negative edges; finds a negative cycle and marks vertices whose distance is −∞. O(V·E).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<pre><code class="language-cpp">vector&lt;tuple&lt;int, int, long long&gt;&gt; edges;   // (from, to, weight), directed
-auto res = bellman_ford(n, edges, s);
-res.dist[v];      // shortest distance (LLONG_MAX if unreachable)
-res.neg_inf[v];   // true -&gt; can be made arbitrarily small (ignore dist[v] then)
-res.cycle;        // vertices of one negative cycle reachable from s, in order; {} if none
-</code></pre>
+<p><strong>In one line:</strong> shortest paths that work even with <strong>negative</strong> edge weights, and that detect (and print) a <strong>negative cycle</strong> — at O(V·E) cost.</p>
+<h3>When to use it</h3>
+<p>Negative weights appear when edges represent gains: earning money on some roads, a score you want to <em>maximise</em> (negate it to minimise), exchange rates (log of rates), or "time travel" wormholes. Dijkstra fails there. Bellman-Ford handles them, and it also answers:</p>
+<ul>
+<li>is there a <strong>negative cycle</strong> (an endless money loop, arbitrage)? which vertices does it make "−∞"?</li>
+<li>systems of <strong>difference constraints</strong> <code>x_v − x_u ≤ w</code>: add edge u → v with weight w; a negative cycle means no solution, otherwise <code>dist</code> is a valid assignment (start from a super-source connected to everyone with weight 0).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> negative weights, "maximise the score along a path" (negate), "is there an infinitely profitable loop", "can the value become arbitrarily large/small", V ≤ 2500 and E ≤ 5000 (O(V·E) must fit).</p>
+<p><strong>Use something else when:</strong> all weights ≥ 0 → Dijkstra (much faster); all-pairs with V ≤ 500 → Floyd-Warshall (also handles negatives).</p>
+<h3>Interface</h3>
+<p>Edges are a list of <code>tuple&lt;int, int, W&gt;</code> = <code>(from, to, weight)</code>, directed.</p>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Call</th>
+<th>Returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>bellman_ford</code></td>
+<td><code>auto res = bellman_ford(n, edges, s)</code></td>
+<td>a struct with three fields</td>
 <td>O(V · E)</td>
+</tr>
+<tr>
+<td><code>res.dist[v]</code></td>
+<td>shortest distance from s (<code>numeric_limits&lt;W&gt;::max()</code> if unreachable) — <strong>meaningless if <code>neg_inf[v]</code></strong></td>
+<td></td>
+</tr>
+<tr>
+<td><code>res.neg_inf[v]</code></td>
+<td><code>true</code> if paths to v can be made arbitrarily cheap (a negative cycle is reachable from s and reaches v)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>res.cycle</code></td>
+<td>vertices of one negative cycle reachable from s, in order (<code>{}</code> if none)</td>
+<td></td>
 </tr>
 </tbody>
 </table>
-<p><strong>Finding any negative cycle in the whole graph</strong> (not just reachable from s): add a new vertex n with 0-weight edges to every vertex and run from n.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Collect edges as <code>(u, v, w)</code> (0-indexed). For undirected edges add both directions — but note an undirected negative edge is itself a negative cycle.</li>
+<li>To <em>maximise</em> a path score, negate every weight and minimise.</li>
+<li>Call <code>bellman_ford</code>, check <code>neg_inf[t]</code> first, then use <code>dist[t]</code>.</li>
+<li>To detect a negative cycle anywhere (not only reachable from s), add a vertex n with 0-weight edges to all others and run from n.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem (score maximisation):</em> rooms 1..n, tunnels with scores (may be negative). Starting at 1, reach n with the maximum total score; print −1 if the score can be made arbitrarily large.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>bellman_ford.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, m;
+    cin &gt;&gt; n &gt;&gt; m;
+    vector&lt;tuple&lt;int, int, long long&gt;&gt; edges;
+    for (int i = 0; i &lt; m; i++) {
+        int a, b; long long score;
+        cin &gt;&gt; a &gt;&gt; b &gt;&gt; score;
+        edges.push_back({a - 1, b - 1, -score});      // maximise score = minimise -score
+    }
+    auto res = bellman_ford(n, edges, 0);
+    if (res.neg_inf[n - 1]) cout &lt;&lt; -1 &lt;&lt; &#x27;\n&#x27;;
+    else cout &lt;&lt; -res.dist[n - 1] &lt;&lt; &#x27;\n&#x27;;
+    cout &lt;&lt; &quot;negative cycle size: &quot; &lt;&lt; res.cycle.size() &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>4 5
+1 2 3
+2 4 -1
+1 3 1
+3 4 5
+2 3 4</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>12
+negative cycle size: 0</pre></div>
+
+<p>(Routes to room 4: 1 → 2 → 4 scores 2, 1 → 3 → 4 scores 6, and 1 → 2 → 3 → 4 scores 3 + 4 + 5 = 12. If you add a tunnel <code>3 3 2</code> — a loop that earns 2 every time — room 4 becomes reachable with an unbounded score, and the program prints −1.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li><code>dist</code> of a <code>neg_inf</code> vertex is not a real distance — always check <code>neg_inf</code> first.</li>
+<li>With V = 10⁵ and E = 2·10⁵, O(V·E) = 2·10¹⁰: far too slow. Bellman-Ford is for small graphs (or SPFA heuristics, which can be hacked).</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Relax everything, many times.</strong> One <em>round</em> relaxes every edge once: <code>dist[v] = min(dist[v], dist[u] + w)</code>. After round k, <code>dist[v]</code> is at most the shortest path using ≤ k edges. A shortest path without cycles has ≤ V − 1 edges, so V − 1 rounds suffice — if there is no negative cycle.</p>
 <p><strong>Detecting a negative cycle.</strong> If something still improves in round V, some shortest "path" has ≥ V edges, i.e. repeats a vertex — it goes around a cycle that lowers the cost: a negative cycle.</p>

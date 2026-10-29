@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,39 +66,154 @@ ul.problems li{margin:.35em 0}
 <h1>Geometry basics (points, vectors, segments, polygons)</h1>
 <p class="lede">Vector arithmetic, cross product, orientation, segment intersection, polygon area, point-in-polygon — exact with integers.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<pre><code class="language-cpp">using P = Point&lt;long long&gt;;          // exact. Use Point&lt;long double&gt; for real coordinates.
-P a(1, 2), b(4, 6);
-a + b;  a - b;  a * 3;  dot(a, b);  cross(a, b);  (b - a).norm2();  (b - a).len();
-orientation(a, b, c);                // +1 left turn (counter-clockwise), -1 right turn, 0 collinear
-on_segment(p, a, b);                 // p on segment ab (endpoints included)
-segments_intersect(a, b, c, d);
-line_intersection(a, b, c, d);       // floating T, lines not parallel
-dist_point_segment(p, a, b);
-polygon_area2(poly);                 // 2 * signed area (positive = counter-clockwise), integer!
-point_in_polygon(p, poly);           // 1 inside, 0 on boundary, -1 outside  (any simple polygon)
-sort(v.begin(), v.end(), angle_less&lt;long long&gt;);   // sort vectors by polar angle, exactly
-</code></pre>
+<p><strong>In one line:</strong> points and vectors with the operations every geometry problem needs — cross/dot products, orientation, segment intersection, polygon area, point-in-polygon, exact angle sorting.</p>
+<h3>When to use it</h3>
+<p>Almost every geometry task reduces to a few questions that the <strong>cross product</strong> answers exactly with integers:</p>
+<ul>
+<li>does the path a → b → c turn left, right, or go straight? (<code>orientation</code>);</li>
+<li>do two segments intersect? does a point lie on a segment?</li>
+<li>the area of a polygon (shoelace formula; integer coordinates give an exact <em>doubled</em> area);</li>
+<li>is a point inside a polygon?</li>
+<li>sort directions by angle without <code>atan2</code> (exact, no precision issues);</li>
+<li>distance from a point to a segment, intersection of two lines (floating point).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> coordinates, "polygon", "segment", "is the point inside", "clockwise", "area", "angle".</p>
+<p><strong>Prefer integers:</strong> with integer input coordinates, use <code>Point&lt;long long&gt;</code> and stay exact as long as possible; switch to <code>Point&lt;long double&gt;</code> only when the answer itself is a real number (distances, intersection points).</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call</th>
+<th>Meaning</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>point ops, orientation, intersection</td>
+<td><code>Point&lt;T&gt; p(x, y)</code></td>
+<td>point / vector (<code>T</code> = <code>long long</code> or <code>long double</code>); <code>p.x</code>, <code>p.y</code>; <code>cin &gt;&gt; p</code>, <code>cout &lt;&lt; p</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>p + q</code>, <code>p − q</code>, <code>p * k</code>, <code>p / k</code>, <code>==</code>, <code>&lt;</code> (by x then y)</td>
+<td>vector arithmetic</td>
 <td>O(1)</td>
 </tr>
 <tr>
-<td><code>polygon_area2</code>, <code>point_in_polygon</code></td>
+<td><code>dot(p, q)</code></td>
+<td>x₁x₂ + y₁y₂ (&gt; 0 same direction, 0 perpendicular)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>cross(p, q)</code></td>
+<td>x₁y₂ − y₁x₂ (&gt; 0: q is counter-clockwise from p)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>cross(o, a, b)</code></td>
+<td><code>cross(a − o, b − o)</code> = twice the signed area of triangle o, a, b</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>orientation(a, b, c)</code></td>
+<td>+1 left turn, −1 right turn, 0 collinear</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>p.norm2()</code>, <code>p.len()</code>, <code>p.perp()</code></td>
+<td>squared length (exact), length (<code>long double</code>), rotated 90° CCW</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>on_segment(p, a, b)</code></td>
+<td>p lies on segment ab (endpoints included)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>segments_intersect(a, b, c, d)</code></td>
+<td>segments ab and cd share at least one point</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>line_intersection(a, b, c, d)</code></td>
+<td>intersection point of lines ab and cd (floating <code>T</code>, lines not parallel)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>dist_point_segment(p, a, b)</code></td>
+<td>distance as <code>long double</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>polygon_area2(poly)</code></td>
+<td>twice the signed area (positive if vertices are counter-clockwise)</td>
 <td>O(n)</td>
+</tr>
+<tr>
+<td><code>point_in_polygon(p, poly)</code></td>
+<td>1 inside, 0 on the boundary, −1 outside (any simple polygon)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>angle_less(a, b)</code></td>
+<td>comparator: sort vectors by polar angle in [0, 2π) exactly</td>
+<td>O(1)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotchas.</strong> Prefer integers: with |coordinates| ≤ 10⁹, differences reach 2·10⁹ and cross products 8·10¹⁸ — that still fits in <code>long long</code> (max ≈ 9.2·10¹⁸), but only just; anything bigger needs <code>__int128</code>. Avoid <code>sqrt</code> and angles (<code>atan2</code>) unless the answer itself is a real number. Floating versions compare with EPS = 1e−9.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Read points as <code>Point&lt;long long&gt;</code> (<code>cin &gt;&gt; p</code> works).</li>
+<li>Use <code>orientation</code> / <code>cross</code> for every "left or right?" decision — never compute angles.</li>
+<li>Divide by 2 only at the very end (e.g. print <code>area2 / 2</code> with <code>.5</code> handling), to stay exact.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> read a polygon and some query points. Print the polygon's area, whether it is given counter-clockwise, the location of each query point, and whether two given segments intersect.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>point.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;Point&lt;long long&gt;&gt; poly(n);
+    for (auto&amp; p : poly) cin &gt;&gt; p;
+    long long a2 = polygon_area2(poly);
+    cout &lt;&lt; llabs(a2) / 2 &lt;&lt; (llabs(a2) % 2 ? &quot;.5&quot; : &quot;&quot;) &lt;&lt; &#x27; &#x27; &lt;&lt; (a2 &gt; 0 ? &quot;ccw&quot; : &quot;cw&quot;) &lt;&lt; &#x27;\n&#x27;;
+    int q;
+    cin &gt;&gt; q;
+    while (q--) {
+        Point&lt;long long&gt; p;
+        cin &gt;&gt; p;
+        int r = point_in_polygon(p, poly);
+        cout &lt;&lt; (r == 1 ? &quot;inside&quot; : r == 0 ? &quot;boundary&quot; : &quot;outside&quot;) &lt;&lt; &#x27;\n&#x27;;
+    }
+    Point&lt;long long&gt; a, b, c, d;
+    cin &gt;&gt; a &gt;&gt; b &gt;&gt; c &gt;&gt; d;
+    cout &lt;&lt; (segments_intersect(a, b, c, d) ? &quot;intersect&quot; : &quot;disjoint&quot;) &lt;&lt; &#x27; &#x27; &lt;&lt; orientation(a, b, c) &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>4
+0 0
+4 0
+4 3
+0 3
+3
+1 1
+4 2
+5 5
+0 0 4 4
+0 4 4 0</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>12 ccw
+inside
+boundary
+outside
+intersect 1</pre></div>
+
+<p>(The 4 × 3 rectangle has area 12; (4, 2) lies on its right edge. The diagonals of the square (0,0)–(4,4) and (0,4)–(4,0) cross at (2, 2); (0, 4) is to the left of the direction (0,0) → (4,4).)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>With |coordinates| ≤ 10⁹, cross products reach 8·10¹⁸ — still inside <code>long long</code> (≈ 9.2·10¹⁸), but only just. Bigger coordinates need <code>__int128</code>.</li>
+<li>Floating versions compare with EPS = 1e−9; scale-dependent problems may need a different EPS.</li>
+<li><code>line_intersection</code> divides by <code>cross(...)</code> — check for parallel lines (cross = 0) first.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Cross product = the turn detector.</strong> For vectors u = (x₁, y₁), v = (x₂, y₂): <code>cross(u, v) = x₁·y₂ − y₁·x₂</code>. It equals |u|·|v|·sin(angle from u to v), so its <strong>sign</strong> says whether v is to the left (+) or right (−) of u, and its <strong>size</strong> is the area of the parallelogram they span. <code>cross(a, b, c) = cross(b − a, c − a)</code> tells if a → b → c turns left.</p>
 <p><strong>Dot product</strong> = |u|·|v|·cos(angle): positive if they point the same general way, 0 if perpendicular. <code>on_segment</code> uses it: p is between a and b iff the vectors p→a and p→b point in opposite directions (dot ≤ 0) and p is collinear.</p>

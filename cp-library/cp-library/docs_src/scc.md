@@ -5,19 +5,89 @@ summary: Group vertices that can all reach each other; the groups form a DAG (co
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.** Directed graphs with cycles where "mutually reachable" vertices behave as one: collapse them, then solve the problem on the resulting DAG (DP, counting sources/sinks). Also the core of 2-SAT.
+**In one line:** groups the vertices of a directed graph into "strongly connected components" — sets where everyone can reach everyone — and gives the DAG between those groups.
 
-```cpp
-SCC scc(adj);
-scc.count;                  // number of components
-scc.comp[v];                // component id, in TOPOLOGICAL order: edge u->v between comps has comp[u] < comp[v]
-scc.groups();               // vertices of each component
-auto dag = scc.condensation(adj);   // DAG over component ids, duplicate edges removed
+### When to use it
+
+In a directed graph with cycles, vertices on a common cycle behave like one big vertex: from any of them you can reach all the others. Collapsing each such group (SCC) to a single node always produces a **DAG** (the *condensation*), and DAGs are easy: topological order, DP, sources and sinks.
+
+- "minimum number of edges to add so everything is reachable from vertex 1" → count source components of the condensation;
+- "choose one vertex per group with minimum cost / count the ways" → per-SCC minimum;
+- "maximum sum collected along a walk where vertices can be revisited" → condense, then DP on the DAG with each SCC's total;
+- 2-SAT is built on SCCs.
+
+**Signals in the statement:** directed graph with cycles, "mutually reachable", "can travel from u to v and back", "minimum checkposts", "collect coins, revisiting allowed".
+
+**Use something else when:** the graph is undirected → connected components (BFS/DSU) or bridges for 2-edge-connectivity; the graph is already a DAG → topological sort.
+
+### Interface
+
+| Call / field | Meaning | Time |
+|---|---|---|
+| `SCC scc(adj)` | compute components (iterative Tarjan) | O(V + E) |
+| `scc.count` | number of components | O(1) |
+| `scc.comp[v]` | component id of v, **in topological order**: for any edge u → v between different components, `comp[u] < comp[v]` | O(1) |
+| `scc.groups()` | `vector<vector<int>>`: vertices of each component, indexed by id | O(V) |
+| `scc.condensation(adj)` | DAG on component ids, duplicate edges removed | O(V + E log E) |
+
+### How to use it, step by step
+
+1. Build the directed graph.
+2. `SCC scc(adj);`
+3. Aggregate per component (sum, min, count) with a loop over vertices using `comp[v]`.
+4. Build `scc.condensation(adj)` and run DP in id order (ids are already topologically sorted, so `for (c = 0; c < count; c++)` processes predecessors first).
+
+### Worked example
+
+*Problem:* each junction has a cost for building a police checkpost. A checkpost at i protects j if i can reach j and j can reach i. Protect all junctions with minimum total cost; print the cost and the number of components, and how many "source" components (with no incoming edge from another component) there are.
+
+```example
+// paste: scc
+int main() {
+    int n, m;
+    cin >> n >> m;
+    vector<long long> cost(n);
+    for (auto& c : cost) cin >> c;
+    vector<vector<int>> adj(n);
+    for (int i = 0; i < m; i++) {
+        int a, b;
+        cin >> a >> b;
+        adj[a - 1].push_back(b - 1);
+    }
+    SCC scc(adj);
+    vector<long long> cheapest(scc.count, LLONG_MAX);
+    for (int v = 0; v < n; v++) cheapest[scc.comp[v]] = min(cheapest[scc.comp[v]], cost[v]);
+    cout << accumulate(cheapest.begin(), cheapest.end(), 0LL) << ' ' << scc.count << '\n';
+    auto dag = scc.condensation(adj);
+    vector<int> indeg(scc.count, 0);
+    for (int c = 0; c < scc.count; c++) for (int d : dag[c]) indeg[d]++;
+    cout << count(indeg.begin(), indeg.end(), 0) << '\n';
+}
 ```
 
-| | Time |
-|---|---|
-| build | O(V + E), no recursion |
+```input
+5 6
+4 7 2 9 1
+1 2
+2 3
+3 1
+3 4
+4 5
+5 4
+```
+
+```output
+3 2
+1
+```
+
+(Components {1, 2, 3} with cheapest cost 2 and {4, 5} with cheapest cost 1.)
+
+### Gotchas
+
+- Component ids are **topological** here (many other implementations give the reverse) — this matters for 2-SAT and DAG DP.
+- Self-loops don't change components; a single vertex with no cycle is its own component.
+- The implementation is iterative, so 10⁶-vertex chains don't overflow the stack.
 
 ## Part 2 — How it works inside
 

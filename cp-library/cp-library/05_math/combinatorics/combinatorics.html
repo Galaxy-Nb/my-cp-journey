@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,41 +66,142 @@ ul.problems li{margin:.35em 0}
 <h1>Combinatorics (n choose k mod p)</h1>
 <p class="lede">Factorials, inverse factorials, C(n, k), permutations, Catalan, stars and bars — O(1) per query; Lucas for huge n.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<pre><code class="language-cpp">// Requires ModInt (05_math/modint/modint.cpp)
-using mint = ModInt&lt;1000000007&gt;;
-Combinatorics&lt;mint&gt; comb(2000000);     // precompute up to N (choose N &gt;= largest n you will use)
-comb.C(n, k);                          // n choose k (0 if k &lt; 0 or k &gt; n)
-comb.P(n, k);                          // n! / (n-k)!
-comb.fact[n];  comb.inv_fact[n];  comb.inv(n);   // n!, 1/n!, 1/n
-comb.catalan(n);                       // C(2n, n) / (n + 1)
-comb.stars_and_bars(n, k);             // ways to put n identical balls into k boxes = C(n+k-1, k-1)
-lucas(n, k, p);                        // C(n, k) mod small prime p, n and k up to 1e18
-</code></pre>
+<p><strong>In one line:</strong> after an O(N) precomputation, gives "n choose k", permutations and related counts modulo a prime in O(1) each.</p>
+<h3>When to use it</h3>
+<p>Counting problems are built from a handful of formulas:</p>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Question</th>
+<th>Formula</th>
+<th>Call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ways to choose k items out of n (order irrelevant)</td>
+<td>n! / (k!(n−k)!)</td>
+<td><code>C(n, k)</code></td>
+</tr>
+<tr>
+<td>ways to arrange k of n items in order</td>
+<td>n! / (n−k)!</td>
+<td><code>P(n, k)</code></td>
+</tr>
+<tr>
+<td>ways to put n identical balls into k boxes</td>
+<td>C(n + k − 1, k − 1)</td>
+<td><code>stars_and_bars(n, k)</code></td>
+</tr>
+<tr>
+<td>lattice paths from (0,0) to (a,b) with right/up steps</td>
+<td>C(a + b, a)</td>
+<td><code>C(a + b, a)</code></td>
+</tr>
+<tr>
+<td>balanced bracket sequences with n pairs, binary trees with n nodes</td>
+<td>C(2n, n) / (n+1)</td>
+<td><code>catalan(n)</code></td>
+</tr>
+<tr>
+<td>C(n, k) mod a small prime p, n up to 10¹⁸</td>
+<td>Lucas' theorem</td>
+<td><code>lucas(n, k, p)</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Signals in the statement:</strong> "number of ways", "number of sequences/paths/subsets", modulo a prime, n up to 10⁶; inclusion–exclusion sums with binomials.</p>
+<h3>Interface</h3>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Meaning</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>constructor</td>
+<td><code>Combinatorics&lt;mint&gt; comb(N)</code></td>
+<td>precompute factorials and inverse factorials up to N</td>
 <td>O(N)</td>
 </tr>
 <tr>
-<td><code>C</code>, <code>P</code>, <code>inv</code>, <code>catalan</code></td>
+<td><code>comb.C(n, k)</code></td>
+<td>binomial coefficient; <strong>0</strong> if k &lt; 0, k &gt; n or n &lt; 0</td>
 <td>O(1)</td>
 </tr>
 <tr>
-<td><code>lucas</code></td>
-<td>O(p · log_p n) worst case per call (p small)</td>
+<td><code>comb.P(n, k)</code></td>
+<td>number of ordered selections; 0 if invalid</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>comb.fact[n]</code>, <code>comb.inv_fact[n]</code></td>
+<td>n! and 1/n!</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>comb.inv(n)</code></td>
+<td>1/n for 1 ≤ n ≤ N</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>comb.catalan(n)</code></td>
+<td>n-th Catalan number (needs 2n ≤ N)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>comb.stars_and_bars(n, k)</code></td>
+<td>ways to put n identical balls into k boxes (needs n + k − 1 ≤ N)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>lucas(n, k, p)</code></td>
+<td>C(n, k) mod p for a <strong>small prime</strong> p and huge n, k (plain <code>long long</code>, no ModInt)</td>
+<td>O(p · log_p n)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotcha.</strong> The modulus must be prime and larger than N (otherwise N! ≡ 0 and inverses don't exist).</p>
-</blockquote>
+<p><strong>Requires:</strong> <code>ModInt</code> (<code>05_math/modint/modint.cpp</code>).</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li><code>using mint = ModInt&lt;1000000007&gt;;</code></li>
+<li>Find the largest n you will plug into C (careful with <code>C(2n, n)</code> or <code>C(n + k − 1, ...)</code>), and create <code>Combinatorics&lt;mint&gt; comb(that bound)</code> once — not per test case.</li>
+<li>Use <code>C</code>, <code>P</code> etc. in your formulas; they return <code>mint</code>.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> for each test "n k" print C(n, k), the number of paths in an n × k grid from one corner to the opposite (C(n + k, n)), and the k-th Catalan number.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>modint.cpp</code>, <code>combinatorics.cpp</code></p><pre><code class="language-cpp">int main() {
+    using mint = ModInt&lt;1000000007&gt;;
+    Combinatorics&lt;mint&gt; comb(2000000);          // once, before the tests
+    int t;
+    cin &gt;&gt; t;
+    while (t--) {
+        int n, k;
+        cin &gt;&gt; n &gt;&gt; k;
+        cout &lt;&lt; comb.C(n, k) &lt;&lt; &#x27; &#x27; &lt;&lt; comb.C(n + k, n) &lt;&lt; &#x27; &#x27; &lt;&lt; comb.catalan(k) &lt;&lt; &#x27;\n&#x27;;
+    }
+    cout &lt;&lt; lucas(1000000000000LL, 3, 7) &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>3
+5 2
+10 0
+3 5</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>10 21 2
+1 1 1
+0 56 42
+0</pre></div>
+
+<p>(C(3, 5) = 0 because you can't choose 5 of 3; the last line is C(10¹², 3) mod 7 via Lucas.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>N must be ≥ every n passed to <code>C</code>; going past it reads outside the arrays.</li>
+<li>The modulus must be a prime larger than N.</li>
+<li><code>C(n, k)</code> with k &gt; n returns 0 (convenient in inclusion–exclusion sums).</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Formula.</strong> C(n, k) = n! / (k! (n−k)!). Division mod p means multiplying by inverses, so we precompute <code>fact[i] = i!</code> and <code>inv_fact[i] = 1 / i!</code>.</p>
 <p><strong>Inverse factorials in O(N) total.</strong> Computing each inverse with a pow would be O(N log p). Instead compute only <code>inv_fact[N] = 1 / N!</code> with one pow, then go down: <code>1/(i−1)! = i · (1/i!)</code>. So every step is a single multiplication.</p>

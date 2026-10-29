@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,40 +66,106 @@ ul.problems li{margin:.35em 0}
 <h1>String hashing (rolling hash)</h1>
 <p class="lede">Compare any two substrings in O(1) after O(n) preprocessing; mod 2⁶¹−1 with a random base (hack-proof).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Fast substring equality: find repeats, compare a substring to its reverse (palindromes), count distinct substrings of a fixed length, longest common prefix by binary search, concatenations.</p>
-<pre><code class="language-cpp">StringHash h(s);                    // s: string or vector&lt;int&gt;
-h.get(l, r);                        // hash of s[l..r)
-h.get(a, a + len) == h.get(b, b + len);     // substring equality
-StringHash::combine(h1, h2, len2);  // hash of (string with hash h1) + (string with hash h2, length len2)
-lcp(h, i, h2, j);                   // longest common prefix of s[i..] and t[j..], O(log n)
-// palindrome check of s[l..r): build StringHash rh(reversed s) and compare
-//   h.get(l, r) == rh.get(n - r, n - l)
-</code></pre>
+<p><strong>In one line:</strong> turns every substring into a number (its hash) so that "are these two substrings equal?" is answered in O(1) after O(n) preparation.</p>
+<h3>When to use it</h3>
+<p>Comparing two substrings character by character costs O(length). With prefix hashes, each comparison is a single number comparison. That makes many string problems simple and fast:</p>
+<ul>
+<li>does a pattern occur at position i? (compare hashes — an alternative to KMP);</li>
+<li>count <strong>distinct substrings of a fixed length</strong> (put hashes in a set);</li>
+<li>is s[l..r) a palindrome? (compare with the hash of the reversed string);</li>
+<li>longest common prefix of two suffixes by binary search (<code>lcp</code>) → compare substrings lexicographically, suffix-array-like tricks;</li>
+<li>longest repeated / common substring with binary search on the length;</li>
+<li>hashing concatenations (<code>combine</code>), e.g. when merging words.</li>
+</ul>
+<p><strong>Signals in the statement:</strong> many substring comparisons, n up to 10⁶, "distinct substrings of length k", palindromic substrings with queries, "is the string periodic".</p>
+<p><strong>Use something else when:</strong> you need guaranteed-exact matching (prefix function / Z-function are deterministic); very many patterns at once → Aho-Corasick.</p>
+<h3>Interface</h3>
+<p>Positions are 0-indexed, ranges half-open <code>[l, r)</code>. Works for <code>std::string</code> and <code>vector&lt;int/long long&gt;</code> (e.g. arrays of numbers).</p>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call</th>
+<th>Meaning</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>build</td>
+<td><code>StringHash h(s)</code></td>
+<td>prefix hashes of s (mod 2⁶¹ − 1, random base chosen once per run)</td>
 <td>O(n)</td>
 </tr>
 <tr>
-<td><code>get</code>, <code>combine</code> (with cached powers)</td>
+<td><code>h.get(l, r)</code></td>
+<td>hash of s[l..r) (an <code>unsigned long long</code>)</td>
 <td>O(1)</td>
 </tr>
 <tr>
-<td><code>lcp</code></td>
+<td><code>h.get(l1, r1) == h.get(l2, r2)</code></td>
+<td>substring equality (for equal lengths) — also across different <code>StringHash</code> objects</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>h.size()</code></td>
+<td>length of s</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>StringHash::combine(ha, hb, len_b)</code></td>
+<td>hash of the concatenation of strings with hashes ha and hb (hb's string has length len_b)</td>
+<td>O(log len_b)</td>
+</tr>
+<tr>
+<td><code>lcp(h1, i, h2, j)</code></td>
+<td>length of the longest common prefix of s1[i..] and s2[j..]</td>
 <td>O(log n)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotchas.</strong> Hashes can collide in theory; with modulus 2⁶¹−1 and a random base the chance is ≈ n²/2⁶¹ — negligible. Different <code>StringHash</code> objects share the same base, so you can compare hashes across strings.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Build <code>StringHash h(s);</code> (and <code>StringHash rh(reversed s)</code> for palindrome checks).</li>
+<li>Convert 1-indexed inclusive ranges to <code>[l − 1, r)</code>.</li>
+<li>Compare hashes of equal-length pieces. For palindromes, s[l..r) is a palindrome iff <code>h.get(l, r) == rh.get(n − r, n − l)</code>.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> string s and q queries "l1 r1 l2 r2" (1-indexed, inclusive): are the two substrings equal? Then print the number of distinct substrings of length 3, whether s is a palindrome, and the LCP of s and its suffix starting at position 5.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>string_hashing.cpp</code></p><pre><code class="language-cpp">int main() {
+    string s;
+    int q;
+    cin &gt;&gt; s &gt;&gt; q;
+    int n = s.size();
+    StringHash h(s);
+    while (q--) {
+        int l1, r1, l2, r2;
+        cin &gt;&gt; l1 &gt;&gt; r1 &gt;&gt; l2 &gt;&gt; r2;
+        bool eq = (r1 - l1 == r2 - l2) &amp;&amp; h.get(l1 - 1, r1) == h.get(l2 - 1, r2);
+        cout &lt;&lt; (eq ? &quot;equal&quot; : &quot;different&quot;) &lt;&lt; &#x27;\n&#x27;;
+    }
+    set&lt;unsigned long long&gt; seen;
+    for (int i = 0; i + 3 &lt;= n; i++) seen.insert(h.get(i, i + 3));
+    string rev(s.rbegin(), s.rend());
+    StringHash rh(rev);
+    cout &lt;&lt; seen.size() &lt;&lt; &#x27; &#x27; &lt;&lt; (h.get(0, n) == rh.get(0, n) ? &quot;palindrome&quot; : &quot;not palindrome&quot;) &lt;&lt; &#x27; &#x27;
+         &lt;&lt; lcp(h, 0, h, 4) &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>abacaba 3
+1 3 5 7
+2 3 4 5
+1 1 7 7</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>equal
+different
+equal
+4 palindrome 3</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>Hash equality can in theory be a collision; with a 61-bit modulus and a random base the probability is about n²/2⁶¹ — negligible even for 10⁶-length strings.</li>
+<li>Compare only substrings of the <strong>same length</strong> (different lengths can share a hash value).</li>
+<li>Don't use fixed small bases/moduli (like 31 mod 10⁹+7) on Codeforces — those get hacked; this implementation is safe.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>A string as a number.</strong> Read the string as digits of a number in base B: "abc" → a·B² + b·B + c, computed modulo a big prime M. Equal strings give equal numbers; different strings almost never do (if B is random).</p>
 <p><strong>Prefix hashes.</strong> <code>pre[i]</code> = hash of the first i characters, built by <code>pre[i+1] = pre[i]·B + s[i]</code>. The hash of s[l..r) is <code>pre[r] − pre[l]·B^(r−l)</code>: shift the prefix up by the length so it lines up, then subtract — exactly like extracting digits 3–5 of a decimal number: 12345678 − 12·10⁶ = 345678 → take the top part.</p>

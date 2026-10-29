@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,38 +66,138 @@ ul.problems li{margin:.35em 0}
 <h1>Maximum flow (Dinic) and minimum cut</h1>
 <p class="lede">Push as much &quot;water&quot; as possible from s to t through capacitated edges; the bottleneck is the minimum cut.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Max flow models a surprising number of problems: matchings, assigning people to jobs with limits, edge/vertex-disjoint paths, min cut ("cheapest way to separate s from t"), project selection (take projects with profits, pay for required tools).</p>
-<pre><code class="language-cpp">Dinic&lt;long long&gt; mf(n);
-int id = mf.add_edge(u, v, cap);     // directed. Undirected edge: also add (v, u, cap)
-long long f = mf.max_flow(s, t);     // optionally max_flow(s, t, limit)
-mf.flow_on(id);                      // flow on that edge
-vector&lt;bool&gt; S = mf.min_cut_side();  // S side of a minimum cut (after max_flow)
-</code></pre>
+<p><strong>In one line:</strong> computes the maximum amount of "flow" that can be pushed from a source s to a sink t through edges with capacities — and the cheapest set of edges that cuts s from t.</p>
+<h3>When to use it</h3>
+<p>Imagine water pipes: each pipe (edge) carries at most <code>cap</code> litres per second, water can't pile up at junctions, and you want the most water from s to t. Surprisingly many problems are this in disguise once you build the right graph:</p>
 <table>
 <thead>
 <tr>
-<th>Graph</th>
+<th>Problem shape</th>
+<th>Flow model</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>assign people to jobs, each person ≤ a jobs, each job ≤ b people</td>
+<td>s → person (cap a), person → job (cap 1), job → t (cap b)</td>
+</tr>
+<tr>
+<td>maximum number of edge-disjoint paths s → t</td>
+<td>every edge cap 1</td>
+</tr>
+<tr>
+<td>vertex-disjoint paths / vertex capacities</td>
+<td>split v into <code>v_in → v_out</code> with the capacity</td>
+</tr>
+<tr>
+<td><strong>minimum cut</strong>: cheapest way to separate s from t (delete edges with costs)</td>
+<td>capacities = costs; answer = max flow</td>
+</tr>
+<tr>
+<td><strong>project selection</strong>: take projects (profit) that require tools (cost)</td>
+<td>s → project (profit), project → tool (∞), tool → t (cost); answer = Σprofits − max flow</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Signals in the statement:</strong> "maximum number of pairs/assignments with limits", "minimum cost to disconnect", "each item used at most k times", small-ish graphs (V ≤ a few thousand, E ≤ ~10⁵).</p>
+<p><strong>Use something else when:</strong> plain bipartite matching with unit capacities → Hopcroft-Karp (simpler, same speed); costs per unit of flow → min-cost flow.</p>
+<h3>Interface</h3>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>What it does / returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>general</td>
-<td>O(V² E), much faster in practice</td>
+<td><code>Dinic&lt;Cap&gt; mf(n)</code></td>
+<td>empty network with vertices 0..n−1; <code>Cap</code> = <code>int</code> / <code>long long</code></td>
+<td>O(n)</td>
 </tr>
 <tr>
-<td>unit capacities</td>
-<td>O(E √V) (bipartite matching)</td>
+<td><code>int id = mf.add_edge(u, v, cap)</code></td>
+<td>directed edge u → v with capacity <code>cap</code>; returns the edge's id (0, 1, 2, …). For an undirected edge, add both directions</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>mf.max_flow(s, t)</code></td>
+<td>pushes the maximum flow and returns its value. Optional 3rd argument: stop once this much flow is reached</td>
+<td>O(V²E), much faster in practice; O(E√V) on unit graphs</td>
+</tr>
+<tr>
+<td><code>mf.flow_on(id)</code></td>
+<td>flow currently on edge <code>id</code> (after <code>max_flow</code>)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>mf.min_cut_side()</code></td>
+<td><code>vector&lt;bool&gt;</code>: <code>true</code> for vertices on s's side of a minimum cut (call after <code>max_flow</code>)</td>
+<td>O(V + E)</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Modelling tricks.</strong> Vertex capacity → split v into v_in → v_out with that capacity. Many sources/sinks → a super-source/super-sink. Lower bounds and costs → see min-cost flow.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Number every vertex, including extra ones you invent (source, sink, "person" nodes, "job" nodes). Keep a little table of which index means what.</li>
+<li>Add edges with capacities; use a big number (e.g. <code>1e18</code> or <code>INT_MAX</code>) for "infinite".</li>
+<li><code>max_flow(s, t)</code>.</li>
+<li>To recover the assignment, check <code>flow_on(id)</code> for the edges you care about. To list the cut edges: edges u → v with <code>side[u] &amp;&amp; !side[v]</code>.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> n students and m projects. Student i may join some projects; each student joins at most one project and project j takes at most <code>c_j</code> students. Maximise the number of placed students and print who goes where.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>dinic.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, m;
+    cin &gt;&gt; n &gt;&gt; m;
+    // vertices: 0..n-1 students, n..n+m-1 projects, S = n+m, T = n+m+1
+    int S = n + m, T = n + m + 1;
+    Dinic&lt;int&gt; mf(n + m + 2);
+    for (int j = 0; j &lt; m; j++) { int c; cin &gt;&gt; c; mf.add_edge(n + j, T, c); }
+    vector&lt;pair&lt;int, int&gt;&gt; wish;          // (edge id, project) for each student-project edge
+    vector&lt;int&gt; owner;
+    for (int i = 0; i &lt; n; i++) {
+        mf.add_edge(S, i, 1);
+        int k;
+        cin &gt;&gt; k;
+        while (k--) {
+            int j;
+            cin &gt;&gt; j;
+            wish.push_back({mf.add_edge(i, n + j - 1, 1), j});
+            owner.push_back(i);
+        }
+    }
+    cout &lt;&lt; mf.max_flow(S, T) &lt;&lt; &#x27;\n&#x27;;
+    for (size_t e = 0; e &lt; wish.size(); e++)
+        if (mf.flow_on(wish[e].first) == 1) cout &lt;&lt; &quot;student &quot; &lt;&lt; owner[e] + 1 &lt;&lt; &quot; -&gt; project &quot; &lt;&lt; wish[e].second &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>3 2
+1 2
+2 1 2
+1 1
+1 2</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>3
+student 1 -&gt; project 2
+student 2 -&gt; project 1
+student 3 -&gt; project 2</pre></div>
+
+<p>(Student 2 can only take project 1, whose capacity is 1, so student 1 must go to project 2 together with student 3.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>Edge ids from <code>add_edge</code> count only your edges (reverse edges are hidden), so <code>flow_on(id)</code> uses the same ids.</li>
+<li>"Infinite" capacity must not overflow when added: with <code>long long</code>, <code>1e18</code> is safe; with <code>int</code>, use <code>1e9</code>.</li>
+<li>Max flow gives the <em>value</em> of the min cut; to <em>list</em> the cut use <code>min_cut_side()</code>.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Flow.</strong> Each edge carries flow ≤ capacity; at every vertex except s and t, inflow = outflow.</p>
 <p><strong>Residual graph.</strong> If an edge u→v with capacity c carries flow f, we can still push c − f more forward, <em>and</em> we can push up to f <strong>backwards</strong> (cancel some of it). Every edge is stored with a reverse twin (<code>id</code> and <code>id ^ 1</code>) holding that backward capacity. Augmenting paths in the residual graph can therefore "reroute" earlier decisions — that's what makes greedy augmentation optimal.</p>
-<p><strong>Dinic's phases.</strong>
-1. <strong>BFS</strong> from s on edges with remaining capacity, recording <code>level</code> (distance from s). If t is unreachable, stop: the flow is maximum.
-2. <strong>Blocking flow</strong>: DFS only along edges going from level L to L+1, pushing flow along shortest paths until none remain. The <code>iter[v]</code> pointer remembers which edges of v are already exhausted, so each edge is skipped at most once per phase.</p>
+<p><strong>Dinic's phases.</strong></p>
+<ol>
+<li><strong>BFS</strong> from s on edges with remaining capacity, recording <code>level</code> (distance from s). If t is unreachable, stop: the flow is maximum.</li>
+<li><strong>Blocking flow</strong>: DFS only along edges going from level L to L+1, pushing flow along shortest paths until none remain. The <code>iter[v]</code> pointer remembers which edges of v are already exhausted, so each edge is skipped at most once per phase.</li>
+</ol>
 <p>After each phase the s–t distance in the residual graph strictly increases, so there are at most V phases.</p>
 <p><strong>Max-flow = min-cut.</strong> When the algorithm stops, let S = vertices reachable from s in the residual graph. Every edge from S to outside is saturated and every edge back carries no flow, so the flow equals the total capacity of edges leaving S — a cut. No flow can exceed any cut, so both are optimal. <code>min_cut_side()</code> returns this S.</p>
 <h2><span class="part">Practice</span>Practice problems</h2>

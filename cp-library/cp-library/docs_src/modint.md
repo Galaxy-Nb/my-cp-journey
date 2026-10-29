@@ -5,26 +5,80 @@ summary: A number type that automatically stays "mod p" — write normal formula
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.** "Print the answer modulo 10⁹+7 / 998244353" — i.e. almost every counting problem.
+**In one line:** a number type that automatically keeps every result "modulo p", so you can write normal formulas (including division) and never forget a `% MOD`.
 
-```cpp
-using mint = ModInt<998244353>;     // or ModInt<1000000007>
-mint a = 5, b = -3;                 // negative values are fine
-mint c = a * b + a / b - 1;         // + - * / all work; division needs a PRIME modulus
-c.pow(1000000000000LL);  c.inv();  c.val();
-cin >> a;  cout << c << '\n';
+### When to use it
 
-DynamicModInt::set_mod(m);          // modulus known only at runtime (from input)
-DynamicModInt x = 7;  x.inv();      // inverse via extended Euclid: works for any m if gcd(x, m) = 1
+Counting problems often have astronomically large answers (number of paths, arrangements, probabilities), so the statement asks for the answer **modulo** a prime, usually 10⁹ + 7 or 998244353. Doing `% MOD` by hand after every operation is error-prone (forgotten mods, negative results, overflow in `a * b`). `ModInt` does it for you, and also supports **division**, which is not obvious modulo p.
+
+It is also the standard way to output **probabilities/expected values as fractions**: "print P · Q⁻¹ mod p" simply means compute the fraction with `ModInt` and print it.
+
+**Signals in the statement:** "print the answer modulo 10⁹+7 / 998244353", "the answer can be represented as P/Q, print P·Q⁻¹ mod …".
+
+**Use `DynamicModInt`** when the modulus comes from the input (it may even be non-prime, then division works only for numbers coprime to it).
+
+### Interface
+
+| Call | Meaning | Time |
+|---|---|---|
+| `using mint = ModInt<998244353>;` | choose the (prime) modulus at compile time | |
+| `mint a = x;` | from any integer, also negative or ≥ MOD (`mint(-1)` = MOD − 1) | O(1) |
+| `a + b`, `a - b`, `a * b`, `a / b`, `-a`, `+=`, `-=`, `*=`, `/=`, `==`, `!=` | modular arithmetic; division requires b ≢ 0 | O(1); `/` is O(log MOD) |
+| `a.pow(e)` | aᵉ for `long long` e (negative e = inverse power) | O(log e) |
+| `a.inv()` | 1 / a | O(log MOD) |
+| `a.val()` | the value in `[0, MOD)` as an `unsigned` | O(1) |
+| `cin >> a`, `cout << a` | read / print | |
+| `DynamicModInt::set_mod(m)` | set the runtime modulus (before creating values) | |
+| `DynamicModInt x = 5;` | same interface as `ModInt` | |
+
+### How to use it, step by step
+
+1. `using mint = ModInt<1000000007>;` (exactly the modulus from the statement).
+2. Declare your DP arrays / answers as `mint` instead of `long long`.
+3. Write formulas normally. For fractions, `mint(p) / mint(q)`.
+4. Print with `cout << ans` (or `ans.val()`).
+
+### Worked example
+
+*Problem:* print (a + b) · c, then a / b, then 2¹⁰⁰⁰, then the probability of getting exactly 1 head in 3 fair coin tosses (3/8), all modulo 10⁹ + 7.
+
+```example
+// paste: modint
+int main() {
+    using mint = ModInt<1000000007>;
+    long long a, b, c;
+    cin >> a >> b >> c;
+    mint A = a, B = b, C = c;
+    cout << (A + B) * C << '\n';
+    cout << A / B << '\n';                       // the x with x * b ≡ a (mod p)
+    cout << mint(2).pow(1000) << '\n';
+    mint prob = mint(3) / mint(8);
+    cout << prob << ' ' << (prob * 8).val() << '\n';   // multiplying back gives 3
+    DynamicModInt::set_mod(10);
+    DynamicModInt x = 7;
+    cout << x * x << ' ' << x.inv() << '\n';     // 49 mod 10 = 9, 7*3 = 21 ≡ 1
+}
 ```
 
-| Operation | Time |
-|---|---|
-| `+ − *` | O(1) |
-| `/`, `inv` | O(log MOD) |
-| `pow(e)` | O(log e) |
+```input
+1000000006 3 5
+```
 
-> **Gotchas.** `mint(a) / mint(b)` is only meaningful if `b` is not a multiple of the (prime) modulus. Read big inputs as `long long` before converting. For ModInt, `==` compares residues, so `mint(p) == mint(0)`.
+```output
+10
+666666671
+688423210
+375000003 3
+9 3
+```
+
+(1000000006 ≡ −1, so a / b is the inverse of −3: indeed 666666671 · 3 ≡ −1. The fraction 3/8 is stored as 375000003, and multiplying it by 8 gives back 3.)
+
+### Gotchas
+
+- `mint(a) / mint(0)` is meaningless (no inverse); with a prime modulus everything else is fine.
+- Comparisons like `<` are not defined on purpose — residues have no meaningful order.
+- To get the value as a normal integer (e.g. for an index), use `.val()`.
 
 ## Part 2 — How it works inside
 

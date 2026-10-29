@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,40 +66,125 @@ ul.problems li{margin:.35em 0}
 <h1>Aho-Corasick (multi-pattern matching)</h1>
 <p class="lede">Search for many patterns at once in O(text + total pattern length); an automaton for DP over &quot;avoid these words&quot;.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Many patterns, one (or many) texts: count occurrences of each pattern, check if any forbidden word appears, DP "number of strings of length n containing/avoiding these words" (states = automaton nodes).</p>
-<pre><code class="language-cpp">AhoCorasick&lt;26, 'a'&gt; ac;
-int id = ac.add(pattern);         // ids 0, 1, 2, ...
-ac.build();                       // call once after adding everything
-vector&lt;long long&gt; c = ac.count_each(text);   // c[id] = occurrences of pattern id
-long long total = ac.count_total(text);      // occurrences of all patterns together
-// automaton for DP:
-ac.go[state][c];      // next state after reading letter c (always defined after build)
-ac.link[state];       // suffix link
-ac.out_count[state];  // number of patterns ending here, including via suffix links
-ac.terminal[state];   // pattern ids ending exactly at this node
-</code></pre>
+<p><strong>In one line:</strong> builds one automaton from many patterns, then scans a text once and finds <strong>all occurrences of all patterns</strong> in O(text + total pattern length).</p>
+<h3>When to use it</h3>
+<p>Running KMP once per pattern costs O(k · |text|) for k patterns. Aho-Corasick handles them together:</p>
+<ul>
+<li>count how many times each of many words appears in a text;</li>
+<li>check whether a text contains any "forbidden" word;</li>
+<li><strong>DP over strings that avoid / must contain some words</strong>: the automaton's states are "how much of some pattern we're currently matching", so dp[length][state] counts strings (often combined with matrix power for huge lengths);</li>
+<li>for each position of the text, how many patterns end there (<code>out_count</code>).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "a dictionary of patterns" with total length up to 10⁵–10⁶, "count occurrences of each", "strings of length n that contain none of the given words".</p>
+<p><strong>Use something else when:</strong> one pattern → KMP / Z / hashing; patterns arrive online → harder (not this tool).</p>
+<h3>Interface</h3>
+<p>Alphabet is a template parameter: <code>AhoCorasick&lt;26, 'a'&gt;</code> for lowercase letters.</p>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Call / field</th>
+<th>Meaning</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>add</code></td>
-<td>O(length)</td>
+<td><code>AhoCorasick&lt;26, 'a'&gt; ac;</code></td>
+<td>empty automaton</td>
+<td></td>
 </tr>
 <tr>
-<td><code>build</code></td>
-<td>O(nodes · ALPHA)</td>
-</tr>
-<tr>
-<td><code>count_each</code>, <code>count_total</code></td>
+<td><code>int id = ac.add(p)</code></td>
+<td>add pattern p; ids are 0, 1, 2, … (duplicates get separate ids)</td>
 <td>O(</td>
+</tr>
+<tr>
+<td><code>ac.build()</code></td>
+<td>finish construction — call once after all <code>add</code>s</td>
+<td>O(states · ALPHA)</td>
+</tr>
+<tr>
+<td><code>ac.count_each(text)</code></td>
+<td><code>vector&lt;long long&gt;</code>: occurrences of every pattern id in text (overlaps counted)</td>
+<td>O(</td>
+</tr>
+<tr>
+<td><code>ac.count_total(text)</code></td>
+<td>total number of occurrences of all patterns</td>
+<td>O(</td>
+</tr>
+<tr>
+<td><code>ac.go[v][c]</code></td>
+<td>next state from state v on letter index c (always defined after <code>build</code>)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>ac.link[v]</code></td>
+<td>suffix link (longest proper suffix that is also a trie node)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>ac.out_count[v]</code></td>
+<td>number of patterns that end when reaching state v (including via suffix links)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>ac.terminal[v]</code></td>
+<td>ids of patterns ending exactly at node v</td>
+<td></td>
 </tr>
 </tbody>
 </table>
+<p>State 0 is the root (empty string).</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li><code>add</code> every pattern, then <code>build()</code>.</li>
+<li>For counting, call <code>count_each(text)</code>.</li>
+<li>For DP: states are 0..<code>go.size()−1</code>; transition <code>v → go[v][c]</code>; a state is "bad" if <code>out_count[v] &gt; 0</code> (it completes some pattern).</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> given k patterns and a text, print how many times each pattern occurs, the total, and the number of strings of length 3 over {a, b} that contain no pattern (a small DP over the automaton).</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>aho_corasick.cpp</code></p><pre><code class="language-cpp">int main() {
+    int k;
+    cin &gt;&gt; k;
+    AhoCorasick&lt;26, &#x27;a&#x27;&gt; ac;
+    for (int i = 0; i &lt; k; i++) { string p; cin &gt;&gt; p; ac.add(p); }
+    ac.build();
+    string text;
+    cin &gt;&gt; text;
+    for (long long c : ac.count_each(text)) cout &lt;&lt; c &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &quot;| total &quot; &lt;&lt; ac.count_total(text) &lt;&lt; &#x27;\n&#x27;;
+    int S = ac.go.size();
+    vector&lt;long long&gt; dp(S, 0);
+    dp[0] = 1;
+    for (int len = 0; len &lt; 3; len++) {
+        vector&lt;long long&gt; nd(S, 0);
+        for (int v = 0; v &lt; S; v++)
+            for (int c = 0; c &lt; 2; c++) {                // letters &#x27;a&#x27; and &#x27;b&#x27;
+                int u = ac.go[v][c];
+                if (ac.out_count[u] == 0) nd[u] += dp[v];
+            }
+        dp = nd;
+    }
+    cout &lt;&lt; accumulate(dp.begin(), dp.end(), 0LL) &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>3
+ab
+bab
+bb
+abababb</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>3 2 1 | total 6
+2</pre></div>
+
+<p>(In "abababb": "ab" occurs at positions 1, 3, 5, "bab" at 2 and 4, "bb" at 6. For the DP: avoiding "ab" and "bb" means no letter may be followed by 'b', so the only strings of length 3 are "aaa" and "baa".)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>Characters must be in <code>[BASE, BASE + ALPHA)</code>.</li>
+<li>Memory: states × ALPHA ints — 10⁶ total pattern length × 26 ≈ 104 MB.</li>
+<li><code>count_each</code> counts overlapping occurrences; identical patterns each get the full count.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Start with a trie</strong> of all patterns. Reading the text, we want to stay at the node for the <strong>longest suffix of what we've read</strong> that is also a prefix of some pattern.</p>
 <p><strong>Suffix links.</strong> For node v (string w), <code>link[v]</code> is the node for the longest proper suffix of w that is in the trie. It's KMP's failure function generalised to many patterns. Computed by BFS (shallow nodes first): the link of child <code>go[v][c]</code> is <code>go[link[v]][c]</code>.</p>

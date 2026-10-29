@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,35 +66,106 @@ ul.problems li{margin:.35em 0}
 <h1>Coordinate compression</h1>
 <p class="lede">Replace huge or negative values by their rank 0..k-1 so they can index arrays and Fenwick trees.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Values go up to 10⁹ (or are negative / doubles), but only their <strong>order</strong> matters. Compression maps them to <code>0..k−1</code> so you can use them as array indices.</p>
-<pre><code class="language-cpp">Compressor&lt;long long&gt; cp(a);   // or: Compressor&lt;int&gt; cp; cp.add(x); ...; cp.build();
-int id = cp.get(x);            // rank of x (x must have been added)
-cp[id];                        // original value back
-cp.size();                     // number of distinct values
-cp.lower(x);  cp.upper(x);     // #distinct values &lt; x, &lt;= x  (x need not be added)
-vector&lt;int&gt; b = cp.compress(a);
-</code></pre>
+<p><strong>In one line:</strong> renames values (huge, negative, non-integer…) to 0, 1, 2, … while keeping their order, so they can be used as array indices.</p>
+<h3>When to use it</h3>
+<p>Many structures (Fenwick tree, segment tree, counting arrays) need values to be <strong>small indices</strong>. If values go up to 10⁹ but there are only n ≤ 2·10⁵ of them, and only their <strong>relative order</strong> matters, compress them: the smallest becomes 0, the next distinct one 1, and so on.</p>
+<p><strong>Signals in the statement:</strong> values up to 10⁹ or 10¹⁸ combined with "count how many earlier elements are smaller/greater", "inversions", "sweep line over coordinates", "segment tree over positions/time".</p>
+<p><strong>Don't use it when:</strong> the actual <em>distance</em> between values matters (e.g. "a[j] − a[i] ≤ d") — compression destroys gaps. (You can still compress and search for <code>x + d</code> with <code>upper</code>.)</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call</th>
+<th>What it does / returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>build</code></td>
+<td><code>Compressor&lt;T&gt; cp(v)</code></td>
+<td>add all of vector <code>v</code> and build immediately</td>
 <td>O(n log n)</td>
 </tr>
 <tr>
-<td><code>get</code>, <code>lower</code>, <code>upper</code></td>
+<td><code>Compressor&lt;T&gt; cp;</code> <code>cp.add(x)</code> / <code>cp.add(vec)</code></td>
+<td>collect values one by one …</td>
+<td>O(1) each</td>
+</tr>
+<tr>
+<td><code>cp.build()</code></td>
+<td>… then sort + remove duplicates (call once after adding)</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><code>cp.size()</code></td>
+<td>number of <strong>distinct</strong> values k</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>cp.get(x)</code></td>
+<td>index of x in <code>0..k−1</code> (<strong>x must have been added</strong>, else assert)</td>
 <td>O(log n)</td>
+</tr>
+<tr>
+<td><code>cp[i]</code></td>
+<td>the original value with index i</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>cp.lower(x)</code></td>
+<td>number of distinct values <code>&lt; x</code> (x need not be added)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>cp.upper(x)</code></td>
+<td>number of distinct values <code>≤ x</code></td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>cp.compress(v)</code></td>
+<td><code>vector&lt;int&gt;</code> of indices for every element of <code>v</code></td>
+<td>O(n log n)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotcha.</strong> Add <strong>all</strong> values first (array values and query values), then <code>build()</code>, then <code>get</code>. Calling <code>get</code> on a value never added triggers an assert; use <code>lower/upper</code> for those.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Collect <strong>every</strong> value you will ever need an index for — array values <em>and</em> query values — with <code>add</code>.</li>
+<li>Call <code>build()</code>.</li>
+<li>Replace each value by <code>get(x)</code>; size your Fenwick / segment tree as <code>cp.size()</code>.</li>
+<li>To translate an index back to the real value (for output), use <code>cp[i]</code>.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> for each element, print how many earlier elements are <strong>strictly smaller</strong> (values up to 10⁹). Compress, then count with a frequency array — here a simple O(n·k) loop to keep the example focused (with a Fenwick tree it becomes O(n log n)).</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>coordinate_compression.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;long long&gt; a(n);
+    for (auto&amp; x : a) cin &gt;&gt; x;
+    Compressor&lt;long long&gt; cp(a);
+    vector&lt;int&gt; id = cp.compress(a);          // values -&gt; 0..k-1
+    vector&lt;int&gt; seen(cp.size(), 0);
+    for (int i = 0; i &lt; n; i++) {
+        int smaller = 0;
+        for (int v = 0; v &lt; id[i]; v++) smaller += seen[v];
+        cout &lt;&lt; smaller &lt;&lt; &#x27; &#x27;;
+        seen[id[i]]++;
+    }
+    cout &lt;&lt; &#x27;\n&#x27; &lt;&lt; &quot;distinct=&quot; &lt;&lt; cp.size() &lt;&lt; &quot; largest=&quot; &lt;&lt; cp[cp.size() - 1] &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>5
+1000000000 -5 70 70 999</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>0 0 1 1 3
+distinct=4 largest=1000000000</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>Calling <code>get</code> on a value that was never added → assertion failure. For "how many values are below x" use <code>lower</code>/<code>upper</code> instead.</li>
+<li>Forgetting to add query values (e.g. the right ends of ranges) is the classic mistake.</li>
+<li>After compression, <code>get(x) &lt; get(y)</code> ⇔ <code>x &lt; y</code>, but <code>get(y) − get(x)</code> is <strong>not</strong> <code>y − x</code>.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p>Sort the values and remove duplicates; the position of a value in that sorted list is its new name.</p>
 <pre><code>a      = [100, -5, 100, 7]

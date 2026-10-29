@@ -5,21 +5,79 @@ summary: For every mask, the sum (or max, min…) of f over all its submasks —
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.** Values indexed by bitmasks (often the numbers themselves, < 2²⁰) and you need, for every mask, an aggregate over all its submasks/supersets: "how many array elements are submasks of x", "is there an element y with x & y = 0", counting AND = 0 subsets with inclusion–exclusion.
+**In one line:** for every bitmask, computes the sum (or max, min, …) of a function over all its **submasks** — or supersets — in O(B·2ᴮ) instead of O(3ᴮ).
 
-```cpp
-vector<long long> f(1 << B);        // f[mask]
-subset_sum_transform(f);            // f[mask] = Σ f[sub], sub ⊆ mask
-subset_sum_inverse(f);              // undo (Möbius)
-superset_sum_transform(f);          // f[mask] = Σ f[sup], sup ⊇ mask
-superset_sum_inverse(f);
-sos_combine(f, [](auto a, auto b) { return max(a, b); });          // max over submasks
-sos_combine(f, op, /*over_subsets=*/false);                         // over supersets
+### When to use it
+
+Values are indexed by bitmasks (very often: the array values themselves, < 2²⁰), and for each mask you need an aggregate over all masks contained in it (or containing it):
+
+- for every x: how many array elements y are **submasks** of x (y & x = y)? → "is there a y with x & y = 0?" (look up the complement of x);
+- count subsets with AND = 0 by inclusion–exclusion (superset counts + popcount parity);
+- for every mask, the maximum / the two largest indices among its supersets (`sos_combine`);
+- the OR/AND convolution machinery (see FWHT).
+
+**Signals in the statement:** values < 2²⁰, "x & y = 0", "y is a submask of x", "for every x find a compatible y", AND/OR over subsets.
+
+### Interface
+
+`f` is a `vector<T>` of size 2ᴮ (pad with zeros).
+
+| Call | Effect (in place) | Time |
+|---|---|---|
+| `subset_sum_transform(f)` | `f[mask] = Σ f[sub]` over all `sub ⊆ mask` | O(B · 2ᴮ) |
+| `subset_sum_inverse(f)` | undo it (Möbius transform) | O(B · 2ᴮ) |
+| `superset_sum_transform(f)` | `f[mask] = Σ f[sup]` over all `sup ⊇ mask` | O(B · 2ᴮ) |
+| `superset_sum_inverse(f)` | undo it | O(B · 2ᴮ) |
+| `sos_combine(f, op, over_subsets = true)` | same with any associative, commutative, idempotent-or-sum `op` (max, min, keep-best-two…) | O(B · 2ᴮ) |
+
+### How to use it, step by step
+
+1. Choose B with 2ᴮ > max value; create `f(1 << B)`.
+2. Fill `f[v]` (counts, indices, values).
+3. Call the transform; read `f[x]` for every query.
+
+### Worked example
+
+*Problem:* for every element x of the array, print how many elements are submasks of x; then for every element print some other element y with x & y = 0, or −1 (using the complement mask).
+
+```example
+// paste: sos_dp
+int main() {
+    int n;
+    cin >> n;
+    const int B = 4;                         // values < 16
+    vector<int> a(n);
+    for (auto& x : a) cin >> x;
+    vector<long long> cnt(1 << B, 0);
+    for (int x : a) cnt[x]++;
+    subset_sum_transform(cnt);
+    for (int x : a) cout << cnt[x] << ' ';
+    cout << '\n';
+    vector<int> any(1 << B, -1);             // any[m] = some array value that is a submask of m
+    for (int x : a) any[x] = x;
+    sos_combine(any, [](int p, int q) { return p != -1 ? p : q; });
+    for (int x : a) cout << any[((1 << B) - 1) ^ x] << ' ';
+    cout << '\n';
+}
 ```
 
-| | Time |
-|---|---|
-| every transform | O(B · 2ᴮ) |
+```input
+4
+1 3 4 12
+```
+
+```output
+1 2 1 2
+12 12 3 3
+```
+
+(3 = 0011 contains 1 and 3; 12 = 1100 contains 4 and 12. For x = 1, any y inside the complement 1110 works — here 12; another valid answer would be 4.)
+
+### Gotchas
+
+- The array size is 2ᴮ regardless of n: B = 20 → 10⁶ entries, B = 25 is too much memory.
+- `x & y = 0` ⇔ y ⊆ complement(x) — that's the standard trick for "compatible numbers".
+- Inverse transforms only make sense for sums (they subtract); there is no inverse for max/min.
 
 ## Part 2 — How it works inside
 

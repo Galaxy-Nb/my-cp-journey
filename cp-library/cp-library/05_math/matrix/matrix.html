@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,37 +66,101 @@ ul.problems li{margin:.35em 0}
 <h1>Matrix exponentiation</h1>
 <p class="lede">Compute the n-th term of a linear recurrence (Fibonacci and friends) for n up to 10¹⁸ in O(k³ log n).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> A state of k numbers moves to the next state by a fixed <em>linear</em> rule, and you need the state after a huge number of steps: linear recurrences, counting paths of length n in a small graph, DP with a fixed transition applied 10¹⁸ times.</p>
-<pre><code class="language-cpp">using mint = ModInt&lt;1000000007&gt;;
-Matrix&lt;mint&gt; M(2, 2);            // Fibonacci: [F(n+1), F(n)] = M * [F(n), F(n-1)]
-M[0][0] = 1; M[0][1] = 1;
-M[1][0] = 1;
-mint fib_n = M.pow(n)[0][1];     // F(n)
-
-Matrix&lt;mint&gt; A(k, k), B(k, k);
-A * B;  A + B;  A * vec;  Matrix&lt;mint&gt;::identity(k);
-</code></pre>
+<p><strong>In one line:</strong> matrices with multiplication and fast powers — the tool for jumping a linear recurrence or a fixed transition <strong>10¹⁸ steps ahead</strong> in O(k³ log n).</p>
+<h3>When to use it</h3>
+<p>If a state of k numbers becomes the next state by a fixed <strong>linear</strong> rule, then n steps are the n-th power of one k × k matrix, and powers are fast (log n multiplications):</p>
+<ul>
+<li>Fibonacci-like recurrences: F(n) = F(n−1) + F(n−2), aₙ = 2aₙ₋₁ + 3aₙ₋₃ + 5 (add a constant 1 to the state), …;</li>
+<li>number of <strong>walks of length n</strong> between two vertices of a small graph = entry of Aⁿ (A = adjacency matrix);</li>
+<li>count strings of length n (n up to 10¹⁸) avoiding forbidden letter pairs — states = last letter;</li>
+<li>a DP whose transition is the same at every step, with a huge number of steps and a small number of states.</li>
+</ul>
+<p><strong>Signals in the statement:</strong> n up to 10¹⁸, a recurrence or a transition with ≤ ~100 states, answer modulo a prime.</p>
+<p><strong>Use something else when:</strong> the number of states is big (k &gt; ~200) → k³ log n is too slow; n is small → just loop.</p>
+<h3>Interface</h3>
+<p><code>T</code> is any type with <code>+</code>, <code>*</code>, <code>T(0)</code>, <code>T(1)</code> — usually <code>ModInt</code>.</p>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call</th>
+<th>Meaning</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>A * B</code> (k×k)</td>
-<td>O(k³)</td>
+<td><code>Matrix&lt;T&gt; M(n, m)</code></td>
+<td>n × m matrix of zeros</td>
+<td>O(nm)</td>
 </tr>
 <tr>
-<td><code>pow(n)</code></td>
-<td>O(k³ log n)</td>
+<td><code>Matrix&lt;T&gt; M(vector&lt;vector&lt;T&gt;&gt;{{…}, {…}})</code></td>
+<td>from nested vectors</td>
+<td></td>
+</tr>
+<tr>
+<td><code>Matrix&lt;T&gt;::identity(k)</code></td>
+<td>k × k identity</td>
+<td>O(k²)</td>
+</tr>
+<tr>
+<td><code>M[i][j]</code></td>
+<td>read / write an entry</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>A * B</code></td>
+<td>matrix product (A is n × m, B is m × p)</td>
+<td>O(n·m·p)</td>
+</tr>
+<tr>
+<td><code>A * v</code></td>
+<td>matrix times <code>vector&lt;T&gt;</code></td>
+<td>O(n·m)</td>
+</tr>
+<tr>
+<td><code>A + B</code></td>
+<td>entry-wise sum</td>
+<td>O(n·m)</td>
+</tr>
+<tr>
+<td><code>M.pow(e)</code></td>
+<td>Mᵉ for a square M, e ≥ 0 (M⁰ = identity)</td>
+<td>O(k³ log e)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotcha.</strong> k³ log n must be small: k = 100 and n = 10¹⁸ gives 6·10⁷ multiplications — fine; k = 300 is too slow. With <code>long long</code> entries, products overflow quickly; use ModInt.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Write the state vector, e.g. <code>s = [F(n), F(n−1)]</code>.</li>
+<li>Write the matrix M with <code>s_next = M · s</code> (one row per new state value).</li>
+<li>Compute <code>M.pow(n)</code> and multiply by the initial state, or read the needed entry directly.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> print F(10) and F(100) mod 10⁹+7, and the number of walks of length 3 from vertex 1 to vertex 4 and from 1 back to 1 in the graph with edges 1–2, 1–3, 2–3, 3–4.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>modint.cpp</code>, <code>matrix.cpp</code></p><pre><code class="language-cpp">int main() {
+    using mint = ModInt&lt;1000000007&gt;;
+    Matrix&lt;mint&gt; F(2, 2);
+    F[0][0] = 1, F[0][1] = 1, F[1][0] = 1;     // [F(n+1), F(n)] = F * [F(n), F(n-1)]
+    cout &lt;&lt; F.pow(10)[0][1] &lt;&lt; &#x27; &#x27; &lt;&lt; F.pow(100)[0][1] &lt;&lt; &#x27;\n&#x27;;
+    Matrix&lt;mint&gt; A(4, 4);
+    for (auto [u, v] : vector&lt;pair&lt;int, int&gt;&gt;{{0, 1}, {0, 2}, {1, 2}, {2, 3}}) A[u][v] = A[v][u] = 1;
+    Matrix&lt;mint&gt; A3 = A.pow(3);
+    cout &lt;&lt; A3[0][3] &lt;&lt; &#x27; &#x27; &lt;&lt; A3[0][0] &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre></pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>55 687995182
+1 2</pre></div>
+
+<p>(The only length-3 walk from 1 to 4 is 1 → 2 → 3 → 4; walks 1 → 2 → 3 → 1 and 1 → 3 → 2 → 1 return to 1.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>With plain <code>long long</code> entries, products overflow quickly — use <code>ModInt</code>.</li>
+<li>Cost is k³ per multiplication: k = 100, n = 10¹⁸ → 60 · 10⁶ ≈ 6·10⁷ operations (fine); k = 300 is 1.6·10⁹ (too slow).</li>
+<li>For several queries with different n, precompute M, M², M⁴, … once and multiply vectors (k² per step instead of k³).</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Recurrence → matrix.</strong> For aₙ = c₁aₙ₋₁ + c₂aₙ₋₂ + … + cₖaₙ₋ₖ, keep the vector of the last k terms. One step is a matrix: first row = coefficients, the rows below shift the vector down by one. So stateₙ = Mⁿ · state₀.</p>
 <p><strong>Fast power.</strong> Same binary exponentiation as for numbers: square M repeatedly and multiply the powers corresponding to the 1-bits of n — log n matrix multiplications. Works because matrix multiplication is associative.</p>

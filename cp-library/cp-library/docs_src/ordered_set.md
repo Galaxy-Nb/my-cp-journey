@@ -5,27 +5,88 @@ summary: A std::set that can also answer "k-th smallest" and "how many are small
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.** You need a dynamic sorted set with rank queries: median of a changing set, "position of x if sorted", counting smaller elements to the left online.
+**In one line:** a `std::set` that can also tell you **the k-th smallest element** and **how many elements are smaller than x**, both in O(log n).
 
-```cpp
-ordered_set<int> s;              // like set<int>
-s.insert(x);  s.erase(x);  s.find(x);  s.lower_bound(x);
-*s.find_by_order(k);             // k-th smallest (0-indexed); s.end() if k >= size
-s.order_of_key(x);               // number of elements < x
+### When to use it
 
-OrderedMultiset<int> ms;         // duplicates allowed
-ms.insert(x);  ms.erase(x);      // erase ONE copy
-ms.kth(k);  ms.count_less(x);  ms.count_less_equal(x);  ms.count(x);  ms.size();
+`std::set` keeps elements sorted, but can't answer "what is at position k?" or "what is the rank of x?" without walking through it (O(n)). The GNU order-statistics tree adds exactly those two operations.
 
-ordered_map<int, string> om;     // map with ranks too
+**Signals in the statement:**
+
+- a set changes (insert/delete) and you need the **median** or the **k-th** element;
+- "for each element, how many elements before it are smaller/greater" — online, or with values up to 10⁹ (no compression needed);
+- "remove the k-th person" (Josephus-style simulations);
+- counting nested/overlapping intervals while sweeping.
+
+**Use something else when:** values are small integers or can be compressed offline → Fenwick tree with `lower_bound` (faster, less memory); you need range sums too → segment tree/treap.
+
+### Interface
+
+| Call | What it does / returns | Time |
+|---|---|---|
+| `ordered_set<T> s;` | empty set of distinct values (`ordered_set<T, greater<T>>` for descending) | |
+| `s.insert(x)`, `s.erase(x)`, `s.count(x)`, `s.find(x)`, `s.lower_bound(x)`, `s.size()`, iteration | exactly like `std::set` | O(log n) |
+| `*s.find_by_order(k)` | the k-th smallest element, **0-indexed**; returns `s.end()` if k ≥ size | O(log n) |
+| `s.order_of_key(x)` | number of elements **strictly smaller** than x (x need not be present) | O(log n) |
+| `ordered_map<K, V> m;` | the same for a map (`m[k]`, `find_by_order` gives pair iterators) | O(log n) |
+| `OrderedMultiset<T> ms;` | allows duplicates | |
+| `ms.insert(x)` / `ms.erase(x)` | add one copy / remove **one** copy (returns false if absent) | O(log n) |
+| `ms.kth(k)` | k-th smallest, 0-indexed | O(log n) |
+| `ms.count_less(x)`, `ms.count_less_equal(x)`, `ms.count(x)`, `ms.size()` | ranks and counts | O(log n) |
+
+### How to use it, step by step
+
+1. Paste `ordered_set.cpp` (it includes two GNU headers — that's intended; Codeforces' GCC has them).
+2. If values can repeat, use `OrderedMultiset<T>`; otherwise `ordered_set<T>`.
+3. For the median of a set of size s: `kth((s − 1) / 2)` (lower median).
+
+### Worked example
+
+*Problem:* process commands `+ x` (insert), `- x` (delete one copy), `? k` (print the k-th smallest, 1-indexed), `< x` (how many elements are smaller than x). Values may repeat.
+
+```example
+// paste: ordered_set
+int main() {
+    int q;
+    cin >> q;
+    OrderedMultiset<long long> ms;
+    while (q--) {
+        char op;
+        long long x;
+        cin >> op >> x;
+        if (op == '+') ms.insert(x);
+        else if (op == '-') ms.erase(x);
+        else if (op == '?') cout << ms.kth(x - 1) << '\n';
+        else cout << ms.count_less(x) << '\n';
+    }
+    cout << "size " << ms.size() << '\n';
+}
 ```
 
-| Operation | Time |
-|---|---|
-| insert, erase, find, lower_bound | O(log n) |
-| `find_by_order`, `order_of_key` | O(log n) |
+```input
+8
++ 5
++ 1
++ 5
++ 9
+? 3
+< 6
+- 5
+? 3
+```
 
-> **Gotchas.** GCC only (fine on Codeforces). It is about 2–3× slower than `std::set`. `ordered_set<int>` ignores duplicates — use `OrderedMultiset` (which stores `(value, unique id)` pairs) when they matter. Its two `#include` lines are part of the snippet because they're not in the template.
+```output
+5
+3
+9
+size 3
+```
+
+### Gotchas
+
+- `ordered_set<int>` **silently ignores** duplicates (like `std::set`). Use `OrderedMultiset` when counts matter.
+- `find_by_order(k)` with k ≥ size returns `end()` — dereferencing it is undefined behaviour.
+- About 2–3× slower than `std::set` and uses more memory; for 10⁶ operations it's still fine.
 
 ## Part 2 — How it works inside
 

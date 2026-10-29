@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,11 +66,21 @@ ul.problems li{margin:.35em 0}
 <h1>Bit manipulation</h1>
 <p class="lede">Reading, setting and iterating bits; submask enumeration; the handful of tricks that keep coming back.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>In one line:</strong> small functions for reading and changing individual bits, plus the standard tricks (submasks, powers of two, popcount).</p>
+<h3>When to use it</h3>
+<p>Bits appear in two very different ways:</p>
+<ol>
+<li><strong>Bitwise operations are part of the problem</strong> — XOR, AND, OR of numbers. Think about each bit separately; the answer often comes from the highest bit (<code>top_bit</code>) or from counting set bits (<code>bit_popcount</code>).</li>
+<li><strong>A number represents a set</strong> — with n ≤ 20 items, an integer <code>mask</code> stores "which items are chosen" (bit i = 1 means item i is chosen). Then iterating over all <code>mask</code> from 0 to 2ⁿ − 1 is iterating over all subsets — the basis of bitmask DP and brute force over subsets.</li>
+</ol>
+<p><strong>Signals in the statement:</strong> "xor / and / or", "power of two", "n ≤ 20", "choose a subset", "binary representation".</p>
+<h3>Interface</h3>
+<p><code>T</code> is any integer type (<code>int</code>, <code>long long</code>, unsigned…). Bit positions count from 0 (the lowest bit).</p>
 <table>
 <thead>
 <tr>
-<th>Function</th>
-<th>Meaning</th>
+<th>Call</th>
+<th>Returns</th>
 <th>Example</th>
 </tr>
 </thead>
@@ -76,50 +92,95 @@ ul.problems li{margin:.35em 0}
 </tr>
 <tr>
 <td><code>top_bit(x)</code></td>
-<td>index of the highest 1 (⌊log₂ x⌋), −1 for 0</td>
-<td>13 → 3</td>
+<td>position of the highest 1-bit = ⌊log₂ x⌋; −1 for 0</td>
+<td>13 → 3, 1 → 0</td>
 </tr>
 <tr>
 <td><code>low_bit(x)</code></td>
-<td>index of the lowest 1, −1 for 0</td>
+<td>position of the lowest 1-bit; −1 for 0</td>
 <td>12 = 1100₂ → 2</td>
 </tr>
 <tr>
-<td><code>has_bit(x, i)</code>, <code>set_bit</code>, <code>clear_bit</code>, <code>flip_bit</code></td>
-<td>single bit ops</td>
-<td></td>
+<td><code>has_bit(x, i)</code></td>
+<td>is bit i set?</td>
+<td>(5, 2) → true</td>
+</tr>
+<tr>
+<td><code>set_bit(x, i)</code> / <code>clear_bit(x, i)</code> / <code>flip_bit(x, i)</code></td>
+<td>x with bit i set / cleared / toggled</td>
+<td>(5, 1) → 7 / 5 / 7</td>
 </tr>
 <tr>
 <td><code>lowest_one(x)</code></td>
-<td>value of the lowest set bit, <code>x &amp; -x</code></td>
+<td>value of the lowest set bit, <code>x &amp; −x</code></td>
 <td>12 → 4</td>
 </tr>
 <tr>
-<td><code>is_pow2(x)</code>, <code>ceil_pow2(x)</code></td>
-<td>power of two checks</td>
+<td><code>is_pow2(x)</code></td>
+<td>x &gt; 0 and exactly one bit set</td>
+<td>64 → true</td>
+</tr>
+<tr>
+<td><code>ceil_pow2(x)</code></td>
+<td>smallest power of two ≥ x</td>
 <td>17 → 32</td>
 </tr>
 <tr>
 <td><code>submasks(mask)</code></td>
-<td>all submasks, largest first</td>
-<td>101₂ → 101,100,001,000</td>
+<td><code>vector&lt;int&gt;</code> of all submasks, largest first, ending with 0</td>
+<td 0="0" 1_="1," 4_="4," 5_="5,">101₂ →</td>
 </tr>
 <tr>
 <td><code>next_same_popcount(x)</code></td>
-<td>next number with the same count of 1s</td>
-<td>0111 → 1011</td>
+<td>next bigger number with the same number of 1s (x &gt; 0)</td>
+<td>0111₂ → 1011₂</td>
 </tr>
 <tr>
 <td><code>xor_upto(n)</code></td>
-<td>0 ^ 1 ^ … ^ n in O(1)</td>
-<td></td>
+<td>0 ⊕ 1 ⊕ … ⊕ n</td>
+<td>5 → 1</td>
 </tr>
 </tbody>
 </table>
-<p>Everything is O(1) except <code>submasks</code> (O(number of submasks)). Over all masks of n bits, enumerating every submask costs O(3ⁿ) in total.</p>
-<blockquote>
-<p><strong>Gotchas.</strong> <code>1 &lt;&lt; 40</code> overflows an <code>int</code> — write <code>1LL &lt;&lt; 40</code>. Operator precedence: <code>x &amp; 1 == 0</code> means <code>x &amp; (1 == 0)</code>; always bracket: <code>(x &amp; 1) == 0</code>.</p>
-</blockquote>
+<p>All O(1) except <code>submasks</code> (O(number of submasks)).</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Paste <code>bit_manipulation.cpp</code>.</li>
+<li>For subset brute force: <code>for (int mask = 0; mask &lt; (1 &lt;&lt; n); mask++)</code>, and inside, <code>has_bit(mask, i)</code> tells whether item i is chosen.</li>
+<li>For "go through all submasks of a mask" in a hot loop, write it inline: <code>for (int s = mask; ; s = (s − 1) &amp; mask) { …; if (s == 0) break; }</code> (that's what <code>submasks</code> does).</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> n numbers; choose a subset whose sum is exactly S (n ≤ 20). Print how many subsets work, and the popcount and highest bit of S.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>bit_manipulation.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n;
+    long long S;
+    cin &gt;&gt; n &gt;&gt; S;
+    vector&lt;long long&gt; a(n);
+    for (auto&amp; x : a) cin &gt;&gt; x;
+    int ways = 0;
+    for (int mask = 0; mask &lt; (1 &lt;&lt; n); mask++) {     // every subset
+        long long sum = 0;
+        for (int i = 0; i &lt; n; i++)
+            if (has_bit(mask, i)) sum += a[i];
+        if (sum == S) ways++;
+    }
+    cout &lt;&lt; ways &lt;&lt; &#x27; &#x27; &lt;&lt; bit_popcount(S) &lt;&lt; &#x27; &#x27; &lt;&lt; top_bit(S) &lt;&lt; &#x27;\n&#x27;;
+    cout &lt;&lt; submasks(0b110).size() &lt;&lt; &#x27; &#x27; &lt;&lt; ceil_pow2(5) &lt;&lt; &#x27; &#x27; &lt;&lt; xor_upto(6) &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>4 6
+1 2 3 5</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>2 2 2
+4 8 7</pre></div>
+
+<p>(Subsets with sum 6: {1, 2, 3} and {1, 5}. 6 = 110₂ has 2 set bits, highest at position 2.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li><code>1 &lt;&lt; 40</code> overflows <code>int</code>: write <code>1LL &lt;&lt; 40</code>.</li>
+<li>Precedence: <code>x &amp; 1 == 0</code> means <code>x &amp; (1 == 0)</code>. Always use brackets: <code>(x &amp; 1) == 0</code>.</li>
+<li><code>__builtin_clz(0)</code> is undefined; these wrappers return −1 for 0 instead.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Bits as sets.</strong> A number with n bits can represent a subset of n items: bit i = 1 means "item i is in". Then <code>a | b</code> is union, <code>a &amp; b</code> intersection, <code>a ^ b</code> symmetric difference, <code>a &amp; ~b</code> difference.</p>
 <p><strong><code>x &amp; -x</code>.</strong> In two's complement, <code>-x = ~x + 1</code>. Flipping all bits turns the trailing zeros into ones and the lowest 1 into a 0; adding 1 ripples back exactly to that position. So <code>x</code> and <code>-x</code> share only the lowest set bit. (This is also the heart of the Fenwick tree.)</p>

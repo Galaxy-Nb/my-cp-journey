@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,39 +66,108 @@ ul.problems li{margin:.35em 0}
 <h1>Convex hull &amp; rotating calipers</h1>
 <p class="lede">Smallest convex polygon containing all points (O(n log n)), farthest pair (O(n)), point-in-convex-polygon (O(log n)).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<pre><code class="language-cpp">// Requires Point (08_geometry/point/point.cpp)
-vector&lt;Point&lt;long long&gt;&gt; pts = ...;
-auto hull = convex_hull(pts);              // counter-clockwise, no collinear points
-auto hull2 = convex_hull(pts, true);       // keep points lying on the hull's edges
-long long d2 = diameter2(hull);            // squared distance of the farthest pair
-in_convex_polygon(p, hull);                // 1 inside, 0 boundary, -1 outside, O(log n)
-polygon_area2(hull);                       // from point.cpp
-</code></pre>
+<p><strong>In one line:</strong> the smallest convex polygon containing a set of points (O(n log n)), plus the farthest pair of points and fast "is this point inside the hull?" queries.</p>
+<h3>When to use it</h3>
+<ul>
+<li><strong>Convex hull</strong>: the outline of a point set — "the shortest fence around all trees", "which points are on the boundary", and a preprocessing step for many problems (only hull points can be extreme in any direction);</li>
+<li><strong>diameter</strong> (farthest pair of points) in O(n) after the hull — rotating calipers;</li>
+<li><strong>point in convex polygon</strong> in O(log n) per query (many queries);</li>
+<li>upper/lower hull tricks in DP and in problems like "parabolas through two points with no point above" (transform, then count hull edges).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "smallest convex polygon", "fence", "farthest pair of points", "all points inside", "the set of points is in convex position", n up to 10⁵–10⁶ points.</p>
+<h3>Interface</h3>
+<p>Points are <code>Point&lt;long long&gt;</code> (or <code>long double</code>) from the geometry basics file.</p>
 <table>
 <thead>
 <tr>
-<th>Function</th>
+<th>Call</th>
+<th>Returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>convex_hull</code></td>
+<td><code>convex_hull(pts)</code></td>
+<td>hull vertices in <strong>counter-clockwise</strong> order, starting from the lowest-leftmost point; no collinear points; duplicates removed; ≤ 2 points returned as they are</td>
 <td>O(n log n)</td>
 </tr>
 <tr>
-<td><code>diameter2</code></td>
+<td><code>convex_hull(pts, true)</code></td>
+<td>same but <strong>keeps</strong> points lying on hull edges</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><code>diameter2(hull)</code></td>
+<td>squared distance of the farthest pair (pass the hull, not the raw points)</td>
 <td>O(h)</td>
 </tr>
 <tr>
-<td><code>in_convex_polygon</code></td>
+<td><code>in_convex_polygon(p, hull)</code></td>
+<td>1 inside, 0 on the boundary, −1 outside (hull must be CCW, no collinear points)</td>
 <td>O(log h)</td>
+</tr>
+<tr>
+<td><code>polygon_area2(hull)</code> (from <code>point.cpp</code>)</td>
+<td>twice the area</td>
+<td>O(h)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotcha.</strong> Duplicate points are removed. With ≤ 2 distinct points the "hull" is those points (no area).</p>
-</blockquote>
+<p><strong>Requires:</strong> <code>Point</code> (<code>08_geometry/point/point.cpp</code>).</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Read the points into <code>vector&lt;Point&lt;long long&gt;&gt;</code>.</li>
+<li><code>auto hull = convex_hull(pts);</code></li>
+<li>Use the hull with <code>diameter2</code>, <code>in_convex_polygon</code>, <code>polygon_area2</code>, or iterate over its edges.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> print the hull vertices, the hull's area, the squared diameter, and for each query point whether it is inside the hull.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>point.cpp</code>, <code>convex_hull.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;Point&lt;long long&gt;&gt; pts(n);
+    for (auto&amp; p : pts) cin &gt;&gt; p;
+    auto hull = convex_hull(pts);
+    for (auto&amp; p : hull) cout &lt;&lt; &#x27;(&#x27; &lt;&lt; p.x &lt;&lt; &#x27;,&#x27; &lt;&lt; p.y &lt;&lt; &quot;) &quot;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+    long long a2 = polygon_area2(hull);
+    cout &lt;&lt; a2 / 2 &lt;&lt; (a2 % 2 ? &quot;.5&quot; : &quot;&quot;) &lt;&lt; &#x27; &#x27; &lt;&lt; diameter2(hull) &lt;&lt; &#x27;\n&#x27;;
+    int q;
+    cin &gt;&gt; q;
+    while (q--) {
+        Point&lt;long long&gt; p;
+        cin &gt;&gt; p;
+        int r = in_convex_polygon(p, hull);
+        cout &lt;&lt; (r == 1 ? &quot;inside&quot; : r == 0 ? &quot;boundary&quot; : &quot;outside&quot;) &lt;&lt; &#x27;\n&#x27;;
+    }
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>7
+0 0
+2 0
+4 0
+4 4
+0 4
+1 2
+2 3
+3
+2 2
+4 1
+5 1</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>(0,0) (4,0) (4,4) (0,4)
+16 32
+inside
+boundary
+outside</pre></div>
+
+<p>((2, 0) is on an edge and (1, 2), (2, 3) are inside, so only the 4 corners remain. The diameter is the diagonal: 4² + 4² = 32.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>Duplicate points are removed; collinear boundary points are dropped unless <code>keep_collinear</code> is true.</li>
+<li><code>in_convex_polygon</code> expects the hull <em>without</em> collinear points (the default output).</li>
+<li>With all points on one line, the hull is just its two endpoints (area 0).</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Picture.</strong> Hammer nails at the points and stretch a rubber band around them; when released, it snaps to the convex hull.</p>
 <p><strong>Andrew's monotone chain.</strong> Sort points by x (then y). Build the <strong>lower hull</strong> left to right: keep a stack; before pushing a new point, pop while the last two points and the new one make a <strong>non-left turn</strong> (cross ≤ 0) — the middle point is "dented in" and can't be on the hull. Then build the <strong>upper hull</strong> right to left the same way. Glue them. Each point is pushed and popped at most once per pass, so after sorting it's O(n).</p>

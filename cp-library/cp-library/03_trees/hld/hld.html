@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,44 +66,131 @@ ul.problems li{margin:.35em 0}
 <h1>Heavy-Light Decomposition</h1>
 <p class="lede">Turn any tree path into O(log n) array ranges, so path updates/queries run on a segment tree in O(log² n).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Updates <strong>and</strong> queries on tree paths: "add x to every vertex on path u–v", "max edge on path u–v with edge weight changes". (Subtree queries also work: subtrees are ranges too.)</p>
-<pre><code class="language-cpp">HLD hld(adj, root);
-// put value of vertex v at position hld.pos[v] of your structure:
-SegTree seg(n, 0LL, [](long long a, long long b) { return max(a, b); });
-for (int v = 0; v &lt; n; v++) seg.set(hld.pos[v], val[v]);
-
-long long best = LLONG_MIN;      // path max (vertex values)
-hld.path(u, v, false, [&amp;](int l, int r) { best = max(best, seg.query(l, r)); });
-
-auto [l, r] = hld.subtree(v);    // subtree of v = positions [l, r)
-hld.lca(u, v);  hld.dist(u, v);
-</code></pre>
-<p><strong>Edge values:</strong> store the weight of edge (parent[v], v) at <code>pos[v]</code> and call <code>path(u, v, true, f)</code> — it skips the LCA's slot.</p>
+<p><strong>In one line:</strong> cuts any tree path into at most O(log n) contiguous array ranges, so path updates and path queries can be done with an ordinary segment tree.</p>
+<h3>When to use it</h3>
+<p>LCA handles questions on paths when nothing changes. Heavy-Light Decomposition is for when values on the tree <strong>change</strong> and you ask about <strong>paths</strong>:</p>
+<ul>
+<li>"set the value of vertex v" + "maximum value on the path u–v";</li>
+<li>"add x to every vertex on the path u–v" + "sum on the path" (with a lazy segment tree);</li>
+<li>edge weights that change + "maximum edge on the path";</li>
+<li>subtree queries at the same time (subtrees are contiguous in HLD order too).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "path between u and v" together with updates; n, q ≤ 10⁵–2·10⁵; time O(q log² n) is acceptable.</p>
+<p><strong>Use something else when:</strong> only subtree queries → Euler tour (simpler); static values → LCA + prefix sums; the tree's edges change → link-cut tree.</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call / field</th>
+<th>Meaning</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>build</td>
+<td><code>HLD hld(adj, root)</code></td>
+<td>decompose the tree (root default 0); iterative</td>
 <td>O(n)</td>
 </tr>
 <tr>
-<td><code>path</code></td>
-<td>O(log n) ranges → O(log² n) with a segment tree</td>
+<td><code>hld.pos[v]</code></td>
+<td>index of vertex v in the base array (0..n−1)</td>
+<td>O(1)</td>
 </tr>
 <tr>
-<td><code>lca</code></td>
+<td><code>hld.path(u, v, edge_values, f)</code></td>
+<td>calls <code>f(l, r)</code> for each half-open range <code>[l, r)</code> of positions that together form the path u–v</td>
+<td>O(log n) calls</td>
+</tr>
+<tr>
+<td><code>hld.subtree(v)</code></td>
+<td><code>pair{l, r}</code>: positions of v's subtree = <code>[l, r)</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>hld.lca(u, v)</code>, <code>hld.dist(u, v)</code></td>
+<td>lowest common ancestor / number of edges</td>
 <td>O(log n)</td>
+</tr>
+<tr>
+<td><code>hld.parent[v]</code>, <code>hld.depth[v]</code>, <code>hld.size[v]</code>, <code>hld.head[v]</code></td>
+<td>raw decomposition data</td>
+<td>O(1)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotcha.</strong> Ranges are reported in no particular order, so your operation should be commutative (sum, min, max, xor, gcd). For non-commutative ones (e.g. composing functions along the path) you must handle the up-part and down-part separately.</p>
-</blockquote>
+<p><strong>Vertex values</strong> (<code>edge_values = false</code>): store the value of v at <code>pos[v]</code>.
+<strong>Edge values</strong> (<code>edge_values = true</code>): store the weight of edge (parent[v], v) at <code>pos[v]</code> — the deeper endpoint "owns" the edge; the LCA's slot is skipped automatically.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Build <code>HLD hld(adj, root)</code>.</li>
+<li>Build your segment tree (or lazy segment tree / Fenwick) over positions: <code>base[hld.pos[v]] = value[v]</code>.</li>
+<li>Point update of vertex v → update index <code>pos[v]</code>.</li>
+<li>Path query: start an accumulator with the identity, and in <code>f(l, r)</code> combine it with <code>seg.query(l, r)</code>.</li>
+<li>Path update: in <code>f(l, r)</code> call <code>seg.apply(l, r, x)</code>.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> a tree with values on vertices. <code>1 v x</code> sets the value of v to x; <code>2 u v</code> prints the maximum and the sum of the values on the path u–v.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>segment_tree.cpp</code>, <code>hld.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, q;
+    cin &gt;&gt; n &gt;&gt; q;
+    vector&lt;long long&gt; val(n);
+    for (auto&amp; x : val) cin &gt;&gt; x;
+    vector&lt;vector&lt;int&gt;&gt; adj(n);
+    for (int i = 0; i &lt; n - 1; i++) {
+        int a, b;
+        cin &gt;&gt; a &gt;&gt; b;
+        a--, b--;
+        adj[a].push_back(b), adj[b].push_back(a);
+    }
+    HLD hld(adj, 0);
+    vector&lt;long long&gt; base(n);
+    for (int v = 0; v &lt; n; v++) base[hld.pos[v]] = val[v];
+    SegTree mx(base, LLONG_MIN, [](long long a, long long b) { return max(a, b); });
+    SegTree sm(base, 0LL, [](long long a, long long b) { return a + b; });
+    while (q--) {
+        int type;
+        cin &gt;&gt; type;
+        if (type == 1) {
+            int v; long long x;
+            cin &gt;&gt; v &gt;&gt; x;
+            v--;
+            mx.set(hld.pos[v], x), sm.set(hld.pos[v], x);
+        } else {
+            int u, v;
+            cin &gt;&gt; u &gt;&gt; v;
+            u--, v--;
+            long long best = LLONG_MIN, total = 0;
+            hld.path(u, v, false, [&amp;](int l, int r) {
+                best = max(best, mx.query(l, r));
+                total += sm.query(l, r);
+            });
+            cout &lt;&lt; best &lt;&lt; &#x27; &#x27; &lt;&lt; total &lt;&lt; &#x27;\n&#x27;;
+        }
+    }
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>5 4
+5 3 8 1 7
+1 2
+1 3
+2 4
+2 5
+2 4 3
+1 1 -10
+2 4 3
+2 4 5</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>8 17
+8 2
+7 11</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>Path ranges come in arbitrary order — fine for commutative operations (max, sum, xor). For order-dependent ones you must collect the up-part and the down-part separately.</li>
+<li>With edge values, the root's slot <code>pos[root]</code> is unused (it has no parent edge); put the identity there.</li>
+<li>Total cost per path query is O(log² n) with a segment tree — fast enough for 2·10⁵ queries.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Heavy child.</strong> For each vertex, its <em>heavy</em> child is the child with the biggest subtree. The edge to it is <em>heavy</em>; all other edges are <em>light</em>.</p>
 <p><strong>Key fact.</strong> Going down a light edge from v to c means size(c) ≤ size(v)/2 (otherwise c would be the heavy child). Sizes halve at every light edge, so <strong>any path from the root crosses at most log₂ n light edges</strong>. The heavy edges form vertical <em>chains</em>; a path is therefore a few chain pieces glued by light edges.</p>

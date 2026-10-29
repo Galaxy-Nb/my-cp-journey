@@ -5,19 +5,82 @@ summary: Connect all vertices with the cheapest set of edges. Kruskal (sort + DS
 ---
 ## Part 1 — Using it (black box)
 
-```cpp
-// Requires DSU (02_data_structures/dsu/dsu.cpp) pasted before this snippet
-vector<tuple<long long, int, int>> edges;        // (weight, u, v)
-auto [total, used] = kruskal(n, edges);          // used = indices into edges
-long long t2 = prim(adj);                        // adj[u] = {(v, w)}; graph must be connected
+**In one line:** connects all vertices using a subset of edges with the **smallest possible total weight** (no cycles needed).
+
+### When to use it
+
+A spanning tree uses n − 1 edges to connect all n vertices; the minimum spanning tree (MST) is the cheapest one. It shows up as:
+
+- "connect all houses/computers with minimum total cable";
+- "minimum cost to make the graph connected", sometimes with extra choices (build a well at a house = an edge to a virtual vertex 0);
+- **bottleneck paths**: the MST path between u and v minimises the maximum edge on the path ("the heaviest truck that can travel between u and v" uses the maximum spanning tree);
+- "for each edge, the MST weight if this edge must be included" (MST + max edge on a path via LCA).
+
+**Signals in the statement:** "connect all", "minimum total cost of roads", "each pair must be connected directly or indirectly", "minimise the maximum edge".
+
+**Use something else when:** you need shortest paths (MST ≠ shortest paths!) → Dijkstra; directed graphs need an arborescence (different algorithm).
+
+### Interface
+
+| Call | Returns | Time |
+|---|---|---|
+| `kruskal(n, edges)` | `pair{total weight, ids}` where `edges` = `vector<tuple<W, int, int>>` of `(weight, u, v)` and `ids` are indices into `edges` of the chosen ones. On a disconnected graph: a minimum spanning **forest** (`ids.size() < n − 1`) | O(E log E) |
+| `prim(adj, start = 0)` | total weight; `adj[u]` = `(v, w)` pairs; the graph must be connected | O(E log V) |
+
+**Requires:** `kruskal` uses DSU — paste `02_data_structures/dsu/dsu.cpp` first.
+
+### How to use it, step by step
+
+1. Store edges as `(w, u, v)` (0-indexed).
+2. `auto [total, ids] = kruskal(n, edges);`
+3. Check connectivity: `ids.size() == n − 1`.
+4. For a **maximum** spanning tree, negate the weights (or sort descending).
+
+### Worked example
+
+*Problem:* n villages; m possible roads with costs. Print the minimum total cost to connect all villages (or `IMPOSSIBLE`) and the chosen roads.
+
+```example
+// paste: dsu, mst
+int main() {
+    int n, m;
+    cin >> n >> m;
+    vector<tuple<long long, int, int>> edges;
+    for (int i = 0; i < m; i++) {
+        int a, b; long long w;
+        cin >> a >> b >> w;
+        edges.push_back({w, a - 1, b - 1});
+    }
+    auto [total, ids] = kruskal(n, edges);
+    if ((int)ids.size() != n - 1) { cout << "IMPOSSIBLE\n"; return 0; }
+    cout << total << '\n';
+    for (int id : ids) {
+        auto [w, u, v] = edges[id];
+        cout << u + 1 << '-' << v + 1 << ' ';
+    }
+    cout << '\n';
+}
 ```
 
-| | Time |
-|---|---|
-| `kruskal` | O(E log E) |
-| `prim` | O(E log V) |
+```input
+4 5
+1 2 4
+2 3 1
+3 4 3
+1 4 2
+1 3 5
+```
 
-If the graph is disconnected, `kruskal` returns a minimum spanning **forest** (`used.size() < n − 1`).
+```output
+6
+2-3 1-4 3-4
+```
+
+### Gotchas
+
+- Equal weights: any MST is valid; the chosen edge set may differ from the expected output unless the problem asks for a specific one.
+- Total weight can exceed `int` — use `long long`.
+- `prim` assumes connectivity; on a disconnected graph it only spans the start vertex's component.
 
 ## Part 2 — How it works inside
 

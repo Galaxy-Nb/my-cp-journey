@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,29 +66,93 @@ ul.problems li{margin:.35em 0}
 <h1>SOS DP (sum over subsets)</h1>
 <p class="lede">For every mask, the sum (or max, min…) of f over all its submasks — or supersets — in O(n·2ⁿ) instead of O(3ⁿ).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Values indexed by bitmasks (often the numbers themselves, &lt; 2²⁰) and you need, for every mask, an aggregate over all its submasks/supersets: "how many array elements are submasks of x", "is there an element y with x &amp; y = 0", counting AND = 0 subsets with inclusion–exclusion.</p>
-<pre><code class="language-cpp">vector&lt;long long&gt; f(1 &lt;&lt; B);        // f[mask]
-subset_sum_transform(f);            // f[mask] = Σ f[sub], sub ⊆ mask
-subset_sum_inverse(f);              // undo (Möbius)
-superset_sum_transform(f);          // f[mask] = Σ f[sup], sup ⊇ mask
-superset_sum_inverse(f);
-sos_combine(f, [](auto a, auto b) { return max(a, b); });          // max over submasks
-sos_combine(f, op, /*over_subsets=*/false);                         // over supersets
-</code></pre>
+<p><strong>In one line:</strong> for every bitmask, computes the sum (or max, min, …) of a function over all its <strong>submasks</strong> — or supersets — in O(B·2ᴮ) instead of O(3ᴮ).</p>
+<h3>When to use it</h3>
+<p>Values are indexed by bitmasks (very often: the array values themselves, &lt; 2²⁰), and for each mask you need an aggregate over all masks contained in it (or containing it):</p>
+<ul>
+<li>for every x: how many array elements y are <strong>submasks</strong> of x (y &amp; x = y)? → "is there a y with x &amp; y = 0?" (look up the complement of x);</li>
+<li>count subsets with AND = 0 by inclusion–exclusion (superset counts + popcount parity);</li>
+<li>for every mask, the maximum / the two largest indices among its supersets (<code>sos_combine</code>);</li>
+<li>the OR/AND convolution machinery (see FWHT).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> values &lt; 2²⁰, "x &amp; y = 0", "y is a submask of x", "for every x find a compatible y", AND/OR over subsets.</p>
+<h3>Interface</h3>
+<p><code>f</code> is a <code>vector&lt;T&gt;</code> of size 2ᴮ (pad with zeros).</p>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Call</th>
+<th>Effect (in place)</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>every transform</td>
+<td><code>subset_sum_transform(f)</code></td>
+<td><code>f[mask] = Σ f[sub]</code> over all <code>sub ⊆ mask</code></td>
+<td>O(B · 2ᴮ)</td>
+</tr>
+<tr>
+<td><code>subset_sum_inverse(f)</code></td>
+<td>undo it (Möbius transform)</td>
+<td>O(B · 2ᴮ)</td>
+</tr>
+<tr>
+<td><code>superset_sum_transform(f)</code></td>
+<td><code>f[mask] = Σ f[sup]</code> over all <code>sup ⊇ mask</code></td>
+<td>O(B · 2ᴮ)</td>
+</tr>
+<tr>
+<td><code>superset_sum_inverse(f)</code></td>
+<td>undo it</td>
+<td>O(B · 2ᴮ)</td>
+</tr>
+<tr>
+<td><code>sos_combine(f, op, over_subsets = true)</code></td>
+<td>same with any associative, commutative, idempotent-or-sum <code>op</code> (max, min, keep-best-two…)</td>
 <td>O(B · 2ᴮ)</td>
 </tr>
 </tbody>
 </table>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Choose B with 2ᴮ &gt; max value; create <code>f(1 &lt;&lt; B)</code>.</li>
+<li>Fill <code>f[v]</code> (counts, indices, values).</li>
+<li>Call the transform; read <code>f[x]</code> for every query.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> for every element x of the array, print how many elements are submasks of x; then for every element print some other element y with x &amp; y = 0, or −1 (using the complement mask).</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>sos_dp.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n;
+    cin &gt;&gt; n;
+    const int B = 4;                         // values &lt; 16
+    vector&lt;int&gt; a(n);
+    for (auto&amp; x : a) cin &gt;&gt; x;
+    vector&lt;long long&gt; cnt(1 &lt;&lt; B, 0);
+    for (int x : a) cnt[x]++;
+    subset_sum_transform(cnt);
+    for (int x : a) cout &lt;&lt; cnt[x] &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+    vector&lt;int&gt; any(1 &lt;&lt; B, -1);             // any[m] = some array value that is a submask of m
+    for (int x : a) any[x] = x;
+    sos_combine(any, [](int p, int q) { return p != -1 ? p : q; });
+    for (int x : a) cout &lt;&lt; any[((1 &lt;&lt; B) - 1) ^ x] &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>4
+1 3 4 12</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>1 2 1 2
+12 12 3 3</pre></div>
+
+<p>(3 = 0011 contains 1 and 3; 12 = 1100 contains 4 and 12. For x = 1, any y inside the complement 1110 works — here 12; another valid answer would be 4.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>The array size is 2ᴮ regardless of n: B = 20 → 10⁶ entries, B = 25 is too much memory.</li>
+<li><code>x &amp; y = 0</code> ⇔ y ⊆ complement(x) — that's the standard trick for "compatible numbers".</li>
+<li>Inverse transforms only make sense for sums (they subtract); there is no inverse for max/min.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Naïve</strong> — for every mask loop over its submasks: O(3ᴮ).</p>
 <p><strong>One bit at a time.</strong> Think of each mask as a point in a B-dimensional cube with side 2. "Sum over all submasks" = prefix sums in <strong>every dimension</strong>. Just like 2D prefix sums can be done row by row then column by column, we do one dimension (bit) at a time:</p>

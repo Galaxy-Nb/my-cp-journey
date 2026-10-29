@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,55 +66,120 @@ ul.problems li{margin:.35em 0}
 <h1>DP optimizations (D&amp;C, Knuth, CHT, Aliens)</h1>
 <p class="lede">Four standard ways to cut a slow DP from O(k·n²) or O(n³) down to O(k·n log n), O(n²), O(n) or O(n log C).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
+<p><strong>In one line:</strong> four standard ways to make a correct-but-slow DP fast enough — divide &amp; conquer optimization, Knuth's optimization, the monotone convex hull trick, and the Aliens (Lagrangian) trick.</p>
+<h3>When to use it</h3>
+<p>You already have a DP that is too slow. Match its shape:</p>
 <table>
 <thead>
 <tr>
-<th>Technique</th>
-<th>DP shape</th>
-<th>Condition</th>
+<th>Your DP looks like</th>
+<th>Use</th>
 <th>Speed-up</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Divide &amp; Conquer</strong></td>
-<td><code>dp[i][j] = min_{p&lt;j} dp[i−1][p] + cost(p, j)</code></td>
-<td>optimal p is monotone in j (cost satisfies the quadrangle inequality)</td>
-<td>O(k n²) → O(k n log n)</td>
+<td><code>dp[j][i] = min over p &lt; i of dp[j−1][p] + cost(p, i)</code> — split an array into <strong>k groups</strong></td>
+<td><code>divide_conquer_dp</code></td>
+<td>O(k·n²) → O(k·n log n)</td>
 </tr>
 <tr>
-<td><strong>Knuth</strong></td>
-<td><code>dp[l][r] = min_{l&lt;m&lt;r} dp[l][m] + dp[m][r] + w(l, r)</code></td>
-<td>opt(l, r−1) ≤ opt(l, r) ≤ opt(l+1, r)</td>
+<td><code>dp[l][r] = min over l &lt; m &lt; r of dp[l][m] + dp[m][r] + w(l, r)</code> — <strong>merging intervals</strong> (optimal merge, optimal BST)</td>
+<td><code>knuth_dp</code></td>
 <td>O(n³) → O(n²)</td>
 </tr>
 <tr>
-<td><strong>Convex Hull Trick</strong></td>
-<td><code>dp[i] = min_j (k_j · x_i + b_j)</code></td>
-<td>slopes monotone &amp; queries monotone (else Li Chao)</td>
+<td><code>dp[i] = min over j of (k_j · x_i + b_j)</code>, slopes added in sorted order, queries x sorted</td>
+<td><code>MonotoneCHT</code></td>
 <td>O(n²) → O(n)</td>
 </tr>
 <tr>
-<td><strong>Aliens / WQS</strong></td>
-<td>"use exactly k items"</td>
-<td>answer(k) convex in k</td>
-<td>removes the k dimension: × O(log C)</td>
+<td>same but arbitrary order</td>
+<td>Li Chao tree (<code>02_data_structures/li_chao_tree</code>)</td>
+<td>O(n log C)</td>
+</tr>
+<tr>
+<td>"choose <strong>exactly k</strong> items/segments" and the answer is convex in k</td>
+<td><code>aliens</code></td>
+<td>removes the k dimension, × O(log C)</td>
 </tr>
 </tbody>
 </table>
-<pre><code class="language-cpp">// split [0, n) into k segments minimising sum of cost(l, r):
-long long best = divide_conquer_dp&lt;long long&gt;(n, k, [&amp;](int l, int r) { return cost(l, r); });
+<p><strong>When do D&amp;C and Knuth apply?</strong> When <code>cost</code> satisfies the <em>quadrangle inequality</em> <code>cost(a, c) + cost(b, d) ≤ cost(a, d) + cost(b, c)</code> for a ≤ b ≤ c ≤ d. Typical costs that satisfy it: (sum of the segment)², number of pairs of equal elements inside the segment, variance-like costs, sum of the segment for interval merging. If unsure: write the slow DP, print the optimal split points on random tests, and check they're monotone.</p>
+<p><strong>Signals in the statement:</strong> "split into k contiguous groups minimising Σ cost(group)", n up to 10⁴–10⁵ with k up to a few hundred; "merge adjacent piles"; DP with a product term <code>b[j]·x[i]</code>.</p>
+<h3>Interface</h3>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Meaning</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>divide_conquer_dp&lt;T&gt;(n, k, cost)</code></td>
+<td>min total cost of splitting <code>[0, n)</code> into exactly k non-empty segments; <code>cost(l, r)</code> = cost of segment <code>[l, r)</code> (should be O(1), e.g. via prefix sums)</td>
+<td>O(k · n log n)</td>
+</tr>
+<tr>
+<td><code>knuth_dp&lt;T&gt;(n, w)</code></td>
+<td><code>dp[0][n]</code> for <code>dp[l][r] = min dp[l][m] + dp[m][r] + w(l, r)</code>, <code>dp[i][i+1] = 0</code>; <code>w(l, r)</code> for the range <code>[l, r)</code></td>
+<td>O(n²)</td>
+</tr>
+<tr>
+<td><code>MonotoneCHT&lt;T&gt; cht;</code> <code>cht.add(k, b)</code> <code>cht.query(x)</code></td>
+<td>lower envelope of lines; <strong>slopes non-increasing</strong> over <code>add</code>s, <strong>x non-decreasing</strong> over queries; returns min k·x + b</td>
+<td>O(1) amortised</td>
+</tr>
+<tr>
+<td><code>aliens(k, lo, hi, solve)</code></td>
+<td><code>solve(λ)</code> must return <code>{min over solutions of (cost − λ·count), count of that optimum (largest on ties)}</code>; returns the optimal cost using exactly k</td>
+<td>O(log(hi − lo) · solve)</td>
+</tr>
+</tbody>
+</table>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Write the slow DP and test it on small cases.</li>
+<li>Identify the shape; check the condition (monotone optimum / convexity) on random tests against the slow version.</li>
+<li>Replace the slow DP by the matching call, keeping <code>cost</code> O(1) with prefix sums.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> split an array into exactly k contiguous groups minimising Σ (group sum)²; then compute the optimal cost of merging adjacent piles (merging two piles costs their total size) — Knuth.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>dp_optimizations.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, k;
+    cin &gt;&gt; n &gt;&gt; k;
+    vector&lt;long long&gt; a(n), pre(n + 1, 0);
+    for (int i = 0; i &lt; n; i++) cin &gt;&gt; a[i], pre[i + 1] = pre[i] + a[i];
+    auto seg_sq = [&amp;](int l, int r) { long long s = pre[r] - pre[l]; return s * s; };
+    cout &lt;&lt; divide_conquer_dp&lt;long long&gt;(n, k, seg_sq) &lt;&lt; &#x27;\n&#x27;;
+    cout &lt;&lt; knuth_dp&lt;long long&gt;(n, [&amp;](int l, int r) { return pre[r] - pre[l]; }) &lt;&lt; &#x27;\n&#x27;;
+    // CHT: dp[i] = min_j dp[j] + (pre[i]-pre[j])^2 + 10  (any number of groups, each costs 10 extra)
+    MonotoneCHT&lt;long long&gt; cht;
+    vector&lt;long long&gt; dp(n + 1, 0);
+    cht.add(-2 * pre[0], dp[0] + pre[0] * pre[0]);
+    for (int i = 1; i &lt;= n; i++) {
+        dp[i] = cht.query(pre[i]) + pre[i] * pre[i] + 10;
+        cht.add(-2 * pre[i], dp[i] + pre[i] * pre[i]);
+    }
+    cout &lt;&lt; dp[n] &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
 
-// optimal merging of adjacent piles, w(l, r) = sum of a[l..r):
-long long m = knuth_dp&lt;long long&gt;(n, [&amp;](int l, int r) { return pre[r] - pre[l]; });
+<div class="io"><span class="io-label">Input</span><pre>5 2
+1 3 2 4 1</pre></div>
 
-MonotoneCHT&lt;long long&gt; cht;         // add slopes in non-increasing order, query x non-decreasing
-cht.add(k, b);  cht.query(x);       // min of k*x + b
+<div class="io"><span class="io-label">Output</span><pre>61
+26
+75</pre></div>
 
-// solve(lambda) -&gt; {min over solutions of (cost - lambda*count), count of that optimum (largest on ties)}
-long long ans = aliens(k, -1e12, 1e12, solve);
-</code></pre>
-<p><strong>Quadrangle inequality</strong> (for D&amp;C and Knuth): <code>cost(a, c) + cost(b, d) ≤ cost(a, d) + cost(b, c)</code> for a ≤ b ≤ c ≤ d. True for things like (segment sum)², segment variance, number of inversions in a segment… When unsure: write the O(n²) DP, print opt indices on random tests, and check they're monotone.</p>
+<p>(k = 2 groups: [1 3 2] [4 1] → 36 + 25 = 61. Merging piles 1 3 2 4 1 optimally costs 26. With an extra cost of 10 per group, the best split is [1 3] [2] [4 1]: 16 + 4 + 25 + 3·10 = 75.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>These are <em>optimizations</em>: they give wrong answers silently if the condition doesn't hold. Always verify against the slow DP on random small inputs.</li>
+<li><code>MonotoneCHT</code> needs slopes added in non-increasing order and queries in non-decreasing x — with prefix sums of positive numbers both hold automatically (slopes −2·pre decrease, x = pre increases).</li>
+<li><code>aliens</code> needs integer costs and a sensible λ range (e.g. ±10¹²).</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Divide &amp; Conquer.</strong> For one layer, compute <code>dp[mid]</code> for the middle j by trying all p in the allowed window [optL, optR]; let <code>best_p</code> be the winner. Because opt is monotone, every j &lt; mid has opt ≤ best_p and every j &gt; mid has opt ≥ best_p. Recurse on both halves with the narrowed windows. Each recursion level scans O(n) candidates in total and there are log n levels.</p>
 <p><strong>Knuth.</strong> Computing intervals by increasing length, the optimal split of [l, r) lies between the optimal splits of [l, r−1) and [l+1, r). Summing those window sizes over all l for a fixed length telescopes to O(n), so O(n²) overall.</p>

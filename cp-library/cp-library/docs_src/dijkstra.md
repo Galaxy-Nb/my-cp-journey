@@ -5,20 +5,88 @@ summary: Shortest paths from a source when edge weights are non-negative — O((
 ---
 ## Part 1 — Using it (black box)
 
-```cpp
-vector<vector<pair<int, long long>>> adj(n);   // adj[u] = {(v, w), ...}
-auto [dist, parent] = dijkstra(adj, s);        // dist[v] == LLONG_MAX if unreachable
-auto [d2, p2] = dijkstra_multi(adj, {a, b});   // distance to the nearest source
-auto path = restore_path(parent, s, t);        // from bfs_dfs.cpp
-vector<long long> d3 = dijkstra_dense(mat, s); // O(V^2) for dense graphs given as a matrix
+**In one line:** shortest distances from one (or several) starting vertices to all others, when every edge has a **non-negative** length.
+
+### When to use it
+
+Roads with lengths, flights with prices, moves with different costs — whenever "fewest steps" (BFS) isn't the question but "smallest total cost" is, and no cost is negative.
+
+**Signals in the statement:** "minimum time / cost / distance from city 1 to city n", weighted edges with w ≥ 0, V and E up to 2·10⁵–10⁶.
+
+Common extensions (all still Dijkstra):
+
+- **multi-source**: distance to the nearest of several special vertices → `dijkstra_multi`;
+- **states**: "you may use one free ticket" → vertex = (city, used?) — build a graph of 2n vertices;
+- **shortest-path DAG**: edge (u, v, w) is on some shortest path iff `dist[u] + w == dist[v]`;
+- **from every vertex to t**: run on the **reversed** graph from t.
+
+**Use something else when:** all weights equal → BFS (faster, simpler); weights 0/1 → 0-1 BFS; negative weights → Bellman-Ford; all pairs with V ≤ 500 → Floyd-Warshall.
+
+### Interface
+
+`adj[u]` = list of `(v, w)`; `W` is the weight type (deduced, usually `long long`).
+
+| Call | Returns | Time |
+|---|---|---|
+| `dijkstra(adj, s)` | `pair{dist, parent}`: `dist[v]` = shortest distance (`numeric_limits<W>::max()` if unreachable), `parent[v]` = previous vertex on a shortest path (−1 for s / unreachable) | O((V + E) log V) |
+| `dijkstra_multi(adj, {s1, s2, …})` | same, distance to the nearest source | O((V + E) log V) |
+| `dijkstra_dense(mat, s)` | `vector<W>` for an adjacency **matrix** (`mat[u][v] = max()` if no edge) | O(V²) |
+| `restore_path(parent, s, t)` (from `bfs_dfs.cpp`) | the path s … t | O(path) |
+
+### How to use it, step by step
+
+1. Build `vector<vector<pair<int, long long>>> adj(n)`; for undirected edges add both directions.
+2. `auto [dist, parent] = dijkstra(adj, s);`
+3. Check `dist[t] == numeric_limits<long long>::max()` for "unreachable" — never add to it.
+4. To print the route, follow `parent` from t back to s (or paste `bfs_dfs.cpp` for `restore_path`).
+
+### Worked example
+
+*Problem:* directed weighted graph. Print the shortest distance from 1 to every vertex (−1 if unreachable) and the path to n.
+
+```example
+// paste: dijkstra
+int main() {
+    int n, m;
+    cin >> n >> m;
+    vector<vector<pair<int, long long>>> adj(n);
+    for (int i = 0; i < m; i++) {
+        int a, b; long long w;
+        cin >> a >> b >> w;
+        adj[a - 1].push_back({b - 1, w});
+    }
+    auto [dist, parent] = dijkstra(adj, 0);
+    const long long INF = numeric_limits<long long>::max();
+    for (int v = 0; v < n; v++) cout << (dist[v] == INF ? -1 : dist[v]) << ' ';
+    cout << '\n';
+    vector<int> path;
+    for (int v = n - 1; v != -1; v = parent[v]) path.push_back(v + 1);
+    reverse(path.begin(), path.end());
+    for (int v : path) cout << v << ' ';
+    cout << '\n';
+}
 ```
 
-| Version | Time | Use when |
-|---|---|---|
-| `dijkstra` (heap) | O((V + E) log V) | usual sparse graphs |
-| `dijkstra_dense` | O(V²) | E ≈ V² (complete graphs, V ≤ 5000) |
+```input
+5 6
+1 2 4
+1 3 1
+3 2 2
+2 4 5
+3 4 8
+4 5 3
+```
 
-> **Gotchas.** Negative edge weights break Dijkstra (use Bellman-Ford / SPFA). Use `long long` distances. Compare `dist[v] == numeric_limits<long long>::max()` for "unreachable", don't add to it.
+```output
+0 3 1 8 11
+1 3 2 4 5
+```
+
+### Gotchas
+
+- Use `long long` distances: 2·10⁵ edges of weight 10⁹ overflow `int`.
+- One negative edge makes the answer wrong without any warning.
+- The `priority_queue` holds `(distance, vertex)` pairs; stale entries are skipped — that's normal.
 
 ## Part 2 — How it works inside
 

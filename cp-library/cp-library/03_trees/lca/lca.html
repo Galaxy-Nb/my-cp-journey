@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,45 +66,133 @@ ul.problems li{margin:.35em 0}
 <h1>Lowest Common Ancestor (binary lifting)</h1>
 <p class="lede">Deepest shared ancestor of two vertices, distances in a tree, k-th ancestor — O(log n) each.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Any question about the path between two tree vertices: distance, "is w on the path u–v?", k-th vertex on a path, sums along paths (with prefix sums from the root).</p>
-<pre><code class="language-cpp">LCA lc(adj, root);
-lc.lca(u, v);              // lowest common ancestor
-lc.dist(u, v);             // number of edges between u and v
-lc.kth_ancestor(v, k);     // go k steps up (-1 if above the root)
-lc.kth_on_path(u, v, k);   // vertex at distance k from u along u -&gt; v (-1 if k &gt; dist)
-lc.depth[v];  lc.parent(v);
-// weighted distance:  rootdist[u] + rootdist[v] - 2 * rootdist[lc.lca(u, v)]
-// &quot;w lies on path u-v&quot;  &lt;=&gt;  dist(u, w) + dist(w, v) == dist(u, v)
-</code></pre>
+<p><strong>In one line:</strong> finds the lowest common ancestor of two vertices of a rooted tree — and with it distances, k-th ancestors and k-th vertices on a path — in O(log n).</p>
+<h3>When to use it</h3>
+<p>The LCA of u and v is the deepest vertex that is an ancestor of both — the place where the paths from u and v up to the root meet. Every path u → v goes <strong>up</strong> to the LCA and then <strong>down</strong>, which is why LCA is the key to almost every path question on a static tree:</p>
+<ul>
+<li>distance between u and v: <code>depth[u] + depth[v] − 2·depth[lca]</code>;</li>
+<li>weighted distance: same formula with root-distances;</li>
+<li>"does w lie on the path u–v?" ⇔ <code>dist(u, w) + dist(w, v) == dist(u, v)</code>;</li>
+<li>"the vertex k steps from u towards v" (<code>kth_on_path</code>);</li>
+<li>path sums via prefix sums from the root: <code>S[u] + S[v] − 2·S[lca] + val[lca]</code>;</li>
+<li>counting how many paths pass through each edge (add +1 at u, +1 at v, −2 at lca, then subtree sums).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> a tree with up to 2·10⁵ vertices and many queries "u v" about the path between them, no changes to the tree's values (or changes handled by Euler tour + LCA).</p>
+<p><strong>Use something else when:</strong> path values change and you query path sums/max → HLD; the tree itself changes (link/cut) → link-cut tree.</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call / field</th>
+<th>Meaning</th>
 <th>Time</th>
-<th>Memory</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>build</td>
-<td>O(n log n)</td>
-<td>n log n ints</td>
+<td><code>LCA lc(adj, root)</code></td>
+<td>preprocess a tree given as <code>vector&lt;vector&lt;int&gt;&gt;</code> (root default 0)</td>
+<td>O(n log n) time &amp; memory</td>
 </tr>
 <tr>
-<td><code>lca</code>, <code>dist</code>, <code>kth_ancestor</code>, <code>kth_on_path</code></td>
+<td><code>lc.lca(u, v)</code></td>
+<td>lowest common ancestor</td>
 <td>O(log n)</td>
-<td></td>
+</tr>
+<tr>
+<td><code>lc.dist(u, v)</code></td>
+<td>number of edges between u and v</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>lc.kth_ancestor(v, k)</code></td>
+<td>the vertex k levels above v; −1 if k &gt; depth[v]</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>lc.kth_on_path(u, v, k)</code></td>
+<td>the vertex at distance k from u on the path to v (k = 0 → u); −1 if k &gt; dist</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>lc.depth[v]</code></td>
+<td>depth (root has 0)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>lc.parent(v)</code></td>
+<td>parent, −1 for the root</td>
+<td>O(1)</td>
 </tr>
 </tbody>
 </table>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Build the adjacency list (0-indexed), choose the root.</li>
+<li>Construct <code>LCA lc(adj, root)</code>.</li>
+<li>For weighted trees, do one BFS/DFS from the root yourself to compute <code>rootdist[v]</code>, then use the formula above.</li>
+<li>Answer each query with the calls above.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> a weighted tree. For each query "u v" print the LCA, the number of edges and the total weight of the path u–v, and the middle vertex of the path (the vertex ⌊dist/2⌋ steps from u).</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>lca.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, q;
+    cin &gt;&gt; n &gt;&gt; q;
+    vector&lt;vector&lt;int&gt;&gt; adj(n);
+    vector&lt;vector&lt;pair&lt;int, long long&gt;&gt;&gt; wadj(n);
+    for (int i = 0; i &lt; n - 1; i++) {
+        int a, b; long long w;
+        cin &gt;&gt; a &gt;&gt; b &gt;&gt; w;
+        a--, b--;
+        adj[a].push_back(b), adj[b].push_back(a);
+        wadj[a].push_back({b, w}), wadj[b].push_back({a, w});
+    }
+    LCA lc(adj, 0);
+    vector&lt;long long&gt; rootdist(n, -1);          // weighted depth, by BFS
+    vector&lt;int&gt; bfs = {0};
+    rootdist[0] = 0;
+    for (size_t i = 0; i &lt; bfs.size(); i++)
+        for (auto [to, w] : wadj[bfs[i]])
+            if (rootdist[to] == -1) rootdist[to] = rootdist[bfs[i]] + w, bfs.push_back(to);
+    while (q--) {
+        int u, v;
+        cin &gt;&gt; u &gt;&gt; v;
+        u--, v--;
+        int w = lc.lca(u, v), d = lc.dist(u, v);
+        long long weight = rootdist[u] + rootdist[v] - 2 * rootdist[w];
+        cout &lt;&lt; w + 1 &lt;&lt; &#x27; &#x27; &lt;&lt; d &lt;&lt; &#x27; &#x27; &lt;&lt; weight &lt;&lt; &#x27; &#x27; &lt;&lt; lc.kth_on_path(u, v, d / 2) + 1 &lt;&lt; &#x27;\n&#x27;;
+    }
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>6 2
+1 2 3
+1 3 4
+2 4 5
+2 5 1
+3 6 2
+4 6
+5 4</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>1 4 14 1
+2 2 6 2</pre></div>
+
+<p>(Path 4 → 2 → 1 → 3 → 6 has 4 edges, weight 5 + 3 + 4 + 2 = 14, LCA 1, and the vertex 2 steps from 4 is 1. Path 5 → 2 → 4 has LCA 2 and weight 1 + 5 = 6.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>Memory is n·⌈log₂ n⌉ ints (≈ 18 per vertex for 2·10⁵) — fine, but for 10⁶ vertices consider HLD's O(n) LCA.</li>
+<li>The tree must be connected; for a forest, add a dummy root linked to each component.</li>
+<li>Path <em>sums</em> need values on vertices or edges — decide which, and remember the LCA's own value is counted once.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Jump tables.</strong> <code>up[k][v]</code> = the ancestor 2ᵏ steps above v. <code>up[0]</code> is the parent; then <code>up[k][v] = up[k−1][ up[k−1][v] ]</code> — two jumps of 2ᵏ⁻¹ make one of 2ᵏ. (The root's parent is set to the root itself, so jumping "too high" just stays at the root.)</p>
 <p><strong>k-th ancestor.</strong> Write k in binary: k = 13 = 8 + 4 + 1. Jump 8, then 4, then 1 — one table lookup per set bit, at most log n.</p>
-<p><strong>LCA(a, b).</strong>
-1. Lift the deeper vertex until both have the same depth.
-2. If they're now equal, that's the answer.
-3. Otherwise, for k from large to small: if <code>up[k][a] ≠ up[k][b]</code>, jump both. Jumping keeps them <em>below</em> the LCA (their ancestors differ), and by trying big jumps first we get as close as possible.
-4. Now a and b are children of the LCA: answer <code>up[0][a]</code>.</p>
+<p><strong>LCA(a, b).</strong></p>
+<ol>
+<li>Lift the deeper vertex until both have the same depth.</li>
+<li>If they're now equal, that's the answer.</li>
+<li>Otherwise, for k from large to small: if <code>up[k][a] ≠ up[k][b]</code>, jump both. Jumping keeps them <em>below</em> the LCA (their ancestors differ), and by trying big jumps first we get as close as possible.</li>
+<li>Now a and b are children of the LCA: answer <code>up[0][a]</code>.</li>
+</ol>
 <p>Analogy: two people at the same floor of different staircases of a building climbing to the floor where the staircases merge — try big leaps first, but never leap past the merge point.</p>
 <p><strong>kth_on_path.</strong> The path u → v goes up from u to w = LCA, then down to v. If k ≤ depth[u] − depth[w] it's an ancestor of u; otherwise it is an ancestor of v counted from the other end.</p>
 <h2><span class="part">Practice</span>Practice problems</h2>

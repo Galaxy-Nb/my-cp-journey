@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,35 +66,82 @@ ul.problems li{margin:.35em 0}
 <h1>Sparse table</h1>
 <p class="lede">O(1) range minimum / maximum / gcd on a static array after O(n log n) preparation.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> The array never changes, you have <em>many</em> range queries (up to 10⁶–10⁷), and the operation is <strong>idempotent</strong>: <code>op(x, x) = x</code>. That means min, max, gcd, bitwise and/or — <strong>not</strong> sum.</p>
-<pre><code class="language-cpp">SparseTable mn(a, [](int x, int y) { return min(x, y); });
-SparseTable g(a, [](long long x, long long y) { return gcd(x, y); });
-mn.query(l, r);    // min of a[l..r), requires l &lt; r
-</code></pre>
+<p><strong>In one line:</strong> after O(n log n) preparation, answers "minimum (or max / gcd) of a[l..r)" in O(1) — on an array that never changes.</p>
+<h3>When to use it</h3>
+<p>When the array is <strong>static</strong> and you have a huge number of range-min/max/gcd questions, or the questions sit inside another loop (e.g. binary search over r, each step asking a range question). O(1) per query beats a segment tree's O(log n).</p>
+<p>The operation must be <strong>idempotent</strong>: combining a value with itself changes nothing — <code>min(x, x) = x</code>, <code>max</code>, <code>gcd</code>, <code>&amp;</code>, <code>|</code>. That's what allows overlapping blocks.</p>
+<p><strong>Signals in the statement:</strong> "q ≤ 10⁶ queries: maximum on [l, r]", "longest subarray with gcd &gt; 1 / with max − min ≤ k" (binary search or two pointers + range queries), LCA via Euler tour + RMQ, LCP of suffixes (suffix array).</p>
+<p><strong>Use something else when:</strong> the array changes → segment tree; the operation is a sum/xor (not idempotent) → prefix sums; memory is tight (n log n values) → segment tree.</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call</th>
+<th>What it does / returns</th>
 <th>Time</th>
-<th>Memory</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>build</td>
-<td>O(n log n)</td>
-<td>n log n values</td>
+<td><code>SparseTable st(a, op)</code></td>
+<td><code>a</code>: <code>vector&lt;T&gt;</code>, <code>op(x, y) -&gt; T</code> idempotent &amp; associative (usually a lambda); template types are deduced</td>
+<td>O(n log n) time and memory</td>
 </tr>
 <tr>
-<td><code>query</code></td>
+<td><code>st.query(l, r)</code></td>
+<td>op over <code>a[l..r)</code>; <strong>requires l &lt; r</strong> (non-empty)</td>
 <td>O(1)</td>
-<td></td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotchas.</strong> No updates — if the array changes, use a segment tree. For sums use prefix sums. Memory n·log n: for n = 10⁶ with <code>long long</code> that is ≈ 160 MB — check the limit.</p>
-</blockquote>
+<p>Common <code>op</code>s: <code>[](int x, int y) { return min(x, y); }</code>, <code>max</code>, <code>[](long long x, long long y) { return gcd(x, y); }</code>, <code>[](int x, int y) { return x &amp; y; }</code>.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Build the vector you query over.</li>
+<li>Write <code>op</code> as a lambda and create the table.</li>
+<li>Convert 1-indexed inclusive queries to <code>query(l − 1, r)</code>.</li>
+<li>If you also need the <em>position</em> of the minimum, store <code>pair&lt;value, index&gt;</code> and take <code>min</code> of pairs.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> print the range minimum and range gcd for each query, then the length of the longest subarray whose gcd is greater than 1 (two pointers + O(1) gcd queries).</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>sparse_table.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, q;
+    cin &gt;&gt; n &gt;&gt; q;
+    vector&lt;long long&gt; a(n);
+    for (auto&amp; x : a) cin &gt;&gt; x;
+    SparseTable mn(a, [](long long x, long long y) { return min(x, y); });
+    SparseTable g(a, [](long long x, long long y) { return gcd(x, y); });
+    while (q--) {
+        int l, r;
+        cin &gt;&gt; l &gt;&gt; r;                          // 1-indexed inclusive
+        cout &lt;&lt; mn.query(l - 1, r) &lt;&lt; &#x27; &#x27; &lt;&lt; g.query(l - 1, r) &lt;&lt; &#x27;\n&#x27;;
+    }
+    int best = 0;
+    for (int l = 0, r = 0; l &lt; n; l++) {        // grow r while gcd(a[l..r]) &gt; 1
+        r = max(r, l);
+        while (r &lt; n &amp;&amp; g.query(l, r + 1) &gt; 1) r++;
+        best = max(best, r - l);
+    }
+    cout &lt;&lt; best &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>6 3
+12 18 9 7 14 21
+1 3
+2 6
+4 6</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>9 3
+7 1
+7 7
+3</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li><code>query(l, l)</code> (empty range) is not allowed — it asserts.</li>
+<li>Memory: ⌈log₂ n⌉ + 1 copies of the array. For n = 10⁶ of <code>long long</code>: 21 · 8 MB ≈ 170 MB.</li>
+<li>Using it with <code>+</code> gives <strong>wrong answers silently</strong> (the overlapping part is counted twice).</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Precompute powers of two.</strong> <code>table[k][i]</code> = op over the block of length 2ᵏ starting at i. Level 0 is the array itself; a block of length 2ᵏ is two blocks of length 2ᵏ⁻¹ side by side:</p>
 <p><code>table[k][i] = op(table[k−1][i], table[k−1][i + 2ᵏ⁻¹])</code></p>

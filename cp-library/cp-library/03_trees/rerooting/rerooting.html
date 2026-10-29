@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,8 +66,21 @@ ul.problems li{margin:.35em 0}
 <h1>Rerooting DP</h1>
 <p class="lede">Compute a tree DP for every possible root at once, in O(n) instead of O(n²).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> You can write a tree DP for one fixed root, but the problem asks the answer "for every vertex as the root": sum of distances to all vertices, farthest vertex from every vertex, number of ways to orient edges with v as root…</p>
-<p>You describe the DP with three things:</p>
+<p><strong>In one line:</strong> computes a tree DP's answer <strong>for every vertex as the root</strong> in O(n), instead of running the DP n times.</p>
+<h3>When to use it</h3>
+<p>You know how to compute something with a DFS from one fixed root — but the problem asks for it with <em>each</em> vertex as the root:</p>
+<ul>
+<li>sum of distances from every vertex to all others;</li>
+<li>for every vertex, the farthest vertex (eccentricity, tree height when rooted there);</li>
+<li>the best root to choose ("choose the capital so that the fewest roads must be reversed");</li>
+<li>counting something (orderings, colourings) when the tree is rooted at each vertex.</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "for each vertex v, if the tree were rooted at v…", "choose the root to maximise/minimise…", n ≤ 2·10⁵ (so n separate DFS runs, O(n²), are too slow).</p>
+<p><strong>Use something else when:</strong> you need the value for one root only → plain DFS; the "for each vertex" quantity is about its subtree in a fixed rooting → plain DFS.</p>
+<h3>Interface</h3>
+<pre><code class="language-cpp">vector&lt;T&gt; ans = rerooting(adj, identity, merge, add_root);
+</code></pre>
+<p>You describe the DP by how a vertex combines its children:</p>
 <table>
 <thead>
 <tr>
@@ -71,41 +90,109 @@ ul.problems li{margin:.35em 0}
 </thead>
 <tbody>
 <tr>
+<td><code>T</code></td>
+<td>the information about a rooted subtree (number, pair, struct)</td>
+</tr>
+<tr>
 <td><code>identity</code></td>
-<td>value of "no children"</td>
+<td>value for "no children" (<code>merge(identity, x) == x</code>)</td>
 </tr>
 <tr>
-<td><code>merge(a, b)</code></td>
-<td>combine contributions of two children (associative, commutative)</td>
+<td><code>merge(a, b) -&gt; T</code></td>
+<td>combine the contributions of two children (must be associative and commutative)</td>
 </tr>
 <tr>
-<td><code>add_root(children, v)</code></td>
-<td>value of the subtree rooted at v, given the merged children</td>
+<td><code>add_root(c, v) -&gt; T</code></td>
+<td>the value of the subtree rooted at v, given <code>c</code> = all its children merged</td>
+</tr>
+<tr>
+<td><strong>returns</strong></td>
+<td><code>ans[v]</code> = <code>add_root(merge of all neighbours, v)</code> when v is the root</td>
 </tr>
 </tbody>
 </table>
-<pre><code class="language-cpp">// sum of distances from every vertex: T = {size, sum of depths}
-using P = pair&lt;long long, long long&gt;;
-auto ans = rerooting(adj, P{0, 0},
-    [](P a, P b) { return P{a.first + b.first, a.second + b.second}; },
-    [](P c, int v) { return P{c.first + 1, c.second + c.first}; });
-// ans[v].second = sum of distances from v
-// height (max distance): T = int, merge = max, add_root(c, v) = c + 1, identity = -1  -&gt; ans[v] = eccentricity
-</code></pre>
+<p>Time: O(n) merges, iterative (no recursion limits). Edge weights: fold them into <code>add_root</code> if they're per vertex, or extend T.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Write the normal single-root DP as: <code>dp[v] = add_root(merge over children c of dp[c], v)</code>.</li>
+<li>Check that <code>merge</code> doesn't care about order and has an identity.</li>
+<li>Pass those pieces to <code>rerooting</code>; read <code>ans[v]</code>.</li>
+</ol>
+<p>Recipes:</p>
 <table>
 <thead>
 <tr>
-<th></th>
-<th>Time</th>
+<th>Want for every root</th>
+<th><code>T</code></th>
+<th><code>identity</code></th>
+<th><code>merge</code></th>
+<th><code>add_root(c, v)</code></th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>total</td>
-<td>O(n) merges (iterative, no recursion)</td>
+<td>sum of distances</td>
+<td><code>{size, sum}</code></td>
+<td><code>{0, 0}</code></td>
+<td>add both</td>
+<td><code>{c.size + 1, c.sum + c.size}</code></td>
+</tr>
+<tr>
+<td>height (max depth)</td>
+<td><code>int</code></td>
+<td><code>−1</code></td>
+<td><code>max</code></td>
+<td><code>c + 1</code></td>
+</tr>
+<tr>
+<td>subtree size (sanity)</td>
+<td><code>int</code></td>
+<td><code>0</code></td>
+<td><code>+</code></td>
+<td><code>c + 1</code></td>
 </tr>
 </tbody>
 </table>
+<h3>Worked example</h3>
+<p><em>Problem:</em> for every vertex print the sum of distances to all other vertices and the farthest distance from it.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>rerooting.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;vector&lt;int&gt;&gt; adj(n);
+    for (int i = 0; i &lt; n - 1; i++) {
+        int a, b;
+        cin &gt;&gt; a &gt;&gt; b;
+        a--, b--;
+        adj[a].push_back(b), adj[b].push_back(a);
+    }
+    using P = pair&lt;long long, long long&gt;;   // {size, sum of depths}
+    auto sums = rerooting(adj, P{0, 0},
+        [](P a, P b) { return P{a.first + b.first, a.second + b.second}; },
+        [](P c, int) { return P{c.first + 1, c.second + c.first}; });
+    auto height = rerooting(adj, -1,
+        [](int a, int b) { return max(a, b); },
+        [](int c, int) { return c + 1; });
+    for (int v = 0; v &lt; n; v++) cout &lt;&lt; sums[v].second &lt;&lt; &#x27; &#x27; &lt;&lt; height[v] &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>5
+1 2
+2 3
+3 4
+3 5</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>9 3
+6 2
+5 2
+8 3
+8 3</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li><code>merge</code> must be commutative because neighbours are combined in an arbitrary order.</li>
+<li>The vertex itself is added in <code>add_root</code>, not in <code>merge</code> — otherwise it gets counted once per child.</li>
+<li>If <code>T</code> is large (vectors), the prefix/suffix arrays copy it a lot; keep <code>T</code> small.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Two passes.</strong></p>
 <ol>

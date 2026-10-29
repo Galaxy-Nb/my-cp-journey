@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,36 +66,88 @@ ul.problems li{margin:.35em 0}
 <h1>Gaussian elimination (linear systems)</h1>
 <p class="lede">Solve A·x = b with doubles, modulo a prime, or over GF(2) with bitsets; determinant and rank.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> n linear equations in m unknowns: probability/expected value systems (random walks), counting solutions mod p, XOR equation systems (light-switch puzzles), determinants (counting spanning trees — Kirchhoff's theorem).</p>
-<pre><code class="language-cpp">auto [status, x] = gauss&lt;double&gt;(A, b);       // or gauss&lt;mint&gt;(A, b) for exact mod-p
-// status 0: no solution, 1: unique, 2: infinitely many (x = one solution, free vars = 0)
-determinant(A);  rank_of(A);
-
-// XOR system: row = m coefficient bits + bit m = right-hand side
-vector&lt;bitset&lt;1001&gt;&gt; rows(n);
-auto [st, xs] = gauss_xor(rows, m);
-</code></pre>
+<p><strong>In one line:</strong> solves systems of linear equations A·x = b — with real numbers, modulo a prime, or over XOR (bits) — and computes determinants and ranks.</p>
+<h3>When to use it</h3>
+<p>Whenever the unknowns are tied together by <strong>linear</strong> equations:</p>
+<ul>
+<li><strong>expected values / probabilities</strong> in random processes: E[state] = 1 + Σ p · E[next state] gives one equation per state (random walks, games with cycles);</li>
+<li>counting solutions of a system <strong>mod p</strong> (the number is p^(free variables) if consistent);</li>
+<li><strong>XOR systems</strong>: "pressing a button toggles some lights; can all lights be turned off?" — each light is an equation over GF(2);</li>
+<li>recovering a polynomial's coefficients from values (interpolation as a linear system);</li>
+<li>determinant (e.g. number of spanning trees via Kirchhoff's theorem).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> n ≤ 100–500 unknowns (n³ must fit), "each state's expectation depends on others", "toggle", "modulo a small prime", "system of equations".</p>
+<p><strong>Use something else when:</strong> the system is a chain/tree (often solvable directly or by DP); n is large and sparse (special structure needed).</p>
+<h3>Interface</h3>
+<p><code>A</code> is <code>vector&lt;vector&lt;T&gt;&gt;</code> (n equations × m unknowns), <code>b</code> is <code>vector&lt;T&gt;</code> (n values). <code>T</code> = <code>double</code> / <code>long double</code> (pivoting, EPS = 1e−9) or <code>ModInt</code> (exact).</p>
 <table>
 <thead>
 <tr>
-<th>Function</th>
+<th>Call</th>
+<th>Returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>gauss</code>, <code>determinant</code>, <code>rank_of</code></td>
-<td>O(n · m · min(n, m))</td>
+<td><code>auto [status, x] = gauss&lt;T&gt;(A, b)</code></td>
+<td><code>status</code> 0 = no solution, 1 = unique, 2 = infinitely many; <code>x</code> = one solution (free variables set to 0)</td>
+<td>O(n·m·min(n, m))</td>
 </tr>
 <tr>
-<td><code>gauss_xor</code></td>
-<td>O(n · m · min(n, m) / 64)</td>
+<td><code>determinant&lt;T&gt;(A)</code></td>
+<td>det of a square matrix</td>
+<td>O(n³)</td>
+</tr>
+<tr>
+<td><code>rank_of&lt;T&gt;(A)</code></td>
+<td>rank (exact types recommended)</td>
+<td>O(n·m·min(n, m))</td>
+</tr>
+<tr>
+<td><code>auto [status, x] = gauss_xor&lt;MAXB&gt;(rows, m)</code></td>
+<td>XOR system: each row is a <code>bitset&lt;MAXB&gt;</code> with coefficient bits 0..m−1 and the right-hand side in bit m (MAXB &gt; m); <code>x</code> is a <code>bitset</code></td>
+<td>O(n·m·min(n,m)/64)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotchas.</strong> With doubles, the code uses partial pivoting (largest pivot) and EPS = 1e−9; badly conditioned systems may still lose precision — prefer modular arithmetic when the problem allows. For n ≈ 2000 over GF(2) the bitset version is essential.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Number the unknowns 0..m−1 and write one row per equation: coefficients in <code>A[i]</code>, constant in <code>b[i]</code> (move everything with unknowns to the left).</li>
+<li>Choose <code>T</code>: answers asked mod p → <code>ModInt&lt;p&gt;</code>; real answers → <code>double</code>/<code>long double</code>; on/off puzzles → <code>gauss_xor</code>.</li>
+<li>Call and check <code>status</code> before using <code>x</code>.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> solve 2x + y − z = 8, −3x − y + 2z = −11, −2x + y + 2z = −3 with doubles; print its determinant; then solve the lights puzzle "button 0 toggles lights 0, 1; button 1 toggles lights 1, 2; button 2 toggles light 2 — lights 0 and 2 are on, light 1 is off".</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>gaussian_elimination.cpp</code></p><pre><code class="language-cpp">int main() {
+    vector&lt;vector&lt;double&gt;&gt; A = {{2, 1, -1}, {-3, -1, 2}, {-2, 1, 2}};
+    vector&lt;double&gt; b = {8, -11, -3};
+    auto [status, x] = gauss(A, b);
+    cout &lt;&lt; status &lt;&lt; fixed &lt;&lt; setprecision(3);
+    for (double v : x) cout &lt;&lt; &#x27; &#x27; &lt;&lt; v;
+    cout &lt;&lt; &#x27;\n&#x27; &lt;&lt; determinant(A) &lt;&lt; &#x27;\n&#x27;;
+    // XOR system: unknown j = &quot;press button j&quot;; row i = light i; bit 3 = light is on (must be toggled odd times)
+    vector&lt;bitset&lt;8&gt;&gt; rows(3);
+    rows[0][0] = 1;                    rows[0][3] = 1;   // light 0: button 0           , on
+    rows[1][0] = 1; rows[1][1] = 1;    rows[1][3] = 0;   // light 1: buttons 0 and 1    , off
+    rows[2][1] = 1; rows[2][2] = 1;    rows[2][3] = 1;   // light 2: buttons 1 and 2    , on
+    auto [st, press] = gauss_xor(rows, 3);
+    cout &lt;&lt; st &lt;&lt; &#x27; &#x27; &lt;&lt; press[0] &lt;&lt; press[1] &lt;&lt; press[2] &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre></pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>1 2.000 3.000 -1.000
+-1.000
+1 110</pre></div>
+
+<p>(Press buttons 0 and 1: light 0 toggles once, light 1 twice, light 2 once — exactly the lights that were on.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>Floating point: answers are approximate; print with enough digits and never compare with <code>==</code>.</li>
+<li>Status 2 returns <em>one</em> solution; the number of solutions mod p is p^(m − rank).</li>
+<li><code>gauss_xor</code>'s <code>MAXB</code> is a compile-time constant (<code>bitset</code> size): it must be &gt; m.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Elimination = the school method, organised.</strong> Go column by column. Find a row with a non-zero entry in this column (the <em>pivot</em>), swap it up, scale it so the pivot is 1, and subtract multiples of it from <strong>every other</strong> row to make the rest of the column 0. After processing all columns, each pivot column contains a single 1 (reduced row-echelon form), and the solution can be read off directly.</p>
 <p><strong>Free variables &amp; consistency.</strong> A column without a pivot is a <em>free</em> variable (any value works → infinitely many solutions); we set it to 0. A row that became all zeros on the left but has a non-zero right-hand side reads "0 = c" → no solution. The code checks every equation at the end.</p>

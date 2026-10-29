@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,34 +66,98 @@ ul.problems li{margin:.35em 0}
 <h1>Prefix function &amp; KMP</h1>
 <p class="lede">For every prefix, its longest border; find all occurrences of a pattern in O(n + m); count prefix occurrences; string period.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<pre><code class="language-cpp">vector&lt;int&gt; pi = prefix_function(s);   // pi[i] = longest proper prefix of s[0..i] that is also its suffix
-vector&lt;int&gt; pos = kmp_find(text, pattern);   // all start positions
-vector&lt;int&gt; cnt = prefix_occurrences(s);     // cnt[k] = occurrences of the length-k prefix in s
-int p = smallest_period(s);            // s[i] == s[i+p] for all i; s is a repetition iff n % p == 0
-</code></pre>
-<p>Works with <code>string</code> or <code>vector&lt;T&gt;</code>.</p>
+<p><strong>In one line:</strong> for every prefix of a string, the length of its longest "border" (a proper prefix that is also a suffix) — which gives exact pattern search (KMP), periods and prefix counts in O(n).</p>
+<h3>When to use it</h3>
+<ul>
+<li><strong>Find all occurrences</strong> of a pattern in a text, deterministically, in O(|text| + |pattern|) (<code>kmp_find</code>).</li>
+<li><strong>Periods</strong>: the smallest p with s[i] = s[i + p] — "is the string a repetition of a smaller block?" (it is iff n % p == 0).</li>
+<li><strong>Borders</strong>: all lengths k where the prefix of length k equals the suffix of length k (follow <code>pi[n−1], pi[pi[n−1]−1], …</code>).</li>
+<li><strong>How often each prefix occurs</strong> in the string (<code>prefix_occurrences</code>).</li>
+<li>Online matching: process the text one character at a time with a small state (the current matched length) — also the basis of DP "strings that don't contain the pattern".</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "find all occurrences", "the shortest string that repeated gives s", "prefix that is also a suffix", "how many times does each prefix occur".</p>
+<p><strong>Use something else when:</strong> many patterns at once → Aho-Corasick; comparing arbitrary substrings → hashing; Z-function solves most of the same problems (choose the one you find clearer).</p>
+<h3>Interface</h3>
+<p>All functions accept <code>std::string</code> or <code>vector&lt;T&gt;</code>.</p>
 <table>
 <thead>
 <tr>
-<th>Function</th>
+<th>Call</th>
+<th>Returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>all</td>
-<td>O(n + m)</td>
+<td><code>prefix_function(s)</code></td>
+<td><code>vector&lt;int&gt; pi</code>: <code>pi[i]</code> = length of the longest proper prefix of s[0..i] that is also a suffix of s[0..i]</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>kmp_find(text, pattern)</code></td>
+<td>starting positions (0-indexed) of all occurrences, overlapping ones included</td>
+<td>O(</td>
+</tr>
+<tr>
+<td><code>prefix_occurrences(s)</code></td>
+<td><code>cnt</code> of size n + 1: <code>cnt[k]</code> = how many times the prefix of length k occurs in s (<code>cnt[0] = 0</code>)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>smallest_period(s)</code></td>
+<td>smallest p ≥ 1 with s[i] = s[i + p] for all valid i</td>
+<td>O(n)</td>
 </tr>
 </tbody>
 </table>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>For search: <code>auto pos = kmp_find(text, pattern);</code> — convert to 1-indexed when printing.</li>
+<li>For periods: <code>p = smallest_period(s)</code>; s is a repetition of <code>s.substr(0, p)</code> iff <code>n % p == 0</code>.</li>
+<li>For borders: start with <code>k = pi[n − 1]</code> and repeat <code>k = pi[k − 1]</code> while k &gt; 0 — every k visited is a border length.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> print the prefix function of s, every position (1-indexed) where p occurs in s, the smallest period of s, all border lengths of s, and how many times each prefix of s occurs.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>prefix_function.cpp</code></p><pre><code class="language-cpp">int main() {
+    string s, p;
+    cin &gt;&gt; s &gt;&gt; p;
+    for (int x : prefix_function(s)) cout &lt;&lt; x &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+    for (int pos : kmp_find(s, p)) cout &lt;&lt; pos + 1 &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27; &lt;&lt; smallest_period(s) &lt;&lt; &#x27;\n&#x27;;
+    auto pi = prefix_function(s);
+    for (int k = pi.back(); k &gt; 0; k = pi[k - 1]) cout &lt;&lt; k &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+    auto cnt = prefix_occurrences(s);
+    for (size_t k = 1; k &lt; cnt.size(); k++) cout &lt;&lt; cnt[k] &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>abacaba aba</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>0 0 1 0 1 2 3
+1 5
+4
+3 1
+4 2 2 1 1 1 1</pre></div>
+
+<p>(Borders of "abacaba": "aba" and "a". The prefix "a" occurs 4 times, "ab" and "aba" twice, longer prefixes once.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li><code>pi</code> uses 0-indexed positions and <em>lengths</em>; <code>pi[i] − 1</code> is an index, <code>pi[i]</code> a length — easy to mix up.</li>
+<li><code>kmp_find</code> reports overlapping occurrences ("aa" in "aaaa" → 0, 1, 2).</li>
+<li>The period found is the smallest one even if it doesn't divide n ("abcab" has period 3).</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Border.</strong> A border of a string is a proper prefix that is also a suffix: "abcab" has border "ab". <code>pi[i]</code> is the length of the longest border of <code>s[0..i]</code>.</p>
 <pre><code>s  = a b a b a c a
 pi = 0 0 1 2 3 0 1
 </code></pre>
-<p><strong>Computing pi in O(n).</strong> Suppose we know <code>k = pi[i−1]</code>: the prefix of length k matches the end of <code>s[0..i−1]</code>. Try to extend it with s[i]:
-- if <code>s[i] == s[k]</code>, then <code>pi[i] = k + 1</code>;
-- else fall back to the next shorter border of that prefix, which is <code>pi[k−1]</code> (a border of a border is a border), and try again.</p>
+<p><strong>Computing pi in O(n).</strong> Suppose we know <code>k = pi[i−1]</code>: the prefix of length k matches the end of <code>s[0..i−1]</code>. Try to extend it with s[i]:</p>
+<ul>
+<li>if <code>s[i] == s[k]</code>, then <code>pi[i] = k + 1</code>;</li>
+<li>else fall back to the next shorter border of that prefix, which is <code>pi[k−1]</code> (a border of a border is a border), and try again.</li>
+</ul>
 <p><code>k</code> grows by at most 1 per step and every fallback decreases it, so the total number of fallbacks is ≤ n — linear time overall.</p>
 <p><strong>KMP search.</strong> Walk through the text keeping <code>k</code> = how much of the pattern currently matches. On a mismatch, don't restart from scratch: fall back via <code>pi</code>, because the matched part's border tells us which shorter match is still alive. When k reaches m, we found an occurrence. (Equivalently: prefix function of <code>pattern + '#' + text</code>.)</p>
 <p><strong>Counting prefix occurrences.</strong> Each position i ends an occurrence of its longest border <code>pi[i]</code>, and of all shorter borders in its chain. Count the longest ones, then push counts down the chain <code>k → pi[k−1]</code> from long to short, and add 1 for the prefix itself.</p>

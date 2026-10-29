@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,24 +66,73 @@ ul.problems li{margin:.35em 0}
 <h1>Z-function</h1>
 <p class="lede">For every position, how long the string starting there matches the beginning — O(n); pattern search.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<pre><code class="language-cpp">vector&lt;int&gt; z = z_function(s);        // z[i] = longest common prefix of s and s[i..], z[0] = n
-vector&lt;int&gt; pos = z_find(text, pattern);  // all occurrences
-</code></pre>
+<p><strong>In one line:</strong> for every position i, how many characters starting at i match the beginning of the string — in O(n); a compact tool for pattern search and periodicity.</p>
+<h3>When to use it</h3>
+<p><code>z[i]</code> answers "how long does the string starting at i agree with the start of the string?" From that:</p>
+<ul>
+<li><strong>pattern search</strong>: run Z on <code>pattern + text</code> (done by <code>z_find</code>); positions with z ≥ |pattern| are matches;</li>
+<li><strong>periods</strong>: p is a period iff <code>p + z[p] == n</code> (or p == n);</li>
+<li><strong>borders</strong> (prefix = suffix of length k): position n − k with <code>z[n − k] == k</code>;</li>
+<li>counting distinct substrings incrementally, "for each i, the longest prefix of t that starts at position i of s" (<code>z</code> of <code>t + '#' + s</code>).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "match with the prefix", "occurrences", "the string is a repetition", "check placements of a pattern don't conflict".</p>
+<p><strong>Use something else when:</strong> same family as the prefix function — pick whichever feels more natural; many patterns → Aho-Corasick.</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Call</th>
+<th>Returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>both</td>
-<td>O(n + m)</td>
+<td><code>z_function(s)</code></td>
+<td><code>vector&lt;int&gt; z</code>: <code>z[i]</code> = longest common prefix of s and s[i..]; <code>z[0] = n</code> by convention</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>z_find(text, pattern)</code></td>
+<td>0-indexed starting positions of all occurrences</td>
+<td>O(</td>
 </tr>
 </tbody>
 </table>
-<p>Typical uses: occurrences (<code>z</code> of <code>pattern + text</code>), string periods (<code>i</code> is a period if <code>i + z[i] == n</code>), counting distinct substrings incrementally, comparing a string with its own suffixes.</p>
+<p>Both accept <code>std::string</code> or <code>vector&lt;T&gt;</code>.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li><code>auto z = z_function(s);</code></li>
+<li>Read <code>z[i]</code> directly, or loop over i with the conditions above (period: <code>i + z[i] == n</code>).</li>
+<li>For a pattern in a text, <code>z_find</code> builds the concatenation for you.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> print the Z-array of s, all periods of s, and the occurrences (1-indexed) of p in s.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>z_function.cpp</code></p><pre><code class="language-cpp">int main() {
+    string s, p;
+    cin &gt;&gt; s &gt;&gt; p;
+    auto z = z_function(s);
+    int n = s.size();
+    for (int x : z) cout &lt;&lt; x &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+    for (int i = 1; i &lt;= n; i++)
+        if (i == n || i + z[i] == n) cout &lt;&lt; i &lt;&lt; &#x27; &#x27;;   // i is a period
+    cout &lt;&lt; &#x27;\n&#x27;;
+    for (int pos : z_find(s, p)) cout &lt;&lt; pos + 1 &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>abaabaab ab</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>8 0 1 5 0 1 2 0
+3 6 8
+1 4 7</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li><code>z[0]</code> is defined as n here (some books use 0) — skip index 0 when looking for periods.</li>
+<li>For <code>t + '#' + s</code> style tricks, the separator must not occur in either string; <code>z_find</code> avoids this by limiting matches to the pattern length.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <pre><code>s = a a b x a a b
 z = 7 1 0 0 3 1 0

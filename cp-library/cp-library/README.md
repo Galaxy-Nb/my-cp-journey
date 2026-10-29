@@ -13,12 +13,20 @@ Open `index.html` in a browser for the full illustrated catalogue.
 
 Exception: `ordered_set.cpp` keeps its two GNU `pb_ds` includes, because those aren't standard headers.
 
-## Each guide has the same three parts
+## Each guide has the same structure
 
-1. **Part 1 — black box:** what problem it solves, how to construct it, every operation with its time complexity,
-   constraints and gotchas. Short on purpose: read this to *use* it.
-2. **Part 2 — inside the box:** how and why it works, step by step, with small traces and pictures.
-3. **Practice:** 3 problems (Codeforces; CSES where Codeforces has no clean example), plus the full code with a copy button.
+**Part 1 — black box** (everything you need to *use* it, without knowing how it works):
+
+- *In one line* — what it does.
+- *When to use it* — the kinds of problems it solves, the **signals in a problem statement** that point to it, and when to use something else instead.
+- *Interface* — a table of every constructor/function/field: parameters, what it returns, preconditions, time complexity.
+- *How to use it, step by step* — the recipe, including index conventions and the usual setup.
+- *Worked example* — a complete small problem with code, input and expected output. Every one of the 70 examples is compiled and run by `tools/run_tests.sh`, so they are guaranteed to work.
+- *Gotchas* — the mistakes people actually make with it.
+
+**Part 2 — inside the box:** how and why it works, step by step, with small traces and pictures.
+
+**Practice:** 3 problems (Codeforces; CSES where Codeforces has no clean example), plus the full code with a copy button.
 
 ## Conventions (same everywhere)
 
@@ -39,9 +47,10 @@ Exception: `ordered_set.cpp` keeps its two GNU `pb_ds` includes, because those a
 1. pastes **each** snippet alone under the template (plus its `Requires`) and compiles with `-Wall -Wextra -Wshadow`;
 2. pastes **all 68 snippets together** under the template (proving they're compatible) and runs
    `tests/stress_tests.cpp` — ~460,000 randomized checks against brute-force solutions, with AddressSanitizer and UBSan;
-3. checks fast I/O on real input and runs the template and the STL demo.
+3. checks fast I/O on real input and runs the template and the STL demo;
+4. compiles and runs **every worked example** from the guides and compares it with the expected output (`tools/check_examples.py`).
 
-Last run: all snippets compile alone and together, **460,384 checks, 0 failures**.
+Last run: all snippets compile alone and together, **460,384 checks, 0 failures, 70/70 worked examples correct**.
 
 Rebuild the guides after editing anything in `docs_src/`: `python3 tools/build_docs.py` (needs `pip install markdown`).
 

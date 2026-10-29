@@ -5,25 +5,99 @@ summary: Number the vertices in DFS order so that every subtree becomes one cont
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.** Subtree questions: "add x to every vertex in v's subtree", "sum / max / distinct colours in v's subtree", "is u an ancestor of v?". After flattening, a subtree is a range `[tin[v], tout[v])`, so any array structure (Fenwick, segment tree, lazy segment tree, Mo) works on trees.
+**In one line:** relabels the vertices of a tree so that **every subtree is one contiguous block** of positions — turning subtree problems into array problems.
 
-```cpp
-EulerTour et(adj, root);            // adj: vector<vector<int>>, undirected tree
-et.tin[v];  et.tout[v];             // subtree of v = positions [tin[v], tout[v])
-et.order[i];                        // vertex at position i
-et.parent[v];  et.depth[v];  et.subtree_size(v);
-et.is_ancestor(u, v);               // u is an ancestor of v (or u == v), O(1)
+### When to use it
 
-// subtree sum with point updates:
-Fenwick<long long> fw(n);
-for (int v = 0; v < n; v++) fw.add(et.tin[v], val[v]);
-fw.sum(et.tin[v], et.tout[v]);
+Trees are awkward for data structures; arrays are easy. After an Euler tour, "the subtree of v" is exactly the positions `[tin[v], tout[v])`, so:
+
+- "add x to every vertex in the subtree of v" → range add on an array;
+- "sum / max / number of distinct colours in the subtree of v" → range query (Fenwick, segment tree, Mo);
+- "is u an ancestor of v?" → compare two intervals, O(1);
+- "paint the subtree of v with colour c" → lazy segment tree range assign.
+
+**Signals in the statement:** "subtree" appears in the queries, the tree is rooted (usually at vertex 1), there are updates.
+
+**Use something else when:** the queries are about **paths** between two vertices → LCA (static) or HLD (with updates); you need the answer for *every* subtree without updates → DSU on tree or a simple DFS.
+
+### Interface
+
+The tree is an undirected adjacency list `vector<vector<int>> adj` with vertices 0..n−1.
+
+| Call / field | Meaning | Time |
+|---|---|---|
+| `EulerTour et(adj, root)` | run the (iterative) DFS from `root` (default 0) | O(n) |
+| `et.tin[v]` | position of v in DFS order (0..n−1) | O(1) |
+| `et.tout[v]` | one past the last position of v's subtree | O(1) |
+| `et.order[i]` | the vertex at position i (inverse of `tin`) | O(1) |
+| `et.parent[v]` | parent (−1 for the root) | O(1) |
+| `et.depth[v]` | distance from the root | O(1) |
+| `et.subtree_size(v)` | `tout[v] − tin[v]` | O(1) |
+| `et.is_ancestor(u, v)` | u is an ancestor of v (or u == v) | O(1) |
+
+### How to use it, step by step
+
+1. Read the tree into `adj` (convert 1-indexed input to 0-indexed).
+2. Build `EulerTour et(adj, root)`.
+3. Create your array structure of size n and put the value of vertex v at index `tin[v]`.
+4. Subtree of v → range `[tin[v], tout[v])`.
+
+### Worked example
+
+*Problem:* a tree rooted at 1 with values on vertices. Queries: `1 v x` adds x to the value of vertex v; `2 v` prints the sum of values in v's subtree; `3 u v` prints whether u is an ancestor of v.
+
+```example
+// paste: fenwick, euler_tour
+int main() {
+    int n, q;
+    cin >> n >> q;
+    vector<long long> val(n);
+    for (auto& x : val) cin >> x;
+    vector<vector<int>> adj(n);
+    for (int i = 0; i < n - 1; i++) {
+        int a, b;
+        cin >> a >> b;
+        a--, b--;
+        adj[a].push_back(b), adj[b].push_back(a);
+    }
+    EulerTour et(adj, 0);
+    Fenwick<long long> fw(n);
+    for (int v = 0; v < n; v++) fw.add(et.tin[v], val[v]);
+    while (q--) {
+        int type, v;
+        cin >> type >> v;
+        v--;
+        if (type == 1) { long long x; cin >> x; fw.add(et.tin[v], x); }
+        else if (type == 2) cout << fw.sum(et.tin[v], et.tout[v]) << '\n';
+        else { int u; cin >> u; u--; cout << (et.is_ancestor(v, u) ? "yes" : "no") << '\n'; }
+    }
+}
 ```
 
-| Operation | Time |
-|---|---|
-| build | O(n), iterative (no stack overflow on a 10⁶ chain) |
-| `is_ancestor`, `subtree_size` | O(1) |
+```input
+5 4
+1 2 3 4 5
+1 2
+1 3
+2 4
+2 5
+2 2
+1 4 10
+2 1
+3 2 5
+```
+
+```output
+11
+25
+yes
+```
+
+### Gotchas
+
+- `tout` is exclusive (one past the end), matching the library's `[l, r)` convention.
+- Mixing up `tin[v]` (a position) and `v` (a vertex) is the classic bug — values go to `tin[v]`, and `order[i]` maps back.
+- For a forest, build one tour per component or add a virtual root connected to every component.
 
 ## Part 2 — How it works inside
 

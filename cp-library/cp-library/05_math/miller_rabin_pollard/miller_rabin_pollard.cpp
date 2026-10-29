@@ -72,6 +72,7 @@ inline bool is_prime_u64(unsigned long long n) { return pollard::is_prime_u64(n)
 
 inline std::vector<unsigned long long> factor_u64(unsigned long long n) {
     std::vector<unsigned long long> res;
+    res.reserve(64);  // a 64-bit number has at most 63 prime factors
     for (unsigned long long p : {2ULL, 3ULL, 5ULL, 7ULL, 11ULL, 13ULL})
         while (n % p == 0) res.push_back(p), n /= p;
     pollard::factor_rec(n, res);
@@ -80,10 +81,11 @@ inline std::vector<unsigned long long> factor_u64(unsigned long long n) {
 }
 
 inline std::vector<std::pair<unsigned long long, int>> factor_pairs(unsigned long long n) {
+    const std::vector<unsigned long long> f = factor_u64(n);
     std::vector<std::pair<unsigned long long, int>> res;
-    for (auto p : factor_u64(n)) {
-        if (!res.empty() && res.back().first == p) res.back().second++;
-        else res.push_back({p, 1});
+    for (size_t i = 0; i < f.size(); i++) {
+        if (!res.empty() && res.back().first == f[i]) res.back().second++;
+        else res.push_back({f[i], 1});
     }
     return res;
 }

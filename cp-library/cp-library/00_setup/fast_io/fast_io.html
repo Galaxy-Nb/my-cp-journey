@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,53 +66,106 @@ ul.problems li{margin:.35em 0}
 <h1>Fast I/O</h1>
 <p class="lede">Buffered reading/writing that is several times faster than cin/cout for millions of numbers.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When you need it.</strong> Usually <code>cin/cout</code> with <code>sync_with_stdio(false)</code> is enough. Use this when the input has <strong>millions</strong> of numbers (≥ ~5·10⁶ tokens) or the time limit is tight.</p>
-<p><strong>Set up.</strong> Paste <code>fast_io.cpp</code>, then use <code>fio::</code> functions <strong>instead of</strong> <code>cin/cout</code> everywhere in the program.</p>
-<pre><code class="language-cpp">int n; fio::read(n);
-vector&lt;long long&gt; a(n); fio::read(a);      // reads all n values
-string s; double d; fio::read(s, d);       // several at once
-fio::println(n, s);                        // &quot;n s\n&quot;  (space separated)
-fio::println(a);                           // vector printed with spaces
-fio::float_precision = 6;  fio::println(d);
-</code></pre>
+<p><strong>In one line:</strong> a replacement for <code>cin</code>/<code>cout</code> that reads and writes numbers several times faster.</p>
+<h3>When to use it</h3>
+<p><code>cin</code>/<code>cout</code> with <code>sync_with_stdio(false)</code> (already in the template) handles about 10⁷ numbers per second, which is enough for nearly every problem. Reach for <code>fio</code> when:</p>
+<ul>
+<li>the input has <strong>several million</strong> numbers (e.g. n, q ≤ 10⁶ with a value per query), or</li>
+<li>your solution is correct but gets Time Limit Exceeded and most of the time is spent reading input (common with 10⁶+ tokens and a 1-second limit), or</li>
+<li>you print millions of numbers.</li>
+</ul>
+<p><strong>Use plain <code>cin</code>/<code>cout</code> instead</strong> for normal problems (simpler) and for reading whole lines mixed with numbers if you're not comfortable with <code>read_line</code>.</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
 <th>Call</th>
-<th>What it does</th>
+<th>What it does / returns</th>
+<th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>fio::read(x, y, ...)</code></td>
-<td>read ints (any size, incl. <code>__int128</code>), floats, <code>string</code> (one word), <code>char</code>, or a whole vector/array; returns <code>false</code> at end of file</td>
+<td><code>fio::read(x)</code></td>
+<td>reads one value into <code>x</code>. Works for <code>int</code>, <code>long long</code>, <code>unsigned</code>, <code>__int128</code>, <code>double</code>, <code>long double</code>, <code>char</code> (next non-space), <code>std::string</code> (next word), and whole containers (<code>vector&lt;int&gt; a(n); fio::read(a);</code> reads n values). Returns <code>false</code> at end of input.</td>
+<td>O(characters)</td>
+</tr>
+<tr>
+<td><code>fio::read(x, y, z, ...)</code></td>
+<td>reads several values in order; returns <code>true</code> only if all were read</td>
+<td></td>
 </tr>
 <tr>
 <td><code>fio::read_line(s)</code></td>
-<td>read a whole line, including spaces</td>
+<td>reads the rest of the current line, spaces included (no <code>'\n'</code> stored)</td>
+<td></td>
 </tr>
 <tr>
 <td><code>fio::print(x, y, ...)</code></td>
-<td>write values separated by spaces (no newline)</td>
+<td>writes the values separated by single spaces, <strong>no</strong> newline. Containers print their elements space-separated</td>
+<td>O(characters)</td>
 </tr>
 <tr>
-<td><code>fio::println(...)</code></td>
-<td>same, then <code>'\n'</code></td>
+<td><code>fio::println(x, y, ...)</code></td>
+<td>same as <code>print</code>, then <code>'\n'</code>; <code>fio::println()</code> prints just a newline</td>
+<td></td>
 </tr>
 <tr>
 <td><code>fio::float_precision</code></td>
-<td>digits after the decimal point (default 10)</td>
+<td>digits after the decimal point for floats (default 10)</td>
+<td></td>
 </tr>
 <tr>
 <td><code>fio::flush()</code></td>
-<td>force output now (needed for <strong>interactive</strong> problems after each query)</td>
+<td>sends the output buffer now (needed in interactive problems)</td>
+<td></td>
 </tr>
 </tbody>
 </table>
-<p><strong>Time:</strong> O(total characters), about 3–5× faster than synced <code>cin</code>.</p>
-<blockquote>
-<p><strong>Gotchas.</strong> Never mix <code>fio</code> with <code>cin</code>/<code>scanf</code> (they have separate buffers). Output is flushed automatically when the program ends; in interactive problems call <code>fio::flush()</code> after every query.</p>
-</blockquote>
+<p>Output is flushed automatically when the program ends.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Paste <code>fast_io.cpp</code> at the marker in the template.</li>
+<li>In <code>main</code>, you may delete the <code>ios::sync_with_stdio</code> / <code>cin.tie</code> lines (harmless either way), and replace <strong>every</strong> <code>cin &gt;&gt;</code> with <code>fio::read(...)</code> and every <code>cout &lt;&lt;</code> with <code>fio::print</code> / <code>fio::println</code>.</li>
+<li>Read the test-case count with <code>fio::read(t)</code> too.</li>
+<li>For interactive problems, call <code>fio::flush()</code> after printing each query.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> n numbers, then q queries "l r" (1-indexed, inclusive). For each, print the sum of that range. (Up to 10⁶ of each — a fast-I/O situation.)</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>fast_io.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, q;
+    fio::read(n, q);
+    vector&lt;long long&gt; a(n);
+    fio::read(a);                          // reads all n values
+    vector&lt;long long&gt; pre(n + 1, 0);
+    for (int i = 0; i &lt; n; i++) pre[i + 1] = pre[i] + a[i];
+    while (q--) {
+        int l, r;
+        fio::read(l, r);
+        fio::println(pre[r] - pre[l - 1]);
+    }
+    double avg = (double)pre[n] / n;
+    fio::float_precision = 3;
+    fio::println(&quot;average&quot;, avg);
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>5 3
+4 -2 7 1 10
+1 5
+2 3
+4 4</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>20
+5
+1
+average 4.000</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li><strong>Never mix</strong> <code>fio</code> with <code>cin</code>/<code>cout</code>/<code>scanf</code>/<code>printf</code> in one program: each has its own buffer and the order of data gets scrambled.</li>
+<li><code>read</code> into <code>char</code> skips spaces; to read a grid row use <code>std::string</code>.</li>
+<li><code>read_line</code> right after reading a number returns the (empty) rest of that number's line — call it once more to get the next line.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>The cost being removed.</strong> Reading one number with <code>cin</code> goes through locale handling, error checks and a virtual call per character. Here, the program reads input in big chunks of 64 KB with one <code>fread</code> system call, and parses digits itself.</p>
 <p><strong>Input buffer.</strong> <code>in_buf</code> holds the current chunk, <code>in_pos</code> is how far we have read, <code>in_len</code> how much is valid. <code>get_char()</code> returns the next byte, refilling the chunk when it is used up, and <code>-1</code> at end of file.</p>

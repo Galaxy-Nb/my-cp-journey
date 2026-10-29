@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,41 +66,117 @@ ul.problems li{margin:.35em 0}
 <h1>Binary trie (XOR trie)</h1>
 <p class="lede">A multiset of integers that answers max XOR, min XOR, k-th smallest and &quot;how many XORs are below L&quot; in O(bits).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Anything with "maximise / count <code>x XOR y</code>" over a set: maximum XOR of a pair, maximum XOR subarray (insert prefix XORs), count subarrays with XOR &lt; k.</p>
-<pre><code class="language-cpp">BinaryTrie&lt;int, 30&gt; bt;        // values in [0, 2^30); use &lt;long long, 60&gt; for 64-bit
-bt.insert(x);  bt.erase(x);  bt.count(x);  bt.size();
-bt.max_xor(x);                 // max over stored y of x ^ y (set must be non-empty)
-bt.min_xor(x);                 // min over stored y of x ^ y
-bt.kth(k);                     // k-th smallest stored value, 0-indexed
-bt.count_xor_less(x, L);       // how many stored y have (x ^ y) &lt; L
-</code></pre>
+<p><strong>In one line:</strong> a multiset of integers stored bit by bit, which answers "which stored number gives the biggest (or smallest) XOR with x?" in O(bits).</p>
+<h3>When to use it</h3>
+<p>XOR doesn't behave like ordinary comparison — sorting doesn't help with "maximise a XOR b". A binary trie does, because XOR is decided bit by bit from the top.</p>
+<ul>
+<li><strong>maximum XOR of two elements</strong> in an array (insert all, query each);</li>
+<li><strong>maximum XOR subarray</strong>: XOR of a[l..r] = prefix[r+1] ⊕ prefix[l], so insert prefix XORs and query each new prefix;</li>
+<li><strong>count subarrays whose XOR is &lt; k</strong> (<code>count_xor_less</code> on prefix XORs);</li>
+<li>a dynamic multiset with "max XOR with x" queries and deletions;</li>
+<li>k-th smallest in a multiset of integers (<code>kth</code>).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "XOR" together with "maximum", "minimum", "count pairs", "less than k"; values &lt; 2³⁰ or &lt; 2⁶⁰.</p>
+<p><strong>Use something else when:</strong> you need XORs of <strong>subsets</strong>, not pairs → XOR basis.</p>
+<h3>Interface</h3>
+<p>Template: <code>BinaryTrie&lt;T, BITS&gt;</code> — numbers must be in <code>[0, 2^BITS)</code>. Use <code>&lt;int, 30&gt;</code> for values ≤ 10⁹, <code>&lt;long long, 60&gt;</code> for ≤ 10¹⁸.</p>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call</th>
+<th>What it does / returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>all operations</td>
+<td><code>BinaryTrie&lt;int, 30&gt; bt;</code></td>
+<td>empty</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>bt.insert(x)</code> / <code>bt.insert(x, times)</code></td>
+<td>add x (duplicates allowed)</td>
 <td>O(BITS)</td>
 </tr>
 <tr>
-<td>memory</td>
-<td>≤ (inserts × BITS + 1) nodes</td>
+<td><code>bt.erase(x)</code></td>
+<td>remove one copy; <code>false</code> if absent</td>
+<td>O(BITS)</td>
+</tr>
+<tr>
+<td><code>bt.count(x)</code>, <code>bt.size()</code></td>
+<td>copies of x / total elements</td>
+<td>O(BITS) / O(1)</td>
+</tr>
+<tr>
+<td><code>bt.max_xor(x)</code></td>
+<td>max over stored y of <code>x ^ y</code> — <strong>set must be non-empty</strong></td>
+<td>O(BITS)</td>
+</tr>
+<tr>
+<td><code>bt.min_xor(x)</code></td>
+<td>min over stored y of <code>x ^ y</code> (non-empty)</td>
+<td>O(BITS)</td>
+</tr>
+<tr>
+<td><code>bt.kth(k)</code></td>
+<td>k-th smallest stored value, 0-indexed (<code>k &lt; size()</code>)</td>
+<td>O(BITS)</td>
+</tr>
+<tr>
+<td><code>bt.count_xor_less(x, L)</code></td>
+<td>number of stored y with <code>(x ^ y) &lt; L</code></td>
+<td>O(BITS)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotcha.</strong> Max XOR of a subarray: insert prefix XOR 0 first, then for each prefix p query <code>max_xor(p)</code> before inserting p.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Choose BITS from the maximum value.</li>
+<li>For pair problems, insert as you scan and query <em>before</em> inserting the current element (to avoid pairing an element with itself), or insert all first if pairs (i, i) are allowed.</li>
+<li>For subarray problems, work with prefix XORs and insert prefix 0 first.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> print the maximum XOR of any subarray, and the number of subarrays whose XOR is less than k.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>binary_trie.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, k;
+    cin &gt;&gt; n &gt;&gt; k;
+    vector&lt;int&gt; a(n);
+    for (auto&amp; x : a) cin &gt;&gt; x;
+    BinaryTrie&lt;int, 30&gt; bt;
+    bt.insert(0);                         // prefix XOR of the empty prefix
+    int prefix = 0, best = 0;
+    long long below_k = 0;
+    for (int x : a) {
+        prefix ^= x;
+        best = max(best, bt.max_xor(prefix));         // best subarray ending here
+        below_k += bt.count_xor_less(prefix, k);      // subarrays ending here with xor &lt; k
+        bt.insert(prefix);
+    }
+    cout &lt;&lt; best &lt;&lt; &#x27; &#x27; &lt;&lt; below_k &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>4 3
+1 2 3 4</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>7 4</pre></div>
+
+<p>(Subarray XORs: 1, 2, 3, 4, 1⊕2=3, 2⊕3=1, 3⊕4=7, 1⊕2⊕3=0, 2⊕3⊕4=5, 1⊕2⊕3⊕4=4 → max 7; the values below 3 are 1, 2, 1 and 0 → 4 subarrays.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li><code>max_xor</code> / <code>min_xor</code> on an empty trie assert — insert something (often 0) first.</li>
+<li>Negative numbers aren't supported; XOR problems use non-negative values anyway.</li>
+<li>Memory: up to (inserts × BITS) nodes × 12 bytes — 2·10⁵ × 30 ≈ 72 MB in the worst case; use the smallest BITS that fits.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p>It is a trie whose alphabet is {0, 1}, reading each number from the <strong>most significant bit</strong> down. Every root-to-leaf path is one number; each node counts how many stored numbers pass through it.</p>
 <p><strong>Max XOR — greedy from the top bit.</strong> A higher bit is worth more than all lower bits together (2ᵇ &gt; 2ᵇ⁻¹ + … + 1). So at each level, try to go to the child with the <strong>opposite</strong> bit of x (that makes this XOR bit 1). If that child is empty, take the same bit. The first choice locks in the most valuable bit, the next the second most, and so on. Min XOR is the same but preferring the <strong>same</strong> bit.</p>
-<p><strong>count_xor_less(x, L).</strong> Walk down following L's bits. At bit b:
-- if L has a 1, every y whose bit equals x's bit makes the XOR bit 0 &lt; 1, so that whole subtree counts → add its size, then continue into the other child (XOR bit 1, still tied with L);
-- if L has a 0, the XOR bit must be 0 to stay tied → follow the child equal to x's bit.</p>
+<p><strong>count_xor_less(x, L).</strong> Walk down following L's bits. At bit b:</p>
+<ul>
+<li>if L has a 1, every y whose bit equals x's bit makes the XOR bit 0 &lt; 1, so that whole subtree counts → add its size, then continue into the other child (XOR bit 1, still tied with L);</li>
+<li>if L has a 0, the XOR bit must be 0 to stay tied → follow the child equal to x's bit.</li>
+</ul>
 <p><strong>kth.</strong> Like a Fenwick/order-statistics descent: if the 0-child holds more than k values go there, otherwise subtract and go to the 1-child.</p>
 <p><strong>Erase</strong> just decrements counters along the path (insert with −1); empty nodes are treated as missing.</p>
 <h2><span class="part">Practice</span>Practice problems</h2>

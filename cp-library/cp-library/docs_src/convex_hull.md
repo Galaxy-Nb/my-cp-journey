@@ -5,23 +5,94 @@ summary: Smallest convex polygon containing all points (O(n log n)), farthest pa
 ---
 ## Part 1 — Using it (black box)
 
-```cpp
-// Requires Point (08_geometry/point/point.cpp)
-vector<Point<long long>> pts = ...;
-auto hull = convex_hull(pts);              // counter-clockwise, no collinear points
-auto hull2 = convex_hull(pts, true);       // keep points lying on the hull's edges
-long long d2 = diameter2(hull);            // squared distance of the farthest pair
-in_convex_polygon(p, hull);                // 1 inside, 0 boundary, -1 outside, O(log n)
-polygon_area2(hull);                       // from point.cpp
+**In one line:** the smallest convex polygon containing a set of points (O(n log n)), plus the farthest pair of points and fast "is this point inside the hull?" queries.
+
+### When to use it
+
+- **Convex hull**: the outline of a point set — "the shortest fence around all trees", "which points are on the boundary", and a preprocessing step for many problems (only hull points can be extreme in any direction);
+- **diameter** (farthest pair of points) in O(n) after the hull — rotating calipers;
+- **point in convex polygon** in O(log n) per query (many queries);
+- upper/lower hull tricks in DP and in problems like "parabolas through two points with no point above" (transform, then count hull edges).
+
+**Signals in the statement:** "smallest convex polygon", "fence", "farthest pair of points", "all points inside", "the set of points is in convex position", n up to 10⁵–10⁶ points.
+
+### Interface
+
+Points are `Point<long long>` (or `long double`) from the geometry basics file.
+
+| Call | Returns | Time |
+|---|---|---|
+| `convex_hull(pts)` | hull vertices in **counter-clockwise** order, starting from the lowest-leftmost point; no collinear points; duplicates removed; ≤ 2 points returned as they are | O(n log n) |
+| `convex_hull(pts, true)` | same but **keeps** points lying on hull edges | O(n log n) |
+| `diameter2(hull)` | squared distance of the farthest pair (pass the hull, not the raw points) | O(h) |
+| `in_convex_polygon(p, hull)` | 1 inside, 0 on the boundary, −1 outside (hull must be CCW, no collinear points) | O(log h) |
+| `polygon_area2(hull)` (from `point.cpp`) | twice the area | O(h) |
+
+**Requires:** `Point` (`08_geometry/point/point.cpp`).
+
+### How to use it, step by step
+
+1. Read the points into `vector<Point<long long>>`.
+2. `auto hull = convex_hull(pts);`
+3. Use the hull with `diameter2`, `in_convex_polygon`, `polygon_area2`, or iterate over its edges.
+
+### Worked example
+
+*Problem:* print the hull vertices, the hull's area, the squared diameter, and for each query point whether it is inside the hull.
+
+```example
+// paste: point, convex_hull
+int main() {
+    int n;
+    cin >> n;
+    vector<Point<long long>> pts(n);
+    for (auto& p : pts) cin >> p;
+    auto hull = convex_hull(pts);
+    for (auto& p : hull) cout << '(' << p.x << ',' << p.y << ") ";
+    cout << '\n';
+    long long a2 = polygon_area2(hull);
+    cout << a2 / 2 << (a2 % 2 ? ".5" : "") << ' ' << diameter2(hull) << '\n';
+    int q;
+    cin >> q;
+    while (q--) {
+        Point<long long> p;
+        cin >> p;
+        int r = in_convex_polygon(p, hull);
+        cout << (r == 1 ? "inside" : r == 0 ? "boundary" : "outside") << '\n';
+    }
+}
 ```
 
-| Function | Time |
-|---|---|
-| `convex_hull` | O(n log n) |
-| `diameter2` | O(h) |
-| `in_convex_polygon` | O(log h) |
+```input
+7
+0 0
+2 0
+4 0
+4 4
+0 4
+1 2
+2 3
+3
+2 2
+4 1
+5 1
+```
 
-> **Gotcha.** Duplicate points are removed. With ≤ 2 distinct points the "hull" is those points (no area).
+```output
+(0,0) (4,0) (4,4) (0,4)
+16 32
+inside
+boundary
+outside
+```
+
+((2, 0) is on an edge and (1, 2), (2, 3) are inside, so only the 4 corners remain. The diameter is the diagonal: 4² + 4² = 32.)
+
+### Gotchas
+
+- Duplicate points are removed; collinear boundary points are dropped unless `keep_collinear` is true.
+- `in_convex_polygon` expects the hull *without* collinear points (the default output).
+- With all points on one line, the hull is just its two endpoints (area 0).
 
 ## Part 2 — How it works inside
 

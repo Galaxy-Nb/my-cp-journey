@@ -5,30 +5,113 @@ summary: Turn any tree path into O(log n) array ranges, so path updates/queries 
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.** Updates **and** queries on tree paths: "add x to every vertex on path u–v", "max edge on path u–v with edge weight changes". (Subtree queries also work: subtrees are ranges too.)
+**In one line:** cuts any tree path into at most O(log n) contiguous array ranges, so path updates and path queries can be done with an ordinary segment tree.
 
-```cpp
-HLD hld(adj, root);
-// put value of vertex v at position hld.pos[v] of your structure:
-SegTree seg(n, 0LL, [](long long a, long long b) { return max(a, b); });
-for (int v = 0; v < n; v++) seg.set(hld.pos[v], val[v]);
+### When to use it
 
-long long best = LLONG_MIN;      // path max (vertex values)
-hld.path(u, v, false, [&](int l, int r) { best = max(best, seg.query(l, r)); });
+LCA handles questions on paths when nothing changes. Heavy-Light Decomposition is for when values on the tree **change** and you ask about **paths**:
 
-auto [l, r] = hld.subtree(v);    // subtree of v = positions [l, r)
-hld.lca(u, v);  hld.dist(u, v);
+- "set the value of vertex v" + "maximum value on the path u–v";
+- "add x to every vertex on the path u–v" + "sum on the path" (with a lazy segment tree);
+- edge weights that change + "maximum edge on the path";
+- subtree queries at the same time (subtrees are contiguous in HLD order too).
+
+**Signals in the statement:** "path between u and v" together with updates; n, q ≤ 10⁵–2·10⁵; time O(q log² n) is acceptable.
+
+**Use something else when:** only subtree queries → Euler tour (simpler); static values → LCA + prefix sums; the tree's edges change → link-cut tree.
+
+### Interface
+
+| Call / field | Meaning | Time |
+|---|---|---|
+| `HLD hld(adj, root)` | decompose the tree (root default 0); iterative | O(n) |
+| `hld.pos[v]` | index of vertex v in the base array (0..n−1) | O(1) |
+| `hld.path(u, v, edge_values, f)` | calls `f(l, r)` for each half-open range `[l, r)` of positions that together form the path u–v | O(log n) calls |
+| `hld.subtree(v)` | `pair{l, r}`: positions of v's subtree = `[l, r)` | O(1) |
+| `hld.lca(u, v)`, `hld.dist(u, v)` | lowest common ancestor / number of edges | O(log n) |
+| `hld.parent[v]`, `hld.depth[v]`, `hld.size[v]`, `hld.head[v]` | raw decomposition data | O(1) |
+
+**Vertex values** (`edge_values = false`): store the value of v at `pos[v]`.
+**Edge values** (`edge_values = true`): store the weight of edge (parent[v], v) at `pos[v]` — the deeper endpoint "owns" the edge; the LCA's slot is skipped automatically.
+
+### How to use it, step by step
+
+1. Build `HLD hld(adj, root)`.
+2. Build your segment tree (or lazy segment tree / Fenwick) over positions: `base[hld.pos[v]] = value[v]`.
+3. Point update of vertex v → update index `pos[v]`.
+4. Path query: start an accumulator with the identity, and in `f(l, r)` combine it with `seg.query(l, r)`.
+5. Path update: in `f(l, r)` call `seg.apply(l, r, x)`.
+
+### Worked example
+
+*Problem:* a tree with values on vertices. `1 v x` sets the value of v to x; `2 u v` prints the maximum and the sum of the values on the path u–v.
+
+```example
+// paste: segment_tree, hld
+int main() {
+    int n, q;
+    cin >> n >> q;
+    vector<long long> val(n);
+    for (auto& x : val) cin >> x;
+    vector<vector<int>> adj(n);
+    for (int i = 0; i < n - 1; i++) {
+        int a, b;
+        cin >> a >> b;
+        a--, b--;
+        adj[a].push_back(b), adj[b].push_back(a);
+    }
+    HLD hld(adj, 0);
+    vector<long long> base(n);
+    for (int v = 0; v < n; v++) base[hld.pos[v]] = val[v];
+    SegTree mx(base, LLONG_MIN, [](long long a, long long b) { return max(a, b); });
+    SegTree sm(base, 0LL, [](long long a, long long b) { return a + b; });
+    while (q--) {
+        int type;
+        cin >> type;
+        if (type == 1) {
+            int v; long long x;
+            cin >> v >> x;
+            v--;
+            mx.set(hld.pos[v], x), sm.set(hld.pos[v], x);
+        } else {
+            int u, v;
+            cin >> u >> v;
+            u--, v--;
+            long long best = LLONG_MIN, total = 0;
+            hld.path(u, v, false, [&](int l, int r) {
+                best = max(best, mx.query(l, r));
+                total += sm.query(l, r);
+            });
+            cout << best << ' ' << total << '\n';
+        }
+    }
+}
 ```
 
-**Edge values:** store the weight of edge (parent[v], v) at `pos[v]` and call `path(u, v, true, f)` — it skips the LCA's slot.
+```input
+5 4
+5 3 8 1 7
+1 2
+1 3
+2 4
+2 5
+2 4 3
+1 1 -10
+2 4 3
+2 4 5
+```
 
-| Operation | Time |
-|---|---|
-| build | O(n) |
-| `path` | O(log n) ranges → O(log² n) with a segment tree |
-| `lca` | O(log n) |
+```output
+8 17
+8 2
+7 11
+```
 
-> **Gotcha.** Ranges are reported in no particular order, so your operation should be commutative (sum, min, max, xor, gcd). For non-commutative ones (e.g. composing functions along the path) you must handle the up-part and down-part separately.
+### Gotchas
+
+- Path ranges come in arbitrary order — fine for commutative operations (max, sum, xor). For order-dependent ones you must collect the up-part and the down-part separately.
+- With edge values, the root's slot `pos[root]` is unused (it has no parent edge); put the identity there.
+- Total cost per path query is O(log² n) with a segment tree — fast enough for 2·10⁵ queries.
 
 ## Part 2 — How it works inside
 

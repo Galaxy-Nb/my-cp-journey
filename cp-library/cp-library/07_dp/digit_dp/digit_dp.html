@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,61 +66,99 @@ ul.problems li{margin:.35em 0}
 <h1>Digit DP</h1>
 <p class="lede">Count numbers in [0, N] (N up to 10¹⁸ or a 10⁵-digit string) whose digits satisfy a rule, by describing the rule as a small state machine.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> "How many numbers between L and R have property P", where P can be checked by reading digits left to right while remembering a little: digit sum mod k, last digit, count of non-zero digits, whether some digit appeared, remainder mod m…</p>
-<p>You describe the rule as a state machine with S states:</p>
+<p><strong>In one line:</strong> counts the numbers in [0, N] (N can have 18 or even 10⁵ digits) whose digits satisfy a rule — you only describe the rule as a small state machine.</p>
+<h3>When to use it</h3>
+<p>"How many numbers between L and R have property P?", where L, R are up to 10¹⁸ (so you can't loop) and P can be checked by reading the digits left to right while remembering a small amount of information:</p>
+<ul>
+<li>digit sum is divisible by k (state: sum mod k);</li>
+<li>at most 3 non-zero digits (state: count so far);</li>
+<li>no two equal adjacent digits (state: last digit);</li>
+<li>the number is divisible by m (state: value mod m);</li>
+<li>contains the digit 7 / the pattern "13" (state: flag / how much of the pattern matched).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "count numbers in [L, R] such that their digits…", L, R up to 10¹⁸, answer counts (possibly modulo p).</p>
+<h3>Interface</h3>
+<pre><code class="language-cpp">T count = digit_dp&lt;T&gt;(N, S, init_state, step, accept);
+</code></pre>
 <table>
 <thead>
 <tr>
-<th>Piece</th>
+<th>Parameter</th>
 <th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td><code>T</code></td>
+<td>count type: <code>long long</code> or <code>ModInt</code></td>
+</tr>
+<tr>
+<td><code>N</code></td>
+<td>upper bound as a <strong>decimal string</strong>, e.g. <code>to_string(R)</code></td>
+</tr>
+<tr>
+<td><code>S</code></td>
+<td>number of states; states are integers <code>0..S−1</code></td>
+</tr>
+<tr>
 <td><code>init_state</code></td>
-<td>state before any digit</td>
+<td>the state before reading any digit</td>
 </tr>
 <tr>
-<td><code>step(state, digit, started)</code></td>
-<td>next state after appending <code>digit</code>, or −1 to reject the number</td>
+<td><code>step(state, digit, started) -&gt; int</code></td>
+<td>the state after appending <code>digit</code> (0..9), or <strong>−1</strong> to reject the number. Called only once the number has started (leading zeros are skipped automatically)</td>
 </tr>
 <tr>
-<td><code>accept(state, started)</code></td>
-<td>does a finished number with this state count?</td>
+<td><code>accept(state, started) -&gt; bool</code></td>
+<td>should a finished number with this state be counted? <code>started == false</code> only for the number 0</td>
+</tr>
+<tr>
+<td><strong>returns</strong></td>
+<td>how many x in [0, N] are accepted</td>
 </tr>
 </tbody>
 </table>
-<p>Leading zeros are skipped automatically (<code>step</code> is only called once the number has started; <code>started</code> is false for the number 0 itself).</p>
-<pre><code class="language-cpp">// numbers in [0, N] whose digit sum is divisible by k
-long long c = digit_dp&lt;long long&gt;(to_string(N), k, 0,
-    [&amp;](int s, int d, bool) { return (s + d) % k; },
-    [&amp;](int s, bool) { return s == 0; });
+<p>Helper: <code>decrement_string(s)</code> returns s − 1 as a string ("1000" → "999", "0" → "−1").</p>
+<p>Time: O(len(N) · S · 10).</p>
+<p><strong>Range [L, R]:</strong> <code>f(R) − f(L − 1)</code>, where f(x) = <code>digit_dp(x, …)</code> and f("−1") = 0.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Design the state: what must you remember about the digits read so far to decide the rule? Number the possibilities 0..S−1 (combine several pieces as <code>a * B + b</code>).</li>
+<li>Write <code>step</code> (or return −1 to forbid a digit) and <code>accept</code>.</li>
+<li>Call for R and for L − 1, subtract.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> count numbers in [L, R] whose digit sum is divisible by 3, and numbers in [L, R] with no two equal adjacent digits.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>digit_dp.cpp</code></p><pre><code class="language-cpp">int main() {
+    long long L, R;
+    cin &gt;&gt; L &gt;&gt; R;
+    auto sum_div3 = [&amp;](const string&amp; x) -&gt; long long {
+        if (x == &quot;-1&quot;) return 0;
+        return digit_dp&lt;long long&gt;(x, 3, 0,
+            [](int s, int d, bool) { return (s + d) % 3; },
+            [](int s, bool) { return s == 0; });
+    };
+    auto no_equal_adjacent = [&amp;](const string&amp; x) -&gt; long long {
+        if (x == &quot;-1&quot;) return 0;
+        return digit_dp&lt;long long&gt;(x, 11, 0,                    // state = last digit + 1, 0 = none yet
+            [](int s, int d, bool) { return s == d + 1 ? -1 : d + 1; },
+            [](int, bool) { return true; });
+    };
+    string r = to_string(R), lm1 = decrement_string(to_string(L));
+    cout &lt;&lt; sum_div3(r) - sum_div3(lm1) &lt;&lt; &#x27; &#x27; &lt;&lt; no_equal_adjacent(r) - no_equal_adjacent(lm1) &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
 
-// numbers with no two equal adjacent digits: state = last digit + 1
-digit_dp&lt;long long&gt;(N, 11, 0, [&amp;](int s, int d, bool) { return s == d + 1 ? -1 : d + 1; },
-                    [&amp;](int, bool) { return true; });
+<div class="io"><span class="io-label">Input</span><pre>10 120</pre></div>
 
-// range [L, R]:
-auto f = [&amp;](const string&amp; x) { return x == &quot;-1&quot; ? 0LL : digit_dp&lt;long long&gt;(x, ...); };
-long long ans = f(R) - f(decrement_string(L));
-</code></pre>
-<table>
-<thead>
-<tr>
-<th></th>
-<th>Time</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>digit_dp</code></td>
-<td>O(len · S · 10)</td>
-</tr>
-</tbody>
-</table>
-<blockquote>
-<p><strong>Gotchas.</strong> Use <code>T = ModInt</code> when the count is asked modulo something. States must be numbered 0..S−1 — encode tuples, e.g. <code>state = rem * 2 + flag</code>.</p>
-</blockquote>
+<div class="io"><span class="io-label">Output</span><pre>37 91</pre></div>
+
+<p>(Checked by brute force over 10..120: 37 numbers have digit sum divisible by 3; 91 have no two equal neighbouring digits — the 20 excluded ones are 11, 22, …, 99, then 100, and 110–119.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>0 counts as a number in [0, N]: with <code>started == false</code>, <code>accept</code> decides whether it's included (here digit sum 0 is divisible by 3).</li>
+<li>States must stay in <code>0..S−1</code>; returning a bigger value corrupts memory.</li>
+<li>For counts modulo p, use <code>T = ModInt&lt;p&gt;</code>.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Brute force</strong> would check every number up to N. Instead, count <em>digit strings</em> of length |N| (with leading zeros) that are ≤ N.</p>
 <p><strong>The "tight" idea.</strong> Reading the digits of a candidate x from the left, compare with N. As long as x's prefix equals N's prefix, x is <em>tight</em>: the next digit can't exceed N's digit. As soon as some digit is smaller, x is <em>loose</em> — already below N, all later digits are free (0..9).</p>

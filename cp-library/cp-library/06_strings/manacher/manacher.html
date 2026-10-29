@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,31 +66,98 @@ ul.problems li{margin:.35em 0}
 <h1>Manacher&#x27;s algorithm (all palindromes)</h1>
 <p class="lede">The longest palindrome centred at every position, in O(n); O(1) &quot;is s[l..r) a palindrome?&quot;.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<pre><code class="language-cpp">Manacher m(s);              // string or vector
-m.odd[i];                   // # odd palindromes centred at i  (longest = 2*odd[i]-1, centred at i)
-m.even[i];                  // # even palindromes centred between i-1 and i (longest = 2*even[i])
-m.is_palindrome(l, r);      // s[l..r) palindrome?  O(1)
-auto [start, len] = m.longest();
-m.count();                  // total number of palindromic substrings (with positions)
-</code></pre>
+<p><strong>In one line:</strong> finds, for every centre of the string, the longest palindrome around it — all in O(n) — so palindrome questions become O(1).</p>
+<h3>When to use it</h3>
+<ul>
+<li>the <strong>longest palindromic substring</strong>;</li>
+<li>the <strong>number of palindromic substrings</strong> (counted by position);</li>
+<li>"is s[l..r] a palindrome?" for many queries (O(1) each after preprocessing);</li>
+<li>the longest palindromic <strong>prefix/suffix</strong> (check <code>is_palindrome(0, r)</code> for each r);</li>
+<li>counting palindromes starting/ending at each position (difference arrays over the radii).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "palindrome" with n up to 10⁶, or many palindrome queries; O(n²) expansion around centres is too slow.</p>
+<p><strong>Use something else when:</strong> you need <em>distinct</em> palindromes or palindromic factorisation → palindromic tree; simple one-off checks → just compare with the reverse.</p>
+<h3>Interface</h3>
+<p>Works with <code>std::string</code> or <code>vector&lt;T&gt;</code>.</p>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Call / field</th>
+<th>Meaning</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>build</td>
+<td><code>Manacher m(s)</code></td>
+<td>preprocess</td>
 <td>O(n)</td>
 </tr>
 <tr>
-<td>queries</td>
-<td>O(1) / O(n) for <code>longest</code>, <code>count</code></td>
+<td><code>m.odd[i]</code></td>
+<td>number of odd-length palindromes centred at i; the longest has length <code>2·odd[i] − 1</code> and starts at <code>i − odd[i] + 1</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>m.even[i]</code></td>
+<td>number of even-length palindromes centred between i−1 and i; the longest has length <code>2·even[i]</code> and starts at <code>i − even[i]</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>m.is_palindrome(l, r)</code></td>
+<td>is s[l..r) a palindrome?</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>m.longest()</code></td>
+<td><code>pair{start, length}</code> of a longest palindromic substring</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>m.count()</code></td>
+<td>number of palindromic substrings (each position pair counted once)</td>
+<td>O(n)</td>
 </tr>
 </tbody>
 </table>
+<h3>How to use it, step by step</h3>
+<ol>
+<li><code>Manacher m(s);</code></li>
+<li>For 1-indexed inclusive queries "l r" call <code>m.is_palindrome(l − 1, r)</code>.</li>
+<li>Use <code>longest()</code> / <code>count()</code> or read <code>odd</code> / <code>even</code> for custom counting.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> print the longest palindromic substring, the number of palindromic substrings, and answer queries "is s[l..r] a palindrome?".</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>manacher.cpp</code></p><pre><code class="language-cpp">int main() {
+    string s;
+    int q;
+    cin &gt;&gt; s &gt;&gt; q;
+    Manacher m(s);
+    auto [start, len] = m.longest();
+    cout &lt;&lt; s.substr(start, len) &lt;&lt; &#x27; &#x27; &lt;&lt; m.count() &lt;&lt; &#x27;\n&#x27;;
+    while (q--) {
+        int l, r;
+        cin &gt;&gt; l &gt;&gt; r;
+        cout &lt;&lt; (m.is_palindrome(l - 1, r) ? &quot;yes&quot; : &quot;no&quot;) &lt;&lt; &#x27;\n&#x27;;
+    }
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>abacabad 3
+1 7
+2 4
+3 6</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>abacaba 13
+yes
+no
+no</pre></div>
+
+<p>(The 13 palindromes: 8 single letters, "aba" ×2, "aca", "bacab", "abacaba".)</p>
+<h3>Gotchas</h3>
+<ul>
+<li><code>count()</code> counts <em>occurrences</em> (positions), not distinct palindromes — "aa" in "aaa" counts twice.</li>
+<li><code>odd[i] ≥ 1</code> always (the single character), <code>even[i]</code> may be 0.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Naïve.</strong> For every centre, expand outwards while characters match: O(n²) on "aaaa…".</p>
 <p><strong>Mirror trick.</strong> Keep the palindrome <code>[l, r]</code> that reaches farthest to the right. For a new centre i inside it, its mirror image is <code>j = l + r − i</code>. Inside the big palindrome, the neighbourhood of i is a mirror copy of the neighbourhood of j, so i's palindrome is at least as long as j's — <strong>as long as it stays inside [l, r]</strong>. So start with <code>k = min(odd[j], r − i + 1)</code> and only then try to expand. If i's palindrome passes r, it becomes the new rightmost one.</p>

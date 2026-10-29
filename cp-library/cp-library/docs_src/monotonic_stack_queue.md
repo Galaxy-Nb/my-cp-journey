@@ -5,28 +5,88 @@ summary: Nearest smaller/greater element for every index, and sliding-window min
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.**
-- "For each i, the closest j to the left (or right) with a[j] < a[i]" → **monotonic stack**. Shows up in largest rectangle in a histogram, counting subarrays where a[i] is the minimum, stock span…
-- "Minimum (or maximum) of every window of length k", or of a queue that you push/pop → **monotonic queue**.
+**In one line:** for every element, finds the nearest element to its left/right that is smaller (or greater) — and gives sliding-window minimums — all in O(n).
 
-```cpp
-auto L = previous_better(a);                      // L[i] = last j < i with a[j] <  a[i], else -1
-auto R = next_better(a);                          // R[i] = first j > i with a[j] <  a[i], else n
-auto Lg = previous_better(a, greater<int>());     // previous strictly greater
-auto Le = previous_better(a, less_equal<int>());  // previous smaller-or-equal
-auto mins = sliding_window(a, k);                 // mins[i] = min of a[i..i+k)
-auto maxs = sliding_window(a, k, greater<int>());
+### When to use it
 
-MonotonicQueue<long long> q;          // a FIFO queue that knows its minimum
-q.push(x);  q.pop();  q.best();  q.size();
+Two closely related tools.
+
+**Monotonic stack (`previous_better`, `next_better`).** For each index i, "where is the closest j to the left (or right) whose value beats a[i]?" This is the key step in:
+
+- *contribution technique*: "sum over all subarrays of their minimum" — a[i] is the minimum of every subarray that stays strictly between the previous smaller and the next smaller element;
+- largest rectangle in a histogram (each bar extends until a smaller bar);
+- "how many days until a warmer day" / stock span;
+- DP transitions that jump to the nearest bigger element.
+
+**Monotonic queue (`MonotonicQueue`, `sliding_window`).** A FIFO queue that can tell its minimum (or maximum) in O(1): sliding-window min/max, and DP like `dp[i] = min(dp[j]) + c` over the last k positions.
+
+**Signals in the statement:** "nearest greater/smaller", "for every subarray… minimum/maximum", "window of length k", "visible", "next larger", n up to 10⁶.
+
+### Interface
+
+"Better" is defined by a comparator `better(x, y)` meaning *"x beats y"*:
+
+| Comparator | `previous_better` finds the nearest… |
+|---|---|
+| `less<T>()` (default) | strictly smaller |
+| `less_equal<T>()` | smaller or equal |
+| `greater<T>()` | strictly greater |
+| `greater_equal<T>()` | greater or equal |
+
+| Call | Returns | Time |
+|---|---|---|
+| `previous_better(a, better)` | `vector<int> L`: `L[i]` = largest j < i with `better(a[j], a[i])`, or **−1** | O(n) |
+| `next_better(a, better)` | `vector<int> R`: `R[i]` = smallest j > i with `better(a[j], a[i])`, or **n** | O(n) |
+| `sliding_window(a, k, cmp)` | `vector<T>` of size n−k+1: `res[i]` = best of `a[i..i+k)`; `cmp = less` → minimum, `greater` → maximum | O(n) |
+| `MonotonicQueue<T, Cmp> q;` | empty queue; default min, `MonotonicQueue<T, greater<T>>` for max | |
+| `q.push(x)` / `q.pop()` | add at the back / remove the **oldest** element | O(1) amortised |
+| `q.best()` | min (or max) of the elements currently in the queue (must be non-empty) | O(1) |
+| `q.size()`, `q.empty()` | | O(1) |
+
+### How to use it, step by step
+
+1. Decide which neighbour you need (smaller/greater, strict or not, left/right) and pick the comparator from the table.
+2. For counting "subarrays where a[i] is the minimum", combine `L = previous_better(a, less<>())` with `R = next_better(a, less_equal<>())` (strict on one side only, so equal values aren't counted twice). Then a[i] is the minimum of `(i − L[i]) · (R[i] − i)` subarrays.
+3. For windows: `sliding_window(a, k)` directly, or a `MonotonicQueue` if the window size varies or you need it inside a DP.
+
+### Worked example
+
+*Problem:* print the sum of the minimums of **all** subarrays, then the minimum of every window of length k.
+
+```example
+// paste: monotonic_stack_queue
+int main() {
+    int n, k;
+    cin >> n >> k;
+    vector<long long> a(n);
+    for (auto& x : a) cin >> x;
+    auto L = previous_better(a, less<long long>());        // previous strictly smaller
+    auto R = next_better(a, less_equal<long long>());      // next smaller-or-equal
+    long long total = 0;
+    for (int i = 0; i < n; i++) total += a[i] * (i - L[i]) * (R[i] - i);
+    cout << total << '\n';
+    for (long long m : sliding_window(a, k)) cout << m << ' ';
+    cout << '\n';
+}
 ```
 
-| Operation | Time |
-|---|---|
-| `previous_better`, `next_better`, `sliding_window` | O(n) total |
-| `MonotonicQueue::push / pop / best` | O(1) amortised |
+```input
+4 2
+3 1 2 4
+```
 
-> **Gotcha (counting subarrays by minimum).** To count each subarray once when values repeat, use strict on one side and non-strict on the other: `previous_better(a, less<>())` with `next_better(a, less_equal<>())`. Then a[i] is the minimum of `(i − L[i]) · (R[i] − i)` subarrays.
+```output
+17
+1 1 2
+```
+
+(Subarray minimums: [3]=3, [1]=1, [2]=2, [4]=4, [3 1]=1, [1 2]=1, [2 4]=2, [3 1 2]=1, [1 2 4]=1, [3 1 2 4]=1 → 17.)
+
+### Gotchas
+
+- The index convention: −1 and n mean "none" — they make the counting formula work without special cases.
+- Equal values: using strict comparison on both sides counts a subarray once per equal minimum (too many). Strict on one side, non-strict on the other.
+- `q.pop()` removes the *oldest* pushed element, even if it is no longer stored internally — that's correct behaviour, not a bug.
 
 ## Part 2 — How it works inside
 

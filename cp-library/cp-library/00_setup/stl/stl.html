@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,162 +66,258 @@ ul.problems li{margin:.35em 0}
 <h1>STL for competitive programming</h1>
 <p class="lede">Every standard container and algorithm you will use, with complexities and the classic traps. The .cpp is a runnable demo.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p>The STL (Standard Template Library) is the toolbox that ships with C++. <code>stl_reference.cpp</code> is a <strong>runnable</strong> tour: compile it and read the output side by side with the code.</p>
-<h3>Containers</h3>
+<p><strong>In one line:</strong> the containers and algorithms built into C++; knowing which one to pick (and its cost) is half of competitive programming.</p>
+<h3>When to use it</h3>
+<p>All the time — most Div 2 A–C problems need nothing beyond the STL. The skill is matching the <em>question you keep asking</em> to the container that answers it cheaply:</p>
+<table>
+<thead>
+<tr>
+<th>You keep asking…</th>
+<th>Use</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"element at index i", append at the end</td>
+<td><code>vector</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>add/remove at <strong>both</strong> ends</td>
+<td><code>deque</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>last-in-first-out (undo, DFS, brackets)</td>
+<td><code>stack</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>first-in-first-out (BFS, simulation)</td>
+<td><code>queue</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>"give me the largest / smallest so far", with inserts</td>
+<td><code>priority_queue</code></td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td>"is x present?", sorted order, nearest value ≥ x</td>
+<td><code>set</code> (<code>multiset</code> if duplicates)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td>value attached to a key, keys sorted</td>
+<td><code>map</code></td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td>value attached to a key, order irrelevant, speed matters</td>
+<td><code>unordered_map</code> (+ <code>SafeHash</code>)</td>
+<td>O(1) avg</td>
+</tr>
+<tr>
+<td>many bits, AND/OR/shift whole sets at once</td>
+<td><code>bitset&lt;N&gt;</code></td>
+<td>O(N/64)</td>
+</tr>
+<tr>
+<td>sort, search in sorted data, permutations, sums</td>
+<td><code>&lt;algorithm&gt;</code> / <code>&lt;numeric&gt;</code></td>
+<td>see below</td>
+</tr>
+</tbody>
+</table>
+<h3>Interface</h3>
+<p><strong>Containers — the calls you will actually use</strong></p>
 <table>
 <thead>
 <tr>
 <th>Container</th>
-<th>Think of it as</th>
-<th>Key operations</th>
-<th>Time</th>
+<th>Create</th>
+<th>Core operations (time)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>vector&lt;T&gt;</code></td>
-<td>resizable array</td>
-<td><code>push_back</code>, <code>pop_back</code>, <code>v[i]</code>, <code>size</code></td>
-<td>O(1) (amortised)</td>
+<td><code>vector&lt;int&gt; v(n, 0);</code> <code>vector&lt;vector&lt;int&gt;&gt; g(n, vector&lt;int&gt;(m));</code></td>
+<td><code>push_back</code>, <code>pop_back</code>, <code>back</code>, <code>v[i]</code>, <code>size</code>, <code>resize</code>, <code>clear</code> — O(1); <code>insert</code>/<code>erase</code> in the middle O(n)</td>
 </tr>
 <tr>
 <td><code>deque&lt;T&gt;</code></td>
-<td>array open at both ends</td>
-<td><code>push_front/back</code>, <code>pop_front/back</code>, <code>d[i]</code></td>
-<td>O(1)</td>
+<td><code>deque&lt;int&gt; d;</code></td>
+<td><code>push_front</code>, <code>push_back</code>, <code>pop_front</code>, <code>pop_back</code>, <code>front</code>, <code>back</code>, <code>d[i]</code> — O(1)</td>
 </tr>
 <tr>
 <td><code>stack&lt;T&gt;</code> / <code>queue&lt;T&gt;</code></td>
-<td>plate pile / waiting line</td>
-<td><code>push</code>, <code>pop</code>, <code>top</code> / <code>front</code></td>
-<td>O(1)</td>
+<td><code>stack&lt;int&gt; s;</code> <code>queue&lt;int&gt; q;</code></td>
+<td><code>push</code>, <code>pop</code> (returns nothing!), <code>top</code> / <code>front</code>, <code>empty</code>, <code>size</code> — O(1)</td>
 </tr>
 <tr>
 <td><code>priority_queue&lt;T&gt;</code></td>
-<td>"always give me the biggest"</td>
-<td><code>push</code>, <code>pop</code>, <code>top</code></td>
-<td>O(log n), top O(1)</td>
+<td>max-heap: <code>priority_queue&lt;int&gt; pq;</code> min-heap: <code>priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt; pq;</code></td>
+<td><code>push</code>, <code>pop</code> O(log n); <code>top</code> O(1)</td>
 </tr>
 <tr>
-<td><code>set&lt;T&gt;</code></td>
-<td>sorted, no duplicates</td>
-<td><code>insert</code>, <code>erase</code>, <code>count</code>, <code>lower_bound</code></td>
-<td>O(log n)</td>
-</tr>
-<tr>
-<td><code>multiset&lt;T&gt;</code></td>
-<td>sorted, duplicates allowed</td>
-<td>same as set</td>
-<td>O(log n)</td>
+<td><code>set&lt;T&gt;</code> / <code>multiset&lt;T&gt;</code></td>
+<td><code>set&lt;int&gt; s;</code></td>
+<td><code>insert</code>, <code>erase(x)</code> (multiset: erases <strong>all</strong> copies), <code>erase(it)</code>, <code>count</code>, <code>find</code>, <code>s.lower_bound(x)</code> (first ≥ x), <code>s.upper_bound(x)</code> (first &gt; x), <code>*s.begin()</code> (min), <code>*s.rbegin()</code> (max) — O(log n)</td>
 </tr>
 <tr>
 <td><code>map&lt;K,V&gt;</code></td>
-<td>sorted dictionary</td>
-<td><code>m[k]</code>, <code>find</code>, <code>erase</code>, <code>lower_bound</code></td>
-<td>O(log n)</td>
+<td><code>map&lt;string,int&gt; m;</code></td>
+<td><code>m[k]</code> (creates k with 0 if missing), <code>count</code>, <code>find</code>, <code>erase</code>, <code>lower_bound</code>, loop <code>for (auto&amp; [k, v] : m)</code> in key order — O(log n)</td>
 </tr>
 <tr>
-<td><code>unordered_map/set</code></td>
-<td>hash table</td>
-<td>same, no ordering</td>
-<td>O(1) average</td>
+<td><code>unordered_map&lt;K,V,SafeHash&gt;</code></td>
+<td><code>unordered_map&lt;long long,int,SafeHash&gt; m;</code></td>
+<td>same as map without ordering, O(1) average; call <code>m.reserve(n)</code> first for speed</td>
 </tr>
 <tr>
 <td><code>bitset&lt;N&gt;</code></td>
-<td>N bits packed 64 per word</td>
-<td><code>&amp;,|,^,&lt;&lt;,&gt;&gt;</code>, <code>count</code>, <code>test</code></td>
-<td>O(N/64)</td>
+<td><code>bitset&lt;1000&gt; b;</code> (N is a compile-time constant)</td>
+<td><code>b[i]</code>, <code>set</code>, <code>reset</code>, <code>flip</code>, <code>count</code>, <code>&amp;</code>, <code>|</code>, <code>^</code>, <code>&lt;&lt;</code>, <code>&gt;&gt;</code> — O(N/64)</td>
 </tr>
 <tr>
-<td><code>list&lt;T&gt;</code></td>
-<td>linked list</td>
-<td>insert/erase at an iterator</td>
-<td>O(1)</td>
-</tr>
-<tr>
-<td><code>pair</code>, <code>tuple</code>, <code>array</code></td>
-<td>small fixed records</td>
-<td>compare lexicographically</td>
-<td>—</td>
+<td><code>pair</code> / <code>tuple</code> / <code>array</code></td>
+<td><code>pair&lt;int,int&gt; p = {1, 2};</code> <code>auto [a, b] = p;</code></td>
+<td>compare lexicographically (first, then second)</td>
 </tr>
 </tbody>
 </table>
-<h3>Algorithms (<code>&lt;algorithm&gt;</code>, <code>&lt;numeric&gt;</code>)</h3>
+<p><strong>Algorithms</strong> (<code>b, e</code> = <code>v.begin(), v.end()</code>)</p>
 <table>
 <thead>
 <tr>
 <th>Call</th>
-<th>Does</th>
+<th>Returns / does</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>sort(b, e)</code> / <code>sort(b, e, cmp)</code></td>
-<td>sort</td>
+<td><code>sort(b, e)</code>, <code>sort(b, e, greater&lt;&gt;())</code>, <code>sort(b, e, cmp)</code></td>
+<td>sorts ascending / descending / custom</td>
 <td>O(n log n)</td>
 </tr>
 <tr>
-<td><code>stable_sort</code></td>
-<td>sort, equal elements keep order</td>
-<td>O(n log n)</td>
-</tr>
-<tr>
-<td><code>lower_bound / upper_bound</code></td>
-<td>first <code>≥ x</code> / first <code>&gt; x</code> in a <strong>sorted</strong> range</td>
+<td><code>lower_bound(b, e, x)</code></td>
+<td>iterator to first element ≥ x (range must be sorted); index = <code>it - b</code></td>
 <td>O(log n)</td>
 </tr>
 <tr>
-<td><code>binary_search</code>, <code>equal_range</code></td>
-<td>membership / all copies of x</td>
+<td><code>upper_bound(b, e, x)</code></td>
+<td>iterator to first element &gt; x</td>
 <td>O(log n)</td>
 </tr>
 <tr>
-<td><code>unique</code> (+ <code>erase</code>)</td>
-<td>remove adjacent duplicates</td>
+<td><code>binary_search(b, e, x)</code></td>
+<td><code>bool</code> present?</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>v.erase(unique(b, e), e)</code></td>
+<td>removes duplicates (after sorting)</td>
 <td>O(n)</td>
 </tr>
 <tr>
-<td><code>nth_element</code></td>
-<td>put the k-th smallest at position k</td>
-<td>O(n) average</td>
-</tr>
-<tr>
-<td><code>min_element / max_element / accumulate / count_if</code></td>
-<td>scans</td>
+<td><code>min_element / max_element(b, e)</code></td>
+<td>iterator to min / max</td>
 <td>O(n)</td>
 </tr>
 <tr>
-<td><code>next_permutation</code></td>
-<td>next arrangement (loop for all n!)</td>
+<td><code>accumulate(b, e, 0LL)</code></td>
+<td>sum (the <code>0LL</code> sets the type!)</td>
 <td>O(n)</td>
 </tr>
 <tr>
-<td><code>reverse, rotate, fill, iota, partial_sum</code></td>
-<td>array utilities</td>
+<td><code>count(b, e, x)</code>, <code>count_if(b, e, pred)</code></td>
+<td>how many</td>
 <td>O(n)</td>
 </tr>
 <tr>
-<td><code>gcd, lcm</code> (C++17)</td>
-<td>number theory</td>
+<td><code>reverse(b, e)</code>, <code>fill(b, e, x)</code>, <code>iota(b, e, 0)</code></td>
+<td>reverse / fill / 0,1,2,…</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>nth_element(b, b + k, e)</code></td>
+<td>puts the k-th smallest at index k</td>
+<td>O(n) avg</td>
+</tr>
+<tr>
+<td><code>next_permutation(b, e)</code></td>
+<td>next arrangement; <code>do { } while (next_permutation(...))</code> visits all n!</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>gcd(a, b)</code>, <code>lcm(a, b)</code></td>
+<td></td>
 <td>O(log)</td>
 </tr>
 <tr>
-<td><code>__builtin_popcount / clz / ctz</code> (GCC)</td>
-<td>count / leading / trailing bits</td>
+<td><code>__builtin_popcount(x)</code> / <code>popcountll</code></td>
+<td>number of set bits</td>
 <td>O(1)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>The five classic traps</strong>
-1. <code>accumulate(v.begin(), v.end(), 0)</code> sums in <strong>int</strong> and overflows. Write <code>0LL</code>.
-2. For a <code>set</code>, call <code>s.lower_bound(x)</code>, <strong>not</strong> <code>lower_bound(s.begin(), s.end(), x)</code> — the second is O(n).
-3. <code>multiset::erase(x)</code> deletes <strong>all</strong> copies. To delete one: <code>ms.erase(ms.find(x))</code>.
-4. <code>map[k]</code> <strong>creates</strong> <code>k</code> if missing. Use <code>count</code> or <code>find</code> just to check.
-5. <code>unordered_map</code> with default hashing can be hacked on Codeforces (forced collisions → O(n) per operation). Use the <code>SafeHash</code> from the file.</p>
-<p>Also: a custom comparator must be <strong>strict</strong> (<code>&lt;</code>, never <code>&lt;=</code>), or <code>sort</code> can crash.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Decide what question you ask repeatedly (table at the top) → pick the container.</li>
+<li>Check the cost: with n = 2·10⁵ you can afford O(n log n) total, so every operation should be O(log n) or better.</li>
+<li>Compile and run <code>stl_reference.cpp</code> once and read its output next to the code: every row above is demonstrated there.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> process q commands: <code>add x</code>, <code>del x</code> (delete one copy of x), <code>ask x</code> (print the smallest number ≥ x, or −1), and finally print how many times each distinct number is left. A <code>multiset</code> answers "nearest ≥ x" and a <code>map</code> counts.</p>
+<div class="example"><pre><code class="language-cpp">int main() {
+    int q;
+    cin &gt;&gt; q;
+    multiset&lt;int&gt; ms;
+    while (q--) {
+        string op;
+        int x;
+        cin &gt;&gt; op &gt;&gt; x;
+        if (op == &quot;add&quot;) ms.insert(x);
+        else if (op == &quot;del&quot;) { auto it = ms.find(x); if (it != ms.end()) ms.erase(it); }  // ONE copy
+        else {
+            auto it = ms.lower_bound(x);                 // member lower_bound: O(log n)
+            cout &lt;&lt; (it == ms.end() ? -1 : *it) &lt;&lt; &#x27;\n&#x27;;
+        }
+    }
+    map&lt;int, int&gt; cnt;
+    for (int x : ms) cnt[x]++;
+    for (auto&amp; [value, c] : cnt) cout &lt;&lt; value &lt;&lt; &#x27;:&#x27; &lt;&lt; c &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>7
+add 5
+add 5
+add 9
+ask 6
+del 5
+ask 1
+ask 10</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>9
+5
+-1
+5:1 9:1</pre></div>
+
+<h3>Gotchas</h3>
+<ol>
+<li><code>accumulate(b, e, 0)</code> sums in <strong>int</strong> and overflows — write <code>0LL</code>.</li>
+<li>For <code>set</code>/<code>map</code> call the member <code>s.lower_bound(x)</code>; <code>std::lower_bound(s.begin(), s.end(), x)</code> is O(n).</li>
+<li><code>multiset::erase(x)</code> removes <strong>every</strong> copy; <code>ms.erase(ms.find(x))</code> removes one (check <code>find != end</code> first).</li>
+<li><code>m[k]</code> inserts k if missing — use <code>m.count(k)</code> / <code>m.find(k)</code> just to check.</li>
+<li>Default <code>unordered_map</code> can be hacked into O(n) per operation on Codeforces; use <code>SafeHash</code> from the file.</li>
+<li>A custom comparator must be strict (<code>&lt;</code>, never <code>&lt;=</code>), otherwise <code>sort</code> can crash.</li>
+<li>Never <code>erase</code> from a container while looping over it with a range-for; use the iterator returned by <code>erase</code>.</li>
+</ol>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>vector.</strong> Stores elements in one contiguous block with some spare <em>capacity</em>. When the block fills, it allocates a block twice as big and moves everything. Doubling means each element is moved only O(1) times on average, so <code>push_back</code> is "amortised O(1)". Contiguous memory is also why vectors are the fastest container for scanning: the CPU cache loves it.</p>
 <p><strong>deque.</strong> A list of fixed-size blocks plus an index of blocks, so both ends can grow without moving everything.</p>

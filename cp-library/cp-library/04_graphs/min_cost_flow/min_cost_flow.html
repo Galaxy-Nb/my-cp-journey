@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,28 +66,103 @@ ul.problems li{margin:.35em 0}
 <h1>Minimum-cost flow</h1>
 <p class="lede">Among all maximum flows (or flows of size k), find the cheapest — assignment problems, transport problems.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Like max flow, but each unit of flow on an edge costs money, and you want the cheapest way: assignment of workers to jobs (Hungarian-type problems), choosing k disjoint paths with minimum total length, transport with costs.</p>
-<pre><code class="language-cpp">MinCostFlow&lt;long long, long long&gt; mcf(n);       // &lt;capacity type, cost type&gt;
-int id = mcf.add_edge(u, v, cap, cost);         // negative costs allowed (no negative cycles)
-auto [flow, cost] = mcf.flow(s, t);             // max flow, min cost among max flows
-auto [f2, c2] = mcf.flow(s, t, k);              // at most k units
-mcf.flow_on(id);
-</code></pre>
-<p><strong>Maximising profit:</strong> use cost = −profit. If you want the best flow of <em>any</em> size (not maximum), stop when the next path's cost becomes ≥ 0 — or add an edge s→t with capacity ∞ and cost 0.</p>
+<p><strong>In one line:</strong> like max flow, but every unit of flow on an edge has a price; finds the maximum (or a chosen amount of) flow with the <strong>minimum total price</strong>.</p>
+<h3>When to use it</h3>
+<p>Whenever a matching/flow problem also asks for the <em>cheapest</em> (or most profitable) solution:</p>
+<ul>
+<li><strong>assignment problem</strong>: n workers, n jobs, cost[i][j]; give every worker one job minimising total cost;</li>
+<li>choose k disjoint paths from s to t with minimum total length (send k units);</li>
+<li>transport goods from warehouses (supply) to shops (demand) with per-unit shipping costs;</li>
+<li><strong>convex costs</strong>: if putting the x-th item into a bucket costs more and more (1, 3, 5, …), add parallel edges of capacity 1 with increasing costs;</li>
+<li>maximum profit: use negative costs (cost = −profit).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "minimum total cost" together with matching/assignment/capacity constraints; n ≤ a few hundred, total flow ≤ ~10⁴–10⁵.</p>
+<p><strong>Use something else when:</strong> no costs → Dinic (faster); n ≤ 20 assignment → bitmask DP may be simpler.</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Call</th>
+<th>What it does / returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>flow</code></td>
-<td>O(F · E log V) where F = amount of flow (+ one Bellman-Ford)</td>
+<td><code>MinCostFlow&lt;Cap, Cost&gt; mcf(n)</code></td>
+<td>empty network, vertices 0..n−1 (e.g. <code>&lt;int, long long&gt;</code>)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>int id = mcf.add_edge(u, v, cap, cost)</code></td>
+<td>directed edge; cost per unit may be negative (but no negative cycles)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>auto [flow, cost] = mcf.flow(s, t)</code></td>
+<td>sends as much flow as possible; returns the flow and its minimum total cost</td>
+<td>O(F · E log V)</td>
+</tr>
+<tr>
+<td><code>mcf.flow(s, t, k)</code></td>
+<td>sends at most k units (cheapest k)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>mcf.flow_on(id)</code></td>
+<td>units on edge id</td>
+<td>O(1)</td>
 </tr>
 </tbody>
 </table>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Build the network like for max flow, adding a cost to each edge (0 for source/sink edges usually).</li>
+<li>Call <code>flow(s, t)</code> — or <code>flow(s, t, k)</code> if exactly k units are required (then check that the returned flow equals k).</li>
+<li>Read the assignment from <code>flow_on</code>.</li>
+<li>For maximum profit: cost = −profit, answer = −cost. If you only want profitable units, stop early: the successive paths have increasing cost, so use <code>flow(s, t, k)</code> for increasing k or add an s → t bypass edge with cost 0.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> n workers and n jobs with cost[i][j]. Assign each worker exactly one job (a perfect matching) with minimum total cost, and print the assignment.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>min_cost_flow.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n;
+    cin &gt;&gt; n;
+    int S = 2 * n, T = 2 * n + 1;
+    MinCostFlow&lt;int, long long&gt; mcf(2 * n + 2);
+    vector&lt;vector&lt;int&gt;&gt; id(n, vector&lt;int&gt;(n));
+    for (int i = 0; i &lt; n; i++) {
+        mcf.add_edge(S, i, 1, 0);          // worker i
+        mcf.add_edge(n + i, T, 1, 0);      // job i
+    }
+    for (int i = 0; i &lt; n; i++)
+        for (int j = 0; j &lt; n; j++) {
+            long long c;
+            cin &gt;&gt; c;
+            id[i][j] = mcf.add_edge(i, n + j, 1, c);
+        }
+    auto [flow, cost] = mcf.flow(S, T);
+    cout &lt;&lt; flow &lt;&lt; &#x27; &#x27; &lt;&lt; cost &lt;&lt; &#x27;\n&#x27;;
+    for (int i = 0; i &lt; n; i++)
+        for (int j = 0; j &lt; n; j++)
+            if (mcf.flow_on(id[i][j])) cout &lt;&lt; i + 1 &lt;&lt; &quot;-&gt;&quot; &lt;&lt; j + 1 &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>3
+4 1 3
+2 0 5
+3 2 2</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>3 5
+1-&gt;2 2-&gt;1 3-&gt;3</pre></div>
+
+<p>(1 + 2 + 2 = 5; e.g. worker 2 taking job 2 for 0 would force a total of at least 6.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>The running time grows with the total flow F; with F = 10⁶ it is too slow.</li>
+<li>Negative cycles in the input graph are not allowed (negative edges are fine).</li>
+<li>Costs can overflow: (flow × max cost) must fit in <code>Cost</code>.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Successive shortest paths.</strong> Repeatedly find the <strong>cheapest</strong> s→t path in the residual graph (reverse edges have cost −c, i.e. cancelling flow refunds its cost), push as much as fits along it, repeat. Each step adds the cheapest possible extra unit(s), and the result is optimal for every flow value along the way.</p>
 <p><strong>Problem: negative costs</strong> (the reverse edges!) prevent Dijkstra. <strong>Johnson's potentials</strong> fix it: keep a number <code>pot[v]</code> per vertex and use the <em>reduced cost</em> <code>cost + pot[u] − pot[v]</code>. If <code>pot</code> = true shortest distances, every reduced cost on a residual edge is ≥ 0, and any path's reduced length differs from its real length by the constant <code>pot[s] − pot[t]</code> — so shortest paths are unchanged. After each Dijkstra we add the new distances to <code>pot</code>, which keeps the property for the next round.</p>

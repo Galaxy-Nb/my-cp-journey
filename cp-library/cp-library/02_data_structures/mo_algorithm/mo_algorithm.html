@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,40 +66,111 @@ ul.problems li{margin:.35em 0}
 <h1>Mo&#x27;s algorithm</h1>
 <p class="lede">Answer many offline range queries when you can only add/remove one element at a time — O((n + q)·√n) moves.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> All queries are known in advance (offline), there are no updates, and the answer for a window is easy to maintain when one element enters or leaves — but hard to merge (so no segment tree). Examples: number of distinct values in a range, sum of cnt² · value, pairs of equal elements in a range.</p>
-<pre><code class="language-cpp">vector&lt;pair&lt;int,int&gt;&gt; qs = {{l0, r0}, {l1, r1}, ...};   // half-open [l, r)
-vector&lt;int&gt; cnt(MAXV), ans(qs.size());
-int distinct = 0;
-mo_run_simple(n, qs,
-    [&amp;](int i) { if (cnt[a[i]]++ == 0) distinct++; },   // add element i
-    [&amp;](int i) { if (--cnt[a[i]] == 0) distinct--; },   // remove element i
-    [&amp;](int qi) { ans[qi] = distinct; });               // window == qs[qi]
-// side-dependent updates: mo_run(n, qs, add_left, add_right, remove_left, remove_right, answer)
+<p><strong>In one line:</strong> answers many range questions offline by moving a window one element at a time, in a clever order that keeps the total movement around n·√q.</p>
+<h3>When to use it</h3>
+<p>Some range questions are easy to maintain when the range grows or shrinks by <strong>one</strong> element, but impossible to merge from two halves (so no segment tree). For example:</p>
+<ul>
+<li>number of <strong>distinct</strong> values in a[l..r];</li>
+<li>number of pairs of equal elements in a[l..r];</li>
+<li>Σ cnt[v]² · v over the values in the range ("power" of a subarray);</li>
+<li>the most frequent value's count (with extra tricks);</li>
+<li>the same on trees, using the Euler tour order.</li>
+</ul>
+<p><strong>Requirements:</strong> all queries are known in advance (<strong>offline</strong>), the array does <strong>not</strong> change (a variant with updates exists but isn't included), and add/remove are O(1).</p>
+<p><strong>Signals in the statement:</strong> n, q ≤ 10⁵–2·10⁵, a time limit of 2–4 s, range queries with "distinct", "frequency", "pairs".</p>
+<p><strong>Use something else when:</strong> the answer is a sum/min/max → segment tree; you need answers online → persistent segment tree; distinct count only → also doable offline with a Fenwick tree in O(n log n).</p>
+<h3>Interface</h3>
+<pre><code class="language-cpp">mo_run_simple(n, queries, add, remove, answer);
+mo_run(n, queries, add_left, add_right, remove_left, remove_right, answer);
 </code></pre>
 <table>
 <thead>
 <tr>
-<th></th>
-<th>Time</th>
+<th>Parameter</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>total pointer moves</td>
-<td>O(n·√q + q·log q) — about n√n</td>
+<td><code>n</code></td>
+<td>array length</td>
+</tr>
+<tr>
+<td><code>queries</code></td>
+<td><code>vector&lt;pair&lt;int,int&gt;&gt;</code>, each <code>{l, r}</code> <strong>half-open</strong> <code>[l, r)</code>, 0-indexed</td>
+</tr>
+<tr>
+<td><code>add(i)</code></td>
+<td>element i enters the window — update your global state</td>
+</tr>
+<tr>
+<td><code>remove(i)</code></td>
+<td>element i leaves the window</td>
+</tr>
+<tr>
+<td><code>answer(qi)</code></td>
+<td>called when the window is exactly <code>queries[qi]</code>; store your current answer into <code>ans[qi]</code></td>
+</tr>
+<tr>
+<td><code>mo_run</code> version</td>
+<td>separate callbacks for the left and right ends, when the side matters (e.g. maintaining an ordered structure)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotchas.</strong> Make add/remove O(1): use arrays, not <code>map</code>. With n = q = 2·10⁵ you get ≈ 10⁸ moves — fine, but only if each move is a few instructions.</p>
-</blockquote>
+<p>Time: O((n + q)·√n) calls of add/remove, plus sorting the queries.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Read all queries and convert them to 0-indexed half-open <code>{l − 1, r}</code>.</li>
+<li>Create your global state (count arrays, current answer) before calling.</li>
+<li>Write <code>add</code> / <code>remove</code> so they update the current answer in O(1).</li>
+<li>In <code>answer(qi)</code>, save the current answer into <code>ans[qi]</code>.</li>
+<li>After <code>mo_run_simple</code> returns, print <code>ans</code> in the original order.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> for each query "l r" print the number of distinct values in a[l..r] and the number of pairs of equal elements.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>mo_algorithm.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, q;
+    cin &gt;&gt; n &gt;&gt; q;
+    vector&lt;int&gt; a(n);
+    for (auto&amp; x : a) cin &gt;&gt; x;            // values 0..100000
+    vector&lt;pair&lt;int, int&gt;&gt; qs(q);
+    for (auto&amp; [l, r] : qs) { cin &gt;&gt; l &gt;&gt; r; l--; }   // [l-1, r)
+    vector&lt;int&gt; cnt(100001, 0);
+    int distinct = 0;
+    long long pairs = 0;
+    vector&lt;pair&lt;int, long long&gt;&gt; ans(q);
+    mo_run_simple(n, qs,
+        [&amp;](int i) { pairs += cnt[a[i]]; if (cnt[a[i]]++ == 0) distinct++; },
+        [&amp;](int i) { if (--cnt[a[i]] == 0) distinct--; pairs -= cnt[a[i]]; },
+        [&amp;](int qi) { ans[qi] = {distinct, pairs}; });
+    for (auto [d, p] : ans) cout &lt;&lt; d &lt;&lt; &#x27; &#x27; &lt;&lt; p &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>6 3
+1 2 1 3 1 2
+1 3
+2 6
+1 6</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>2 1
+3 2
+3 4</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>Use arrays, not <code>map</code>, inside add/remove — they run ~10⁸ times.</li>
+<li>Don't forget that queries are half-open: an inclusive 1-indexed "l r" becomes <code>{l − 1, r}</code>.</li>
+<li>The order of answers is scrambled internally; always write to <code>ans[qi]</code>, never <code>push_back</code>.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>The window.</strong> Keep the current window <code>[l, r)</code> and its answer. To move to another query, slide l and r one step at a time, calling add/remove. The total cost depends only on <strong>how far</strong> the pointers travel — so the order in which queries are answered matters a lot.</p>
 <p><strong>Smart order.</strong> Cut the array into blocks of size B ≈ n/√q. Sort queries by the block of their l, and within one block by r (alternately increasing and decreasing — the "odd-even" trick saves about half of the r-movement).</p>
-<p><strong>Why it's fast.</strong>
-- Inside one block, l moves at most B per query → q·B total.
-- For one block, r only moves in one direction → at most n per block, n·(n/B) total.
-- With B = n/√q both parts are about n√q.</p>
+<p><strong>Why it's fast.</strong></p>
+<ul>
+<li>Inside one block, l moves at most B per query → q·B total.</li>
+<li>For one block, r only moves in one direction → at most n per block, n·(n/B) total.</li>
+<li>With B = n/√q both parts are about n√q.</li>
+</ul>
 <p>Think of a mail carrier: delivering letters in sorted street order instead of the order they arrived.</p>
 <h2><span class="part">Practice</span>Practice problems</h2>
 <ul>

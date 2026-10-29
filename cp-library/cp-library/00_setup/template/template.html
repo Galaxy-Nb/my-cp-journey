@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,53 +66,117 @@ ul.problems li{margin:.35em 0}
 <h1>Contest template (boilerplate)</h1>
 <p class="lede">The file you start every problem from. All library snippets are pasted into it.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>What it is.</strong> A ready <code>main.cpp</code>: all standard headers, short type names, a debug macro, a random generator, and a <code>solve()</code> that runs once per test case. Every snippet in this library is designed to be pasted at the line</p>
-<pre><code class="language-cpp">// ======================= PASTE LIBRARY SNIPPETS HERE =======================
-</code></pre>
-<p><strong>How to start a problem</strong></p>
-<ol>
-<li>Copy <code>template.cpp</code> → <code>main.cpp</code>.</li>
-<li>Paste any snippets you need at the marked line (if a snippet says <code>Requires: X</code>, paste <code>X</code> above it).</li>
-<li>Write your logic inside <code>solve()</code>.</li>
-<li>If the problem has only <strong>one</strong> test case, delete the line <code>cin &gt;&gt; t;</code>.</li>
-</ol>
-<p><strong>What you get</strong></p>
+<p><strong>In one line:</strong> the <code>main.cpp</code> you start every single problem from; every other file in this library is pasted into it.</p>
+<h3>When to use it</h3>
+<p>Always. In a contest you don't want to retype includes, fast-input lines and helper functions under time pressure, and you don't want each problem to start slightly differently. The template gives you one fixed, tested starting point:</p>
+<ul>
+<li>every standard header the library needs is already included, so <strong>no snippet has its own <code>#include</code></strong>;</li>
+<li>input/output is already made fast;</li>
+<li>there is a <code>solve()</code> function that runs once per test case, which keeps variables of one test from leaking into the next (a very common Wrong Answer cause);</li>
+<li>a debug printer that is automatically switched off on the judge.</li>
+</ul>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
 <th>Name</th>
-<th>Meaning</th>
+<th>What it is / does</th>
+<th>Notes</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>ll</code>, <code>ull</code>, <code>ld</code></td>
 <td><code>long long</code>, <code>unsigned long long</code>, <code>long double</code></td>
+<td>use <code>ll</code> for anything that can exceed 2·10⁹</td>
 </tr>
 <tr>
 <td><code>pii</code>, <code>pll</code></td>
-<td>pairs of ints / long longs</td>
+<td><code>pair&lt;int,int&gt;</code>, <code>pair&lt;ll,ll&gt;</code></td>
+<td></td>
 </tr>
 <tr>
-<td><code>chmin(a, b)</code> / <code>chmax(a, b)</code></td>
-<td><code>a = min(a, b)</code> / <code>a = max(a, b)</code>, returns <code>true</code> if <code>a</code> changed</td>
+<td><code>chmin(a, b)</code></td>
+<td>sets <code>a = min(a, b)</code>; returns <code>true</code> if <code>a</code> changed</td>
+<td>handy in DP: <code>if (chmin(dp[v], cand)) parent[v] = u;</code></td>
+</tr>
+<tr>
+<td><code>chmax(a, b)</code></td>
+<td>sets <code>a = max(a, b)</code>; returns <code>true</code> if <code>a</code> changed</td>
+<td></td>
 </tr>
 <tr>
 <td><code>dbg(x, y, ...)</code></td>
-<td>prints <code>[x, y] = 3 7</code> to stderr — <strong>only</strong> when compiled with <code>-DLOCAL</code>, so it never breaks a submission</td>
+<td>prints <code>[x, y] = &lt;x&gt; &lt;y&gt;</code> to stderr</td>
+<td>active only when compiled with <code>-DLOCAL</code>; on the judge it does nothing</td>
 </tr>
 <tr>
 <td><code>rng()</code></td>
-<td>64-bit random number (seeded by time, so hackers cannot predict it)</td>
+<td>random 64-bit number, seeded by the clock</td>
+<td>for shuffling, random pivots, hashing bases</td>
+</tr>
+<tr>
+<td><code>solve()</code></td>
+<td>your solution for <strong>one</strong> test case</td>
+<td></td>
+</tr>
+<tr>
+<td><code>main()</code></td>
+<td>sets up fast I/O, reads <code>t</code>, calls <code>solve()</code> t times</td>
+<td>delete <code>cin &gt;&gt; t;</code> for single-test problems</td>
+</tr>
+<tr>
+<td><code>PASTE LIBRARY SNIPPETS HERE</code></td>
+<td>the line where library code goes</td>
+<td>paste in the order of their <code>Requires:</code> notes</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Compile locally</strong></p>
-<pre><code class="language-bash">g++ -std=c++17 -O2 -Wall -Wextra -DLOCAL main.cpp -o main &amp;&amp; ./main &lt; input.txt
-</code></pre>
-<blockquote>
-<p><strong>Gotchas.</strong> <code>ios::sync_with_stdio(false)</code> makes <code>cin/cout</code> fast, but after it you must <strong>not</strong> mix <code>cin</code> with <code>scanf</code> or <code>cout</code> with <code>printf</code>. Print newlines with <code>'\n'</code>, not <code>endl</code> (<code>endl</code> flushes the buffer every time and can be 10× slower).</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Copy <code>template.cpp</code> to a new file, e.g. <code>A.cpp</code>.</li>
+<li>Read the problem. Does the input start with the number of test cases <code>t</code>? If <strong>not</strong>, delete the line <code>cin &gt;&gt; t;</code> (then <code>t</code> stays 1).</li>
+<li>If you need library tools, open their <code>.cpp</code> files and paste them, one after another, at the <code>PASTE LIBRARY SNIPPETS HERE</code> line. If a file says <code>Requires: X</code>, paste <code>X</code> above it.</li>
+<li>Write the logic for one test case inside <code>solve()</code>. Read with <code>cin &gt;&gt;</code>, print with <code>cout &lt;&lt; ... &lt;&lt; '\n'</code>.</li>
+<li>Compile locally with debug on: <code>g++ -std=c++17 -O2 -Wall -Wextra -DLOCAL A.cpp -o A &amp;&amp; ./A &lt; in.txt</code>.</li>
+<li>Submit the same file unchanged (the judge doesn't define <code>LOCAL</code>, so <code>dbg</code> lines vanish).</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> t test cases; each gives n and an array of n numbers. Print the sum and the maximum.</p>
+<div class="example"><pre><code class="language-cpp">void solve() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;ll&gt; a(n);
+    for (auto&amp; x : a) cin &gt;&gt; x;
+    ll sum = 0, mx = LLONG_MIN;
+    for (ll x : a) { sum += x; chmax(mx, x); }
+    dbg(n, sum);                       // printed only with -DLOCAL
+    cout &lt;&lt; sum &lt;&lt; &#x27; &#x27; &lt;&lt; mx &lt;&lt; &#x27;\n&#x27;;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int t = 1;
+    cin &gt;&gt; t;
+    while (t--) solve();
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>2
+3
+1 5 2
+2
+-7 1000000000000</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>8 5
+999999999993 1000000000000</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>After <code>ios::sync_with_stdio(false)</code>, never mix <code>cin</code> with <code>scanf</code> or <code>cout</code> with <code>printf</code>.</li>
+<li>Print <code>'\n'</code>, not <code>endl</code> — <code>endl</code> flushes output every time and can be 10× slower on big outputs. (Exception: interactive problems, where you <em>must</em> flush after each query.)</li>
+<li>Global arrays are zero-initialised once; if <code>solve()</code> uses globals, reset them yourself for each test case.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Why explicit includes instead of <code>bits/stdc++.h</code>?</strong> <code>bits/stdc++.h</code> is a GCC-only header that includes <em>everything</em>. It works on Codeforces, but it is not standard, it slows compilation, and some judges (MSVC/Clang setups) don't have it. Listing the headers you need is portable and makes it obvious where each tool comes from.</p>
 <p><strong><code>ios::sync_with_stdio(false); cin.tie(nullptr);</code></strong> By default C++ streams stay synchronised with C's <code>printf/scanf</code> so you can mix them; that synchronisation costs time on every read. Turning it off lets <code>cin</code> buffer input in big blocks. <code>cin.tie(nullptr)</code> stops <code>cin</code> from flushing <code>cout</code> before every read — important for problems with many queries.</p>
@@ -176,7 +246,7 @@ template &lt;class T&gt; void dbg_one(const vector&lt;T&gt;&amp; v) { cerr &lt;&
 template &lt;class... Ts&gt; void dbg_all(const Ts&amp;... xs) { ((dbg_one(xs), cerr &lt;&lt; &#x27; &#x27;), ...); cerr &lt;&lt; &#x27;\n&#x27;; }
 #define dbg(...) cerr &lt;&lt; &quot;[&quot; &lt;&lt; #__VA_ARGS__ &lt;&lt; &quot;] = &quot;, dbg_all(__VA_ARGS__)
 #else
-#define dbg(...) 0
+#define dbg(...) ((void)0)
 #endif
 
 mt19937_64 rng((ull)chrono::steady_clock::now().time_since_epoch().count());

@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,30 +66,141 @@ ul.problems li{margin:.35em 0}
 <h1>2-SAT</h1>
 <p class="lede">Decide if boolean variables can satisfy many &quot;A or B&quot; constraints, and produce an assignment — O(n + m).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Each item has two choices (on/off, left/right, group A/B) and every constraint involves at most <strong>two</strong> items: "if x then not y", "x and y can't both be true", "exactly one of them". (Three-item constraints are NP-hard in general — 3-SAT.)</p>
-<pre><code class="language-cpp">// Requires SCC (04_graphs/scc/scc.cpp)
-TwoSAT ts(n);
-ts.add_clause(i, true, j, false);       // x_i OR (NOT x_j)
-ts.add_implication(i, true, j, true);   // x_i -&gt; x_j
-ts.must_be(i, false);                   // x_i = false
-ts.at_most_one(i, true, j, true);       // not both
-ts.equal(i, j);  ts.different(i, j);
-if (ts.satisfiable()) { /* ts.answer[i] */ }
-</code></pre>
+<p><strong>In one line:</strong> decides whether n yes/no choices can satisfy a list of constraints that each involve <strong>at most two</strong> choices — and finds such an assignment — in linear time.</p>
+<h3>When to use it</h3>
+<p>Many problems hide a set of boolean variables (each switch on/off, each item in group A or B, each road oriented left or right) together with pairwise rules:</p>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Rule in words</th>
+<th>Call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"x or y must hold"</td>
+<td><code>add_clause(x, true, y, true)</code></td>
+</tr>
+<tr>
+<td>"if x then y"</td>
+<td><code>add_implication(x, true, y, true)</code></td>
+</tr>
+<tr>
+<td>"not both x and y"</td>
+<td><code>at_most_one(x, true, y, true)</code></td>
+</tr>
+<tr>
+<td>"x must be true"</td>
+<td><code>must_be(x, true)</code></td>
+</tr>
+<tr>
+<td>"x and y are equal" / "different"</td>
+<td><code>equal(x, y)</code> / <code>different(x, y)</code></td>
+</tr>
+<tr>
+<td>"if x is false then y is true"</td>
+<td><code>add_implication(x, false, y, true)</code></td>
+</tr>
+</tbody>
+</table>
+<p>Any rule touching only two variables can be rewritten as a few such clauses. With rules over <strong>three</strong> variables the general problem (3-SAT) is NP-hard — so if you find a 2-variable structure, 2-SAT is almost certainly the intended solution.</p>
+<p><strong>Signals in the statement:</strong> "each … is either A or B", "choose for every item one of two options", "these two can't both be chosen", "if you pick x you must pick y", answer YES/NO plus a construction.</p>
+<h3>Interface</h3>
+<p>Variables <code>0..n−1</code>; a literal is written as <code>(variable, value)</code> meaning "variable == value".</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Meaning</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>everything</td>
-<td>O(n + number of clauses)</td>
+<td><code>TwoSAT ts(n)</code></td>
+<td>n variables</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>ts.add_clause(i, f, j, g)</code></td>
+<td>(x_i == f) OR (x_j == g)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>ts.add_implication(i, f, j, g)</code></td>
+<td>if x_i == f then x_j == g</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>ts.must_be(i, f)</code></td>
+<td>x_i == f</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>ts.at_most_one(i, f, j, g)</code></td>
+<td>NOT (x_i == f AND x_j == g)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>ts.equal(i, j)</code>, <code>ts.different(i, j)</code></td>
+<td>x_i == x_j / x_i != x_j</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>ts.satisfiable()</code></td>
+<td><code>true</code> if all clauses can hold; then <code>ts.answer[i]</code> is a valid assignment</td>
+<td>O(n + clauses)</td>
 </tr>
 </tbody>
 </table>
+<p><strong>Requires:</strong> <code>SCC</code> — paste <code>04_graphs/scc/scc.cpp</code> first.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Decide what each boolean variable means ("x_i = true means switch i is on").</li>
+<li>Translate each constraint into clauses with the table above.</li>
+<li>Call <code>satisfiable()</code>; if true, print <code>answer</code>.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> n doors, m switches. Each door is controlled by exactly two switches and is initially open (1) or closed (0). Toggling a switch flips all its doors. Can all doors be opened at once? For door d with switches a, b: if it's closed, exactly one of a, b must be toggled (<code>different</code>); if it's open, both or neither (<code>equal</code>).</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>scc.cpp</code>, <code>two_sat.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, m;
+    cin &gt;&gt; n &gt;&gt; m;
+    vector&lt;int&gt; open(n);
+    for (auto&amp; x : open) cin &gt;&gt; x;
+    vector&lt;vector&lt;int&gt;&gt; doors_switches(n);
+    for (int s = 0; s &lt; m; s++) {
+        int k;
+        cin &gt;&gt; k;
+        while (k--) { int d; cin &gt;&gt; d; doors_switches[d - 1].push_back(s); }
+    }
+    TwoSAT ts(m);                          // variable s = &quot;switch s is toggled&quot;
+    for (int d = 0; d &lt; n; d++) {
+        int a = doors_switches[d][0], b = doors_switches[d][1];
+        if (open[d]) ts.equal(a, b);
+        else ts.different(a, b);
+    }
+    if (!ts.satisfiable()) { cout &lt;&lt; &quot;NO\n&quot;; return 0; }
+    cout &lt;&lt; &quot;YES\n&quot;;
+    for (int s = 0; s &lt; m; s++) cout &lt;&lt; ts.answer[s];
+    cout &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>3 3
+1 0 0
+2 1 3
+2 1 2
+2 2 3</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>YES
+110</pre></div>
+
+<p>(Door 1 uses switches 1 and 2, door 2 uses 2 and 3, door 3 uses 1 and 3. Door 1 is open, doors 2 and 3 are closed. Toggling switches 1 and 2 flips door 1 twice (it stays open) and doors 2 and 3 once each (they open). Toggling only switch 3 (<code>001</code>) would also work — the solver may print either valid assignment. With door 3 open instead, the rules s1 = s2, s2 ≠ s3, s1 = s3 contradict each other and the answer is NO.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li><code>answer</code> is just <em>one</em> valid assignment; if the problem wants a specific one (e.g. fewest true), you need more thought.</li>
+<li>Variables are 0-indexed; literals are (index, bool) pairs — no "negative index" encoding to remember.</li>
+<li>The implication graph has 2n vertices and 2·clauses edges; memory is linear.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Implication graph.</strong> Make two nodes per variable: "xᵢ is true" and "xᵢ is false". A clause (a ∨ b) is the same as two implications: ¬a → b and ¬b → a ("if a fails, b must hold"). Add those as directed edges.</p>
 <p><strong>Contradiction.</strong> If xᵢ implies ¬xᵢ <em>and</em> ¬xᵢ implies xᵢ (they are in the same strongly connected component), no assignment works. Otherwise a solution always exists.</p>

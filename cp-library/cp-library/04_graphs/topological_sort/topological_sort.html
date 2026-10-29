@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,29 +66,80 @@ ul.problems li{margin:.35em 0}
 <h1>Topological sort</h1>
 <p class="lede">Order tasks so that every dependency comes first; detects cycles; lexicographically smallest order on demand.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> A directed graph where edge u → v means "u must happen before v" (course prerequisites, build order). Also the order in which to run DP on a DAG.</p>
-<pre><code class="language-cpp">vector&lt;int&gt; order = topological_sort(adj);          // {} if the graph has a cycle
-vector&lt;int&gt; lex = topological_sort(adj, true);      // lexicographically smallest valid order
-vector&lt;int&gt; lp = longest_path_dag(adj, order);      // lp[v] = most edges on a path ending at v
-</code></pre>
+<p><strong>In one line:</strong> orders the vertices of a directed graph so that every edge goes forwards ("do u before v") — or reports that a cycle makes it impossible.</p>
+<h3>When to use it</h3>
+<p>Edges represent "must come before": prerequisite courses, build steps, task dependencies, "letter a comes before letter b in the alien alphabet". A <strong>topological order</strong> is any order that respects all of them; it exists exactly when the graph has <strong>no directed cycle</strong> (a DAG).</p>
+<p>It is also the backbone of <strong>DP on DAGs</strong>: processing vertices in topological order guarantees every predecessor is finished first — longest path, number of paths, earliest finish times.</p>
+<p><strong>Signals in the statement:</strong> "prerequisites", "dependencies", "is it possible to order…", "lexicographically smallest valid order", "longest path in a DAG", "detect a cycle in a directed graph".</p>
+<p><strong>Use something else when:</strong> the graph has cycles but you still need an order of groups → condense SCCs first; undirected graphs have no topological order.</p>
+<h3>Interface</h3>
+<p><code>adj</code> is a directed adjacency list (<code>adj[u]</code> = vertices that must come <strong>after</strong> u).</p>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Call</th>
+<th>Returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>topological_sort</code></td>
+<td><code>topological_sort(adj)</code></td>
+<td>a valid order (all n vertices), or <strong><code>{}</code></strong> if there is a cycle</td>
 <td>O(V + E)</td>
 </tr>
 <tr>
-<td>lexicographic version</td>
+<td><code>topological_sort(adj, true)</code></td>
+<td>the <strong>lexicographically smallest</strong> valid order, or <code>{}</code></td>
 <td>O((V + E) log V)</td>
+</tr>
+<tr>
+<td><code>longest_path_dag(adj, order)</code></td>
+<td><code>best[v]</code> = the most edges on any path ending at v (pass the order from above)</td>
+<td>O(V + E)</td>
 </tr>
 </tbody>
 </table>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Build edges u → v for every "u before v".</li>
+<li>Call <code>topological_sort</code>. An empty result (with n &gt; 0) means "impossible / cycle".</li>
+<li>For DP, loop over the returned order and push values along edges.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> n tasks and m rules "a must be done before b". Print the smallest-numbered valid order, or <code>IMPOSSIBLE</code>; then the length (number of tasks) of the longest chain of dependent tasks.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>topological_sort.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, m;
+    cin &gt;&gt; n &gt;&gt; m;
+    vector&lt;vector&lt;int&gt;&gt; adj(n);
+    for (int i = 0; i &lt; m; i++) {
+        int a, b;
+        cin &gt;&gt; a &gt;&gt; b;
+        adj[a - 1].push_back(b - 1);
+    }
+    vector&lt;int&gt; order = topological_sort(adj, true);
+    if (order.empty()) { cout &lt;&lt; &quot;IMPOSSIBLE\n&quot;; return 0; }
+    for (int v : order) cout &lt;&lt; v + 1 &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+    vector&lt;int&gt; best = longest_path_dag(adj, order);
+    cout &lt;&lt; *max_element(best.begin(), best.end()) + 1 &lt;&lt; &#x27;\n&#x27;;   // edges + 1 = tasks
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>5 4
+3 1
+1 2
+3 4
+4 2</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>3 1 4 2 5
+3</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>The lexicographic version uses a min-heap; the normal version (any order) is faster.</li>
+<li>Multi-edges are fine (indegrees count them consistently).</li>
+<li>If the problem says "print any order", don't pay for the lexicographic version.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Kahn's algorithm.</strong> A vertex with <strong>indegree 0</strong> has no unfinished prerequisites — it can go first. Put all of them in a queue. Each time you take one out, "delete" its outgoing edges by decreasing the neighbours' indegrees; any neighbour that reaches 0 becomes ready. Like crossing finished courses off and seeing which new courses unlock.</p>
 <p><strong>Cycle detection.</strong> In a cycle, no vertex ever reaches indegree 0 (each waits for the previous one). So if fewer than V vertices get output, there is a cycle.</p>

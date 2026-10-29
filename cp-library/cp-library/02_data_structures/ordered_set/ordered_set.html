@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,39 +66,119 @@ ul.problems li{margin:.35em 0}
 <h1>Ordered set (order statistics tree)</h1>
 <p class="lede">A std::set that can also answer &quot;k-th smallest&quot; and &quot;how many are smaller than x&quot; in O(log n).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> You need a dynamic sorted set with rank queries: median of a changing set, "position of x if sorted", counting smaller elements to the left online.</p>
-<pre><code class="language-cpp">ordered_set&lt;int&gt; s;              // like set&lt;int&gt;
-s.insert(x);  s.erase(x);  s.find(x);  s.lower_bound(x);
-*s.find_by_order(k);             // k-th smallest (0-indexed); s.end() if k &gt;= size
-s.order_of_key(x);               // number of elements &lt; x
-
-OrderedMultiset&lt;int&gt; ms;         // duplicates allowed
-ms.insert(x);  ms.erase(x);      // erase ONE copy
-ms.kth(k);  ms.count_less(x);  ms.count_less_equal(x);  ms.count(x);  ms.size();
-
-ordered_map&lt;int, string&gt; om;     // map with ranks too
-</code></pre>
+<p><strong>In one line:</strong> a <code>std::set</code> that can also tell you <strong>the k-th smallest element</strong> and <strong>how many elements are smaller than x</strong>, both in O(log n).</p>
+<h3>When to use it</h3>
+<p><code>std::set</code> keeps elements sorted, but can't answer "what is at position k?" or "what is the rank of x?" without walking through it (O(n)). The GNU order-statistics tree adds exactly those two operations.</p>
+<p><strong>Signals in the statement:</strong></p>
+<ul>
+<li>a set changes (insert/delete) and you need the <strong>median</strong> or the <strong>k-th</strong> element;</li>
+<li>"for each element, how many elements before it are smaller/greater" — online, or with values up to 10⁹ (no compression needed);</li>
+<li>"remove the k-th person" (Josephus-style simulations);</li>
+<li>counting nested/overlapping intervals while sweeping.</li>
+</ul>
+<p><strong>Use something else when:</strong> values are small integers or can be compressed offline → Fenwick tree with <code>lower_bound</code> (faster, less memory); you need range sums too → segment tree/treap.</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call</th>
+<th>What it does / returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>insert, erase, find, lower_bound</td>
+<td><code>ordered_set&lt;T&gt; s;</code></td>
+<td>empty set of distinct values (<code>ordered_set&lt;T, greater&lt;T&gt;&gt;</code> for descending)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>s.insert(x)</code>, <code>s.erase(x)</code>, <code>s.count(x)</code>, <code>s.find(x)</code>, <code>s.lower_bound(x)</code>, <code>s.size()</code>, iteration</td>
+<td>exactly like <code>std::set</code></td>
 <td>O(log n)</td>
 </tr>
 <tr>
-<td><code>find_by_order</code>, <code>order_of_key</code></td>
+<td><code>*s.find_by_order(k)</code></td>
+<td>the k-th smallest element, <strong>0-indexed</strong>; returns <code>s.end()</code> if k ≥ size</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>s.order_of_key(x)</code></td>
+<td>number of elements <strong>strictly smaller</strong> than x (x need not be present)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>ordered_map&lt;K, V&gt; m;</code></td>
+<td>the same for a map (<code>m[k]</code>, <code>find_by_order</code> gives pair iterators)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>OrderedMultiset&lt;T&gt; ms;</code></td>
+<td>allows duplicates</td>
+<td></td>
+</tr>
+<tr>
+<td><code>ms.insert(x)</code> / <code>ms.erase(x)</code></td>
+<td>add one copy / remove <strong>one</strong> copy (returns false if absent)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>ms.kth(k)</code></td>
+<td>k-th smallest, 0-indexed</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>ms.count_less(x)</code>, <code>ms.count_less_equal(x)</code>, <code>ms.count(x)</code>, <code>ms.size()</code></td>
+<td>ranks and counts</td>
 <td>O(log n)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotchas.</strong> GCC only (fine on Codeforces). It is about 2–3× slower than <code>std::set</code>. <code>ordered_set&lt;int&gt;</code> ignores duplicates — use <code>OrderedMultiset</code> (which stores <code>(value, unique id)</code> pairs) when they matter. Its two <code>#include</code> lines are part of the snippet because they're not in the template.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Paste <code>ordered_set.cpp</code> (it includes two GNU headers — that's intended; Codeforces' GCC has them).</li>
+<li>If values can repeat, use <code>OrderedMultiset&lt;T&gt;</code>; otherwise <code>ordered_set&lt;T&gt;</code>.</li>
+<li>For the median of a set of size s: <code>kth((s − 1) / 2)</code> (lower median).</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> process commands <code>+ x</code> (insert), <code>- x</code> (delete one copy), <code>? k</code> (print the k-th smallest, 1-indexed), <code>&lt; x</code> (how many elements are smaller than x). Values may repeat.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>ordered_set.cpp</code></p><pre><code class="language-cpp">int main() {
+    int q;
+    cin &gt;&gt; q;
+    OrderedMultiset&lt;long long&gt; ms;
+    while (q--) {
+        char op;
+        long long x;
+        cin &gt;&gt; op &gt;&gt; x;
+        if (op == &#x27;+&#x27;) ms.insert(x);
+        else if (op == &#x27;-&#x27;) ms.erase(x);
+        else if (op == &#x27;?&#x27;) cout &lt;&lt; ms.kth(x - 1) &lt;&lt; &#x27;\n&#x27;;
+        else cout &lt;&lt; ms.count_less(x) &lt;&lt; &#x27;\n&#x27;;
+    }
+    cout &lt;&lt; &quot;size &quot; &lt;&lt; ms.size() &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>8
++ 5
++ 1
++ 5
++ 9
+? 3
+&lt; 6
+- 5
+? 3</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>5
+3
+9
+size 3</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li><code>ordered_set&lt;int&gt;</code> <strong>silently ignores</strong> duplicates (like <code>std::set</code>). Use <code>OrderedMultiset</code> when counts matter.</li>
+<li><code>find_by_order(k)</code> with k ≥ size returns <code>end()</code> — dereferencing it is undefined behaviour.</li>
+<li>About 2–3× slower than <code>std::set</code> and uses more memory; for 10⁶ operations it's still fine.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Augmented balanced BST.</strong> It is a red-black tree (like <code>std::set</code>), but each node additionally stores the <strong>size of its subtree</strong>. The policy <code>tree_order_statistics_node_update</code> keeps these sizes correct after every rotation.</p>
 <p><strong>k-th smallest.</strong> At a node, let L = size of the left subtree. If k &lt; L, the answer is in the left subtree; if k == L, it's this node; otherwise go right looking for the (k − L − 1)-th. One root-to-leaf walk: O(log n).</p>

@@ -5,23 +5,79 @@ summary: Multiply two polynomials (convolution) of size n in O(n log n) — mod 
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.** You need all sums `c[k] = Σ a[i]·b[k−i]` — that is polynomial multiplication. It appears in: counting pairs with a given sum, string matching with wildcards, combining generating functions, "number of ways to get total k from two groups".
+**In one line:** multiplies two polynomials (equivalently: computes all sums c[k] = Σ a[i]·b[k−i]) in O(n log n) instead of O(n²).
 
-```cpp
-using mint = ModInt<998244353>;
-vector<mint> c = convolution(a, b);                 // mod 998244353 (NTT)
-vector<long long> d = convolution_fft(x, y);        // exact integers while |results| < ~1e15
-vector<long long> e = convolution_mod(x, y, 1000000007);  // ANY modulus (3 NTTs + CRT)
-// result size = |a| + |b| - 1
+### When to use it
+
+The operation c[k] = Σᵢ a[i]·b[k − i] is called a **convolution** — exactly what you get when multiplying polynomials. It appears whenever you combine two independent choices and only the **sum** matters:
+
+- a[i] = number of ways the first part gives value i, b[j] = same for the second part → c[k] = ways the total is k;
+- count pairs (x from A, y from B) with x + y = k for every k (a, b are counts of values);
+- string matching with wildcards / with up to k mismatches (one convolution per letter);
+- raising a generating function to a power (dice sums, lucky tickets);
+- big-number multiplication.
+
+**Signals in the statement:** n up to 2·10⁵–10⁶ with "for every k, count pairs with sum k", "number of ways to get total k", polynomials, modulo 998244353 (a strong hint: it's the NTT prime).
+
+### Interface
+
+The result has size |a| + |b| − 1; `c[k]` = coefficient of xᵏ.
+
+| Call | Use when | Time |
+|---|---|---|
+| `convolution(a, b)` | `a, b` are `vector<ModInt<998244353>>` (or another NTT prime) — exact | O(n log n) |
+| `convolution_mod(a, b, m)` | `vector<long long>`, **any** modulus m (e.g. 10⁹+7) — exact, via 3 NTTs + CRT | ~3× NTT |
+| `convolution_fft(a, b)` | `vector<long long>` with small values, no modulus — exact while every result < ~10¹⁵ | O(n log n) |
+
+**Requires:** `ModInt` (`05_math/modint/modint.cpp`).
+
+### How to use it, step by step
+
+1. Turn your data into coefficient vectors (e.g. `cnt[v]` = how many times value v occurs).
+2. Pick the variant: answer mod 998244353 → `convolution`; mod 10⁹+7 → `convolution_mod`; plain counts that stay below 10¹⁵ → `convolution_fft`.
+3. Read `c[k]`.
+
+### Worked example
+
+*Problem:* multiply (1 + 2x + 3x²) by (4 + 5x); then, given two lists of numbers, print for every s the number of pairs (one from each list) with sum s.
+
+```example
+// paste: modint, fft_ntt
+int main() {
+    using mint = ModInt<998244353>;
+    vector<mint> p = {1, 2, 3}, q = {4, 5};
+    for (mint c : convolution(p, q)) cout << c << ' ';
+    cout << '\n';
+    int n, m;
+    cin >> n >> m;
+    vector<long long> A(11, 0), B(11, 0);            // values are 0..10
+    for (int i = 0; i < n; i++) { int x; cin >> x; A[x]++; }
+    for (int i = 0; i < m; i++) { int x; cin >> x; B[x]++; }
+    vector<long long> pairs = convolution_fft(A, B);
+    for (int s = 0; s < (int)pairs.size(); s++)
+        if (pairs[s]) cout << s << ':' << pairs[s] << ' ';
+    cout << '\n';
+    cout << convolution_mod({1000000006, 2}, {1000000006, 3}, 1000000007)[0] << '\n';   // (-1)*(-1) = 1
+}
 ```
 
-| Function | Time | Notes |
-|---|---|---|
-| `convolution` (NTT) | O(n log n) | needs an NTT prime (998244353) |
-| `convolution_fft` | O(n log n) | floating point; exact for moderate values |
-| `convolution_mod` | 3× NTT | for 10⁹+7 etc. |
+```input
+3 2
+1 2 2
+3 4
+```
 
-> **Gotcha.** `convolution_fft` with values up to 10⁶ and length 10⁶ gives results up to 10¹⁸ — beyond double precision. Use `convolution_mod` (with a modulus larger than the answer) when values are big.
+```output
+4 13 22 15
+4:1 5:3 6:2
+1
+```
+
+### Gotchas
+
+- `convolution` works only with NTT-friendly primes (998244353, 167772161, 469762049, 754974721). For 10⁹+7 use `convolution_mod`.
+- `convolution_fft` loses precision if results exceed ~10¹⁵ — values 10⁶ with length 10⁶ already reach 10¹⁸.
+- Sizes are rounded up to a power of two; memory is a few times the input size.
 
 ## Part 2 — How it works inside
 

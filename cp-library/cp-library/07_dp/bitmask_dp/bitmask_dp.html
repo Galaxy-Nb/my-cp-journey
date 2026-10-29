@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,37 +66,95 @@ ul.problems li{margin:.35em 0}
 <h1>Bitmask DP</h1>
 <p class="lede">DP over subsets of up to ~20 items: travelling salesman, Hamiltonian paths, partitioning into groups.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> n ≤ 20 and the answer depends on <em>which</em> items have been used (not just how many): visiting all cities, assigning n tasks to n people, covering with groups, ordering items.</p>
-<pre><code class="language-cpp">const long long INF = numeric_limits&lt;long long&gt;::max() / 2;   // &quot;no edge&quot;
-tsp_path(cost);                  // min cost path visiting every vertex once (any start/end)
-tsp_cycle(cost);                 // min cost Hamiltonian cycle through vertex 0
-count_hamiltonian_paths&lt;mint&gt;(adj_matrix);
-min_partition_into_groups(n, [&amp;](int mask) { return weight_of(mask) &lt;= CAP; });
-</code></pre>
+<p><strong>In one line:</strong> dynamic programming where the state is "which items have been used so far" stored as a bitmask — the standard way to handle orders and groupings of up to ~20 items.</p>
+<h3>When to use it</h3>
+<p>When n is tiny (≤ 15–20) and the answer depends on <strong>which</strong> items are used, not just how many — brute force over n! orders is too slow, but 2ⁿ subsets is fine:</p>
+<ul>
+<li><strong>travelling salesman</strong>: shortest route visiting every city once (<code>tsp_path</code>, <code>tsp_cycle</code>);</li>
+<li>count Hamiltonian paths/cycles;</li>
+<li>assign n jobs to n workers with pair-dependent costs (dp[mask] where mask = jobs used);</li>
+<li>split items into the fewest groups that each satisfy a condition (<code>min_partition_into_groups</code>, O(3ⁿ));</li>
+<li>any "order matters but only the set of used items and the last one affect the future" situation.</li>
+</ul>
+<p><strong>Signals in the statement:</strong> n ≤ 20 (or ≤ 16, 18), "visit all", "each exactly once", "partition into groups", pair bonuses.</p>
+<h3>Interface</h3>
+<p><code>cost[i][j]</code> uses a big value for "no edge", e.g. <code>numeric_limits&lt;long long&gt;::max() / 2</code>.</p>
 <table>
 <thead>
 <tr>
-<th>Function</th>
+<th>Call</th>
+<th>Returns</th>
 <th>Time</th>
 <th>Memory</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>tsp_path</code>, <code>tsp_cycle</code>, <code>count_hamiltonian_paths</code></td>
-<td>O(2ⁿ · n²)</td>
-<td>O(2ⁿ · n)</td>
+<td><code>tsp_path(cost)</code></td>
+<td>minimum cost of a path visiting every vertex exactly once (any start, any end)</td>
+<td>O(2ⁿ n²)</td>
+<td>O(2ⁿ n)</td>
 </tr>
 <tr>
-<td><code>min_partition_into_groups</code></td>
-<td>O(3ⁿ)</td>
+<td><code>tsp_cycle(cost)</code></td>
+<td>minimum cost of a cycle through all vertices, starting and ending at 0</td>
+<td>O(2ⁿ n²)</td>
+<td>O(2ⁿ n)</td>
+</tr>
+<tr>
+<td><code>count_hamiltonian_paths&lt;T&gt;(adj_matrix)</code></td>
+<td>number of Hamiltonian paths (each direction counted separately)</td>
+<td>O(2ⁿ n²)</td>
+<td>O(2ⁿ n)</td>
+</tr>
+<tr>
+<td><code>min_partition_into_groups(n, fits)</code></td>
+<td>fewest groups covering all n items, where <code>fits(mask)</code> says whether a group is allowed</td>
+<td>O(3ⁿ · cost of fits)</td>
 <td>O(2ⁿ)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotchas.</strong> n = 20 → 2²⁰·20 ≈ 2·10⁷ states × 20 transitions = 4·10⁸: OK in C++ only with tight loops. For n ≤ 16 everything is comfortable. Precompute <code>fits(mask)</code> into an array if it is expensive.</p>
-</blockquote>
+<p>The result is ≥ INF/2 when no valid route exists.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Index the items 0..n−1 and fill the cost matrix.</li>
+<li>Call the matching function.</li>
+<li>For custom DPs, copy the loop shape: <code>for mask … for last in mask … for next not in mask</code>.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> 4 cities with a distance matrix. Print the shortest path visiting all cities, the shortest round trip from city 1, and the fewest trucks of capacity 10 needed to carry parcels of weights 7, 5, 4, 3, 2 (items: a group fits if its total ≤ 10).</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>bitmask_dp.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;vector&lt;long long&gt;&gt; d(n, vector&lt;long long&gt;(n));
+    for (auto&amp; row : d) for (auto&amp; x : row) cin &gt;&gt; x;
+    cout &lt;&lt; tsp_path(d) &lt;&lt; &#x27; &#x27; &lt;&lt; tsp_cycle(d) &lt;&lt; &#x27;\n&#x27;;
+    vector&lt;int&gt; w = {7, 5, 4, 3, 2};
+    int groups = min_partition_into_groups(5, [&amp;](int mask) {
+        int s = 0;
+        for (int i = 0; i &lt; 5; i++) if (mask &gt;&gt; i &amp; 1) s += w[i];
+        return s &lt;= 10;
+    });
+    cout &lt;&lt; groups &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>4
+0 10 15 20
+10 0 35 25
+15 35 0 30
+20 25 30 0</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>50 80
+3</pre></div>
+
+<p>(Shortest path: 3 → 1 → 2 → 4 = 15 + 10 + 25 = 50. Shortest round trip: 1 → 2 → 4 → 3 → 1 = 10 + 25 + 30 + 15 = 80. Parcels: {7, 3}, {5, 4}, {2} — total weight 21 needs at least 3 trucks.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>2²⁰ · 20 states × 8 bytes ≈ 170 MB — for n = 20 use <code>int</code> costs or a smaller state.</li>
+<li>Precompute <code>fits(mask)</code> into an array of size 2ⁿ if it's expensive; the 3ⁿ loop calls it many times.</li>
+<li>Off-by-one with masks: <code>1 &lt;&lt; n</code> is the number of subsets; the full set is <code>(1 &lt;&lt; n) − 1</code>.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>State = set of visited items.</strong> <code>dp[mask][v]</code> = best cost of a path that visited exactly the vertices in <code>mask</code> and now stands at v. Transition: go to an unvisited <code>to</code>, giving <code>dp[mask | 1&lt;&lt;to][to] = min(…, dp[mask][v] + cost[v][to])</code>. Processing masks in increasing numeric order works because adding a bit always makes the number larger.</p>
 <p>Why this beats brute force: n! orders → only 2ⁿ·n states, because the future only depends on <em>which</em> vertices were used and where we are, not in what order they were visited.</p>

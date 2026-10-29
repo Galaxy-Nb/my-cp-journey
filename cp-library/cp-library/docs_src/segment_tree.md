@@ -5,40 +5,115 @@ summary: Any associative operation over a changing array — sum, min, max, gcd,
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.** Point updates + range queries for **any associative** operation (`op(op(a,b),c) = op(a,op(b,c))`) with an identity element `e` (`op(e, x) = x`). Covers everything a Fenwick tree does, plus min/max/gcd and non-commutative things like "concatenate these brackets".
+**In one line:** an array where you can change single elements and ask "combine everything in a[l..r)" for *any* associative operation, both in O(log n).
 
-```cpp
-SegTree sum(n, 0LL, [](long long a, long long b) { return a + b; });
-SegTree mn(a, INT_MAX, [](int a, int b) { return min(a, b); });   // build from a vector
+### When to use it
 
-sum.set(i, v);          // a[i] = v
-sum.get(i);             // a[i]
-sum.query(l, r);        // op over a[l..r)
-sum.all();              // op over the whole array
-// binary search on the tree (pred must be true for e and monotone):
-int r = sum.max_right(l, [&](long long s) { return s <= K; });  // largest r with sum(l, r) <= K
-int l2 = sum.min_left(r0, [&](long long s) { return s <= K; }); // smallest l with sum(l, r0) <= K
+The segment tree is the Swiss-army knife of range queries. Use it when elements change (point updates) and you ask questions about ranges, and the question can be answered by **combining answers of two neighbouring pieces**:
+
+- sum, min, max, gcd, xor, product mod p;
+- min **and its position** (combine pairs);
+- custom "node" information: maximum subarray sum, number of matched brackets, longest run of 1s, a 2×2 matrix (DP transitions composed along the range)…
+
+**Signals in the statement:** "change a[i]" + "query on [l, r]"; "find the first index ≥ l where the prefix sum exceeds k" or "first element ≥ x to the right of l" (use `max_right`); n, q up to 2–5·10⁵.
+
+**Use something else when:** no updates → prefix sums / sparse table (simpler, faster); updates touch whole ranges → lazy segment tree; only sums → Fenwick (shorter, ~2× faster).
+
+### Interface
+
+You choose a type `T`, an **operation** `op(T, T) -> T` that is associative (`op(op(a,b),c) == op(a,op(b,c))`), and its **identity** `e` (`op(e, x) == op(x, e) == x`). Common choices:
+
+| Query | `T` | `e` | `op` |
+|---|---|---|---|
+| sum | `long long` | `0` | `a + b` |
+| min | `int` | `INT_MAX` | `min(a, b)` |
+| max | `long long` | `LLONG_MIN` | `max(a, b)` |
+| gcd | `long long` | `0` | `gcd(a, b)` |
+| min + position | `pair<int,int>` | `{INT_MAX, -1}` | `min(a, b)` |
+
+| Call | What it does / returns | Time |
+|---|---|---|
+| `SegTree seg(n, e, op)` | n elements, all equal to `e` | O(n) |
+| `SegTree seg(vec, e, op)` | built from a `vector<T>` | O(n) |
+| `seg.set(i, x)` | a[i] = x | O(log n) |
+| `seg.get(i)` | a[i] | O(1) |
+| `seg.query(l, r)` | op(a[l], …, a[r−1]) in order; `e` if l == r | O(log n) |
+| `seg.all()` | op over the whole array | O(1) |
+| `seg.max_right(l, pred)` | the largest r such that `pred(query(l, r))` is true. `pred` must be true for `e` and become false at most once as r grows | O(log n) |
+| `seg.min_left(r, pred)` | the smallest l such that `pred(query(l, r))` is true | O(log n) |
+
+To change by a delta: `seg.set(i, seg.get(i) + d)`.
+
+### How to use it, step by step
+
+1. Decide what one element stores (`T`) and how two neighbouring ranges combine (`op`) — check it's associative.
+2. Pick the identity `e` (must be truly neutral: for min it's +∞, not 0).
+3. Build with a vector of leaf values.
+4. Answer queries with `query(l − 1, r)` for 1-indexed inclusive input, updates with `set`.
+5. For "first position where…" questions, use `max_right` / `min_left` with a predicate on the accumulated value.
+
+### Worked example
+
+*Problem:* q operations on an array: `1 i x` sets a[i] = x; `2 l r` prints the minimum of a[l..r] and where it is (leftmost); `3 l k` prints the first index p ≥ l with a[l] + … + a[p] ≥ k (or −1). 1-indexed.
+
+```example
+// paste: segment_tree
+int main() {
+    int n, q;
+    cin >> n >> q;
+    vector<long long> a(n);
+    for (auto& x : a) cin >> x;
+    vector<pair<long long, int>> leaves(n);
+    for (int i = 0; i < n; i++) leaves[i] = {a[i], i};
+    SegTree mn(leaves, pair<long long, int>{LLONG_MAX, -1},
+               [](pair<long long, int> x, pair<long long, int> y) { return min(x, y); });
+    SegTree sum(a, 0LL, [](long long x, long long y) { return x + y; });
+    while (q--) {
+        int type;
+        cin >> type;
+        if (type == 1) {
+            int i; long long x;
+            cin >> i >> x;
+            mn.set(i - 1, {x, i - 1});
+            sum.set(i - 1, x);
+        } else if (type == 2) {
+            int l, r;
+            cin >> l >> r;
+            auto [value, pos] = mn.query(l - 1, r);
+            cout << value << " at " << pos + 1 << '\n';
+        } else {
+            int l; long long k;
+            cin >> l >> k;
+            // largest r with sum(l-1, r) < k  ->  element r is where the sum reaches k
+            int r = sum.max_right(l - 1, [&](long long s) { return s < k; });
+            cout << (r == n ? -1 : r + 1) << '\n';
+        }
+    }
+}
 ```
 
-**Custom node** — e.g. maximum subarray sum:
-
-```cpp
-struct Node { long long sum, pre, suf, best; };
-Node e{0, LLONG_MIN / 4, LLONG_MIN / 4, LLONG_MIN / 4};   // identity
-auto op = [](const Node& a, const Node& b) {
-    return Node{a.sum + b.sum, max(a.pre, a.sum + b.pre), max(b.suf, b.sum + a.suf),
-                max({a.best, b.best, a.suf + b.pre})};
-};
-SegTree seg(n, e, op);
+```input
+5 5
+4 2 6 2 8
+2 1 5
+3 2 7
+1 2 9
+2 1 5
+3 4 100
 ```
 
-| Operation | Time |
-|---|---|
-| build | O(n) |
-| `set`, `query`, `max_right`, `min_left` | O(log n) |
-| `get`, `all` | O(1) |
+```output
+2 at 2
+3
+2 at 4
+-1
+```
 
-> **Gotchas.** `e` must truly be neutral (for min use a value larger than anything, not 0). For range *updates* use the lazy segment tree.
+### Gotchas
+
+- A wrong identity is the classic bug: `e = 0` for min makes every answer 0.
+- `query` keeps the left-to-right order, so non-commutative operations (matrix products, string hashes) work.
+- `max_right`'s predicate must be **monotone** (true, true, …, false, false) as the range grows — "sum < k" is monotone only if values are non-negative.
 
 ## Part 2 — How it works inside
 

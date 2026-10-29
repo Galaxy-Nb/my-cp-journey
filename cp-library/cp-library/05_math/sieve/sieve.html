@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,45 +66,111 @@ ul.problems li{margin:.35em 0}
 <h1>Sieve (linear sieve, smallest prime factor)</h1>
 <p class="lede">All primes up to N, smallest prime factors, φ and Möbius for every number in O(N); factorise any x ≤ N in O(log x).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<pre><code class="language-cpp">Sieve sv(10000000);            // N = 1e7 takes ~0.25 s and ~160 MB (4 int arrays)
-sv.is_prime(x);  sv.primes;    // primes in increasing order
-sv.spf[x];                     // smallest prime factor
-sv.factorize(x);               // {(p, e)} in O(log x)
-sv.divisors(x);                // sorted divisors
-sv.phi[x];  sv.mu[x];          // Euler phi, Möbius function
-auto ps = segmented_sieve(L, R);   // primes in [L, R]; R up to ~1e12, R - L up to ~1e7
-</code></pre>
+<p><strong>In one line:</strong> in O(N) time, finds every prime up to N and the smallest prime factor of every number, so each later factorisation takes only O(log x).</p>
+<h3>When to use it</h3>
+<p>Whenever a problem involves primes or factorisations of <strong>many</strong> numbers up to ~10⁷:</p>
+<ul>
+<li>list primes, count primes up to N, test many numbers for primality;</li>
+<li>factorise every array element (values ≤ 10⁷) quickly — gcd tricks, "group numbers by prime factors", number of divisors;</li>
+<li>precomputed <strong>Euler's φ</strong> for all numbers (count coprime pairs, sums over gcds);</li>
+<li>precomputed <strong>Möbius μ</strong> for inclusion–exclusion ("count pairs with gcd = 1": Σ μ(d)·C(cnt[d], 2));</li>
+<li>primes in a window [L, R] with R up to 10¹² (<code>segmented_sieve</code>).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> values ≤ 10⁶–10⁷, "prime", "divisor", "coprime", "gcd equals 1", many queries about factorisations.</p>
+<p><strong>Use something else when:</strong> one or two numbers up to 10¹² → trial division (<code>number_theory</code>); numbers up to 10¹⁸ → Pollard's rho.</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call / field</th>
+<th>Meaning</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>construction</td>
-<td>O(N)</td>
+<td><code>Sieve sv(N)</code></td>
+<td>precompute everything for 0..N</td>
+<td>O(N); ~0.25 s and ~160 MB for N = 10⁷</td>
 </tr>
 <tr>
-<td><code>factorize</code></td>
+<td><code>sv.is_prime(x)</code></td>
+<td>x is prime (0 ≤ x ≤ N)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>sv.primes</code></td>
+<td><code>vector&lt;int&gt;</code> of all primes ≤ N, increasing</td>
+<td></td>
+</tr>
+<tr>
+<td><code>sv.spf[x]</code></td>
+<td>smallest prime factor of x (x ≥ 2)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>sv.factorize(x)</code></td>
+<td><code>vector&lt;pair&lt;prime, exponent&gt;&gt;</code>, increasing primes</td>
 <td>O(log x)</td>
 </tr>
 <tr>
+<td><code>sv.divisors(x)</code></td>
+<td>sorted divisors of x</td>
+<td>O(d(x) log d(x))</td>
+</tr>
+<tr>
+<td><code>sv.phi[x]</code>, <code>sv.mu[x]</code></td>
+<td>Euler's totient and Möbius function</td>
+<td>O(1)</td>
+</tr>
+<tr>
 <td><code>segmented_sieve(L, R)</code></td>
+<td><code>vector&lt;long long&gt;</code> of primes in [L, R] (R ≤ ~10¹², R − L ≤ ~10⁷)</td>
 <td>O((R − L) log log R + √R)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotcha.</strong> Memory: four <code>int</code> arrays of size N. If you only need primality up to 10⁸, use a <code>vector&lt;bool&gt;</code> Eratosthenes instead.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Find the largest value you need to factorise → N.</li>
+<li>Build <code>Sieve sv(N)</code> <strong>once</strong> (not per test case).</li>
+<li>Use <code>factorize</code> / <code>divisors</code> / <code>spf</code> / <code>phi</code> / <code>mu</code> in your loops.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> print the number of primes ≤ 100, the factorisation of 84, the divisors of 12, φ(10) and μ(30), and the primes between 100 and 130.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>sieve.cpp</code></p><pre><code class="language-cpp">int main() {
+    Sieve sv(100);
+    cout &lt;&lt; sv.primes.size() &lt;&lt; &#x27;\n&#x27;;
+    for (auto [p, e] : sv.factorize(84)) cout &lt;&lt; p &lt;&lt; &#x27;^&#x27; &lt;&lt; e &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+    for (int d : sv.divisors(12)) cout &lt;&lt; d &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27; &lt;&lt; sv.phi[10] &lt;&lt; &#x27; &#x27; &lt;&lt; sv.mu[30] &lt;&lt; &#x27;\n&#x27;;
+    for (long long p : segmented_sieve(100, 130)) cout &lt;&lt; p &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre></pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>25
+2^2 3^1 7^1
+1 2 3 4 6 12
+4 -1
+101 103 107 109 113 127</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>Memory: four <code>int</code> arrays of size N + 1. For N = 10⁷ that's 160 MB — check the limit; if you only need <code>spf</code>, delete the <code>phi</code>/<code>mu</code> arrays.</li>
+<li><code>factorize(1)</code> returns an empty list; <code>spf[0]</code> and <code>spf[1]</code> are 0.</li>
+<li>Build once, outside the test-case loop.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Eratosthenes (the classic).</strong> Write all numbers, then for each prime p cross out 2p, 3p, … The numbers never crossed out are prime. Some numbers get crossed out several times (12 by 2 and by 3), giving O(N log log N).</p>
 <p><strong>Linear sieve.</strong> Make sure every composite is crossed out <strong>exactly once — by its smallest prime factor</strong>. For each i (prime or not) and each prime p ≤ spf[i], mark <code>i·p</code> with <code>spf = p</code>. Stopping at <code>p &gt; spf[i]</code> is the key: for larger p the smallest factor of i·p would be spf[i], not p, and that number will be crossed out later from a different i. So each number is written once → O(N).</p>
-<p><strong>φ and μ on the fly.</strong> These are <em>multiplicative</em>: knowing the value at i lets us compute it at i·p:
-- if p divides i (p = spf[i]): φ(i·p) = φ(i)·p, μ(i·p) = 0 (a square factor appears);
-- otherwise: φ(i·p) = φ(i)·(p−1), μ(i·p) = −μ(i).</p>
+<p><strong>φ and μ on the fly.</strong> These are <em>multiplicative</em>: knowing the value at i lets us compute it at i·p:</p>
+<ul>
+<li>if p divides i (p = spf[i]): φ(i·p) = φ(i)·p, μ(i·p) = 0 (a square factor appears);</li>
+<li>otherwise: φ(i·p) = φ(i)·(p−1), μ(i·p) = −μ(i).</li>
+</ul>
 <p><strong>Factorising with spf.</strong> Divide x by spf[x] repeatedly; each division at least halves x → O(log x).</p>
 <p><strong>Segmented sieve.</strong> Primes ≤ √R are enough to cross out every composite in [L, R]. Sieve those small primes, then mark their multiples inside the window only.</p>
 <h2><span class="part">Practice</span>Practice problems</h2>

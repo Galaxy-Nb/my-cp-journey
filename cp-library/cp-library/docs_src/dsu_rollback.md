@@ -5,24 +5,91 @@ summary: A union-find that can undo its last unions — the engine of offline dy
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.** You need DSU, but you must also *remove* edges — and you know all operations in advance (offline). Classic setups: divide & conquer over time ("segment tree on queries"), recursive search that adds edges going down and undoes them coming back up, "answer for each removed edge".
+**In one line:** a DSU that remembers its history, so you can undo the most recent unions in reverse order.
 
-```cpp
-RollbackDSU d(n);
-int t = d.snapshot();   // remember the current state
-d.unite(a, b);  d.unite(c, e);
-d.same(a, b);  d.size(a);  d.components;
-d.rollback(t);          // undo everything since the snapshot
-d.undo();               // undo just the most recent unite() call
+### When to use it
+
+Plain DSU can only merge. Many harder problems need "add some edges, look at the result, then go back to how it was". If the undo always happens in **stack order** (last added = first removed), a rollback DSU does it cheaply. Typical settings:
+
+- **Offline dynamic connectivity**: edges are added *and removed* over time, and queries ask about connectivity at certain moments. Each edge lives during a time interval; put the intervals on a segment tree over time and walk it, uniting on the way down and rolling back on the way up.
+- **Divide and conquer** over the input (e.g. over colours, over queries): the recursion naturally adds things and must undo them when it returns.
+- **Backtracking search** that tries adding a set of edges and undoes the attempt.
+
+**Signals in the statement:** "edges are added and deleted", "answer for every removed element", "for each colour, consider the graph without edges of that colour", all queries known in advance.
+
+**Use something else when:** you only ever add → plain DSU (faster); changes must be answered *online* on a forest → link-cut tree.
+
+### Interface
+
+| Call | What it does / returns | Time |
+|---|---|---|
+| `RollbackDSU d(n)` | n single-element groups | O(n) |
+| `d.unite(a, b)` | merge; returns `true` if they were different. **Every call is recorded**, even a useless one | O(log n) |
+| `d.same(a, b)`, `d.find(a)`, `d.size(a)`, `d.components` | same meaning as in DSU | O(log n) |
+| `int t = d.snapshot()` | a "save point" (the current history length) | O(1) |
+| `d.rollback(t)` | undo every `unite` made after snapshot t | O(#undone) |
+| `d.undo()` | undo exactly the last `unite` call | O(1) |
+
+### How to use it, step by step
+
+1. Create the structure once.
+2. Before a group of tentative unions, take `int t = d.snapshot();`.
+3. Do the unions and answer what you need.
+4. Call `d.rollback(t)` to return to the saved state. Rollbacks must be **nested** like brackets: always roll back the most recent snapshot first.
+
+### Worked example
+
+*Problem:* a graph with n vertices and some permanent edges. Then q "what-if" questions, each listing k extra edges: how many components would there be with these extra edges? Each question is independent (the extra edges disappear afterwards).
+
+```example
+// paste: dsu_rollback
+int main() {
+    int n, m;
+    cin >> n >> m;
+    RollbackDSU d(n);
+    for (int i = 0; i < m; i++) {
+        int a, b;
+        cin >> a >> b;
+        d.unite(a - 1, b - 1);
+    }
+    int q;
+    cin >> q;
+    while (q--) {
+        int k;
+        cin >> k;
+        int t = d.snapshot();                 // save point
+        for (int i = 0; i < k; i++) {
+            int a, b;
+            cin >> a >> b;
+            d.unite(a - 1, b - 1);
+        }
+        cout << d.components << '\n';
+        d.rollback(t);                        // forget this question's edges
+    }
+    cout << "after all questions: " << d.components << '\n';
+}
 ```
 
-| Operation | Time |
-|---|---|
-| `unite`, `find`, `same`, `size` | O(log n) |
-| `undo` | O(1) |
-| `rollback(t)` | O(number of undone unites) |
+```input
+5 1
+1 2
+3
+1 3 4
+2 2 3 4 5
+0
+```
 
-> **Gotchas.** Undo works in **stack order** only (last done, first undone). There is no path compression — that is intentional, compression changes many pointers and cannot be undone cheaply.
+```output
+3
+2
+4
+after all questions: 4
+```
+
+### Gotchas
+
+- No path compression is used (on purpose), so `find` is O(log n) instead of almost O(1); the whole structure is a bit slower than DSU.
+- Undo only in stack order. If you need to remove an arbitrary old edge, reorganise the problem (segment tree over time) so removals become nested.
 
 ## Part 2 — How it works inside
 

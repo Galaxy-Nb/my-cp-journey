@@ -5,21 +5,74 @@ summary: Like FFT, but combining indices with XOR, AND or OR instead of +: c[i �
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.** Count pairs/combinations by the XOR (or AND/OR) of their masks: "number of pairs whose XOR is k for every k", combining independent choices where results combine by XOR (Nim games!), subset convolutions.
+**In one line:** like FFT, but combines indices with XOR, AND or OR instead of addition: computes c[k] = Σ over (i ⊕ j = k) of a[i]·b[j] for all k in O(n log n).
 
-```cpp
-auto cx = xor_convolution(a, b);   // cx[k] = Σ_{i ^ j = k} a[i] * b[j]
-auto ca = and_convolution(a, b);   // i & j = k
-auto co = or_convolution(a, b);    // i | j = k
-// T = long long or ModInt; sizes are padded to a power of two
-fwht_xor(v, false);  fwht_xor(v, true);   // the raw transforms (also fwht_and, fwht_or)
+### When to use it
+
+When two independent choices combine by a **bitwise** operation and you need the distribution of the result:
+
+- for every k, the number of pairs (x ∈ A, y ∈ B) with x ⊕ y = k (or x & y = k, x | y = k);
+- **Nim**: the XOR of several piles' Grundy values — the distribution of the total XOR after choosing each pile independently (raise one transform to the n-th power);
+- counting subsets/tuples whose AND or OR equals something (AND/OR transforms are SOS DP);
+- probability of each XOR outcome in a game.
+
+**Signals in the statement:** values < 2²⁰ (so arrays of size 2²⁰ fit), "XOR of the chosen numbers", "how many ways the result is k", many independent choices combined by XOR.
+
+**Use something else when:** values combine by **+** → FFT/NTT; you need the XOR of a subset, not its distribution → XOR basis.
+
+### Interface
+
+Vectors are padded to the next power of two n ≥ max(|a|, |b|); results have size n. `T` = `long long` (counts, watch overflow) or `ModInt`.
+
+| Call | Returns | Time |
+|---|---|---|
+| `xor_convolution(a, b)` | `c[k] = Σ_{i ⊕ j = k} a[i]·b[j]` | O(n log n) |
+| `and_convolution(a, b)` | `c[k] = Σ_{i & j = k} a[i]·b[j]` | O(n log n) |
+| `or_convolution(a, b)` | `c[k] = Σ_{i | j = k} a[i]·b[j]` | O(n log n) |
+| `fwht_xor(v, invert)`, `fwht_and(v, invert)`, `fwht_or(v, invert)` | the raw transforms in place (size must already be a power of two) | O(n log n) |
+
+### How to use it, step by step
+
+1. Build count vectors: `a[v]` = how many ways the first choice gives value v (likewise `b`).
+2. Call the convolution matching your operation.
+3. For "combine k independent copies": `fwht_xor(v, false)`, raise each entry to the k-th power (ModInt `.pow`), `fwht_xor(v, true)`.
+
+### Worked example
+
+*Problem:* two lists A and B (values < 8). For every k print how many pairs (x from A, y from B) have x ⊕ y = k; then the number of pairs with x & y = 0.
+
+```example
+// paste: fwht
+int main() {
+    int n, m;
+    cin >> n >> m;
+    vector<long long> A(8, 0), B(8, 0);
+    for (int i = 0; i < n; i++) { int x; cin >> x; A[x]++; }
+    for (int i = 0; i < m; i++) { int x; cin >> x; B[x]++; }
+    auto c = xor_convolution(A, B);
+    for (int k = 0; k < 8; k++) cout << c[k] << ' ';
+    cout << '\n' << and_convolution(A, B)[0] << '\n';
+}
 ```
 
-| | Time |
-|---|---|
-| any convolution of size n = 2ᵏ | O(n log n) |
+```input
+3 3
+1 2 3
+1 1 4
+```
 
-> **Gotcha.** Raising to a power (combining the same distribution k times): transform once, raise each entry to the k-th power, inverse transform — O(n log n + n log k).
+```output
+2 0 2 2 0 1 1 1
+5
+```
+
+(For example k = 0 comes from (1, 1) twice; pairs with x & y = 0 are (1,4), (2,1), (2,1), (2,4), (3,4).)
+
+### Gotchas
+
+- Size grows to a power of two ≥ the largest value + 1 — values up to 10⁶ mean 2²⁰-sized arrays (fine), up to 10⁹ is impossible.
+- With `long long`, counts multiply: n ≤ 2·10⁵ per side gives ≤ 4·10¹⁰ — fine; raising to large powers needs `ModInt`.
+- The inverse XOR transform divides by n; with `ModInt` this uses a modular inverse (n is a power of two, so the modulus must be odd).
 
 ## Part 2 — How it works inside
 

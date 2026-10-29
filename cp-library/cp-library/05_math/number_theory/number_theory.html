@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,45 +66,154 @@ ul.problems li{margin:.35em 0}
 <h1>Number theory toolkit</h1>
 <p class="lede">Modular power, extended gcd, inverses for any modulus, Chinese Remainder Theorem, Euler&#x27;s phi, divisors, discrete log.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<pre><code class="language-cpp">pow_mod(a, e, m);              // a^e mod m, any 64-bit m (uses __int128)
-mul_mod(a, b, m);              // a*b mod m without overflow
-auto [g, x, y] = ext_gcd(a, b);   // a*x + b*y = g = gcd(a, b)
-inv_mod(a, m);                 // inverse of a mod m, -1 if gcd(a, m) != 1 (m need not be prime)
-auto [x0, M] = crt({r1, r2}, {m1, m2});   // x ≡ r_i (mod m_i); answer x0 mod M=lcm; {-1,-1} if impossible
-phi(n);                        // Euler's totient: count of 1..n coprime with n
-divisors(n);  factorize(n);    // O(sqrt n)
-discrete_log(a, b, m);         // smallest x &gt;= 0 with a^x ≡ b (mod m), -1 if none
-floor_div(a, b);  ceil_div(a, b);   // correct for negatives (C++ '/' truncates toward 0)
-</code></pre>
+<p><strong>In one line:</strong> the everyday number-theory functions — modular power for 64-bit moduli, extended gcd, inverses for any modulus, Chinese Remainder Theorem, Euler's φ, divisors, factorisation, discrete logarithm, correct floor/ceil division.</p>
+<h3>When to use it</h3>
 <table>
 <thead>
 <tr>
+<th>Question</th>
 <th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>aᵉ mod m with m up to 10¹⁸ (where <code>a * b</code> overflows <code>long long</code>)</td>
+<td><code>pow_mod</code>, <code>mul_mod</code></td>
+</tr>
+<tr>
+<td>solve a·x + b·y = c in integers (lines, jugs, steps of two sizes)</td>
+<td><code>ext_gcd</code></td>
+</tr>
+<tr>
+<td>inverse of a mod m when m is <strong>not</strong> prime</td>
+<td><code>inv_mod</code></td>
+</tr>
+<tr>
+<td>x ≡ r₁ (mod m₁), x ≡ r₂ (mod m₂), … — find x (calendars, periodic events)</td>
+<td><code>crt</code></td>
+</tr>
+<tr>
+<td>how many numbers in 1..n are coprime with n; exponent reduction aᵉ ≡ a^(e mod φ(m))</td>
+<td><code>phi</code></td>
+</tr>
+<tr>
+<td>list all divisors / prime factors of n ≤ 10¹²</td>
+<td><code>divisors</code>, <code>factorize</code></td>
+</tr>
+<tr>
+<td>smallest x with aˣ ≡ b (mod m)</td>
+<td><code>discrete_log</code></td>
+</tr>
+<tr>
+<td>⌊a/b⌋ and ⌈a/b⌉ when a or b may be negative (C++ <code>/</code> rounds toward 0!)</td>
+<td><code>floor_div</code>, <code>ceil_div</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Signals in the statement:</strong> gcd/lcm, "find integers x, y", remainders, periodicity, modulus not prime, "exponent tower", negative numbers divided by something.</p>
+<p><strong>Use something else when:</strong> you need factorisations of <strong>many</strong> numbers ≤ 10⁷ → sieve (O(log n) each); numbers up to 10¹⁸ → Pollard's rho.</p>
+<h3>Interface</h3>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>pow_mod</code>, <code>ext_gcd</code>, <code>inv_mod</code></td>
+<td><code>mul_mod(a, b, m)</code></td>
+<td>a·b mod m without overflow (uses <code>__int128</code>)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>pow_mod(a, e, m)</code></td>
+<td>aᵉ mod m (a may be negative, e ≥ 0)</td>
+<td>O(log e)</td>
+</tr>
+<tr>
+<td><code>auto [g, x, y] = ext_gcd(a, b)</code></td>
+<td>g = gcd(a, b) and x, y with a·x + b·y = g</td>
 <td>O(log)</td>
 </tr>
 <tr>
-<td><code>crt</code> (k equations)</td>
+<td><code>inv_mod(a, m)</code></td>
+<td>a⁻¹ mod m in [0, m), or <strong>−1</strong> if gcd(a, m) ≠ 1</td>
+<td>O(log m)</td>
+</tr>
+<tr>
+<td><code>auto [x, M] = crt(r, m)</code></td>
+<td><code>r</code>, <code>m</code> are vectors; x is the smallest non-negative solution and M = lcm of all mᵢ; <strong>{−1, −1}</strong> if no solution. Moduli need not be coprime</td>
 <td>O(k log)</td>
 </tr>
 <tr>
-<td><code>phi</code>, <code>divisors</code>, <code>factorize</code></td>
+<td><code>phi(n)</code></td>
+<td>Euler's totient</td>
 <td>O(√n)</td>
 </tr>
 <tr>
-<td><code>discrete_log</code></td>
-<td>O(√m) (hash map)</td>
+<td><code>divisors(n)</code></td>
+<td>sorted <code>vector&lt;long long&gt;</code> of all divisors</td>
+<td>O(√n)</td>
+</tr>
+<tr>
+<td><code>factorize(n)</code></td>
+<td><code>vector&lt;pair&lt;prime, exponent&gt;&gt;</code></td>
+<td>O(√n)</td>
+</tr>
+<tr>
+<td><code>discrete_log(a, b, m)</code></td>
+<td>smallest x ≥ 0 with aˣ ≡ b (mod m), or −1 (any m, not necessarily prime)</td>
+<td>O(√m)</td>
+</tr>
+<tr>
+<td><code>floor_div(a, b)</code>, <code>ceil_div(a, b)</code></td>
+<td>mathematically correct ⌊a/b⌋, ⌈a/b⌉</td>
+<td>O(1)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotchas.</strong> For many factorisations of numbers ≤ 10⁷ use the sieve (O(log n) each). For n up to 10¹⁸ use Pollard's rho. <code>crt</code> handles non-coprime moduli but the lcm must fit in 64 bits.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Paste <code>number_theory.cpp</code>; all functions work on <code>long long</code>.</li>
+<li>For a·x + b·y = c: solvable iff g = gcd(a, b) divides c; then multiply the <code>ext_gcd</code> x, y by c/g. All solutions: x + k·(b/g), y − k·(a/g).</li>
+<li>For CRT, collect remainders and moduli into two vectors and call <code>crt</code> once.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> demonstrate each function: solve 12x + 42y = 6, inverses, a system of congruences, φ, divisors, a discrete log, and negative division.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>number_theory.cpp</code></p><pre><code class="language-cpp">int main() {
+    auto [g, x, y] = ext_gcd(12, 42);
+    cout &lt;&lt; g &lt;&lt; &#x27; &#x27; &lt;&lt; 12 * x + 42 * y &lt;&lt; &#x27;\n&#x27;;            // gcd and the check a*x + b*y
+    cout &lt;&lt; inv_mod(3, 10) &lt;&lt; &#x27; &#x27; &lt;&lt; inv_mod(4, 10) &lt;&lt; &#x27;\n&#x27;;  // 3*7 = 21 ≡ 1; 4 has no inverse mod 10
+    auto [r, M] = crt({2, 3, 2}, {3, 5, 7});
+    cout &lt;&lt; r &lt;&lt; &#x27; &#x27; &lt;&lt; M &lt;&lt; &#x27;\n&#x27;;                          // x ≡ 2 (3), 3 (5), 2 (7)
+    auto [r2, M2] = crt({1, 2}, {4, 6});
+    cout &lt;&lt; r2 &lt;&lt; &#x27; &#x27; &lt;&lt; M2 &lt;&lt; &#x27;\n&#x27;;                        // odd and even at once: impossible
+    cout &lt;&lt; phi(36) &lt;&lt; &quot; :&quot;;
+    for (long long d : divisors(36)) cout &lt;&lt; &#x27; &#x27; &lt;&lt; d;
+    cout &lt;&lt; &#x27;\n&#x27; &lt;&lt; discrete_log(2, 3, 11) &lt;&lt; &#x27;\n&#x27;;         // 2^8 = 256 ≡ 3 (mod 11)
+    cout &lt;&lt; floor_div(-7, 2) &lt;&lt; &#x27; &#x27; &lt;&lt; ceil_div(-7, 2) &lt;&lt; &#x27; &#x27; &lt;&lt; (-7 / 2) &lt;&lt; &#x27;\n&#x27;;
+    cout &lt;&lt; pow_mod(2, 1000000000000000000LL, 1000000000000000003LL) &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre></pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>6 6
+7 -1
+23 105
+-1 -1
+12 : 1 2 3 4 6 9 12 18 36
+8
+-4 -3 -3
+250000000000000001</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>C++ <code>-7 / 2 == -3</code> and <code>-7 % 2 == -1</code>: use <code>floor_div</code>, and <code>((a % m) + m) % m</code> for a non-negative remainder.</li>
+<li><code>crt</code> needs lcm(m₁, …) to fit in <code>long long</code> (≤ 9·10¹⁸).</li>
+<li><code>phi</code>, <code>divisors</code>, <code>factorize</code> are O(√n): fine for one n ≤ 10¹², too slow for 10⁵ numbers of that size.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Euclid.</strong> gcd(a, b) = gcd(b, a mod b) — any common divisor of a and b also divides a mod b. Numbers shrink at least by half every two steps → O(log).</p>
 <p><strong>Extended Euclid.</strong> Track, alongside each remainder, how to write it as <code>a·x + b·y</code>. The last non-zero remainder is the gcd, with its x, y. If gcd(a, m) = 1 then <code>a·x ≡ 1 (mod m)</code>: x is the inverse.</p>

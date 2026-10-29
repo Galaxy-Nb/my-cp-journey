@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,41 +66,149 @@ ul.problems li{margin:.35em 0}
 <h1>Fenwick tree (Binary Indexed Tree)</h1>
 <p class="lede">Point update + prefix/range sum in O(log n) with tiny code. Also range-add/range-sum and 2D versions.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> The array changes, and you keep asking for sums of ranges. Counting "how many earlier elements are smaller" (inversions), order statistics with <code>lower_bound</code>, frequency tables. Any <em>invertible</em> operation works (sum, xor), but <strong>not</strong> min/max — use a segment tree for those.</p>
-<pre><code class="language-cpp">Fenwick&lt;long long&gt; fw(n);        // all zeros   (or Fenwick&lt;long long&gt; fw(a); O(n) build)
-fw.add(i, v);                    // a[i] += v
-fw.prefix(r);                    // a[0] + ... + a[r-1]
-fw.sum(l, r);                    // a[l] + ... + a[r-1]
-fw.lower_bound(k);               // first index p where a[0..p] reaches k (values must be &gt;= 0)
-
-RangeFenwick&lt;long long&gt; rf(n);   rf.add(l, r, v);  rf.sum(l, r);   // range add, range sum
-Fenwick2D&lt;long long&gt; f2(n, m);   f2.add(x, y, v);  f2.sum(x1, y1, x2, y2);
-</code></pre>
+<p><strong>In one line:</strong> an array where you can change an element <em>and</em> ask for the sum of any range, both in O(log n), with very short and fast code.</p>
+<h3>When to use it</h3>
+<p>Prefix sums give O(1) range sums but break as soon as the array changes (rebuilding is O(n)). A Fenwick tree (also called Binary Indexed Tree, BIT) supports both changes and sums in O(log n).</p>
+<p><strong>Signals in the statement:</strong></p>
+<ul>
+<li>"update a[i]" and "sum on [l, r]" queries mixed together;</li>
+<li><strong>counting with a BIT over values</strong>: walking through the array, "how many earlier elements are smaller than a[i]" (inversions, ranks) — index the BIT by (compressed) value, store counts;</li>
+<li>"k-th smallest element in a changing multiset of small integers" (<code>lower_bound</code>);</li>
+<li>range add + point query (BIT over the difference array), range add + range sum (<code>RangeFenwick</code>);</li>
+<li>2D: points appearing in a grid with rectangle-count queries (<code>Fenwick2D</code>, for grids up to ~2000×2000).</li>
+</ul>
+<p><strong>Use something else when:</strong> the operation is min/max/gcd (not invertible) → segment tree; no updates at all → prefix sums; complex range updates → lazy segment tree.</p>
+<h3>Interface</h3>
+<p>0-indexed, half-open ranges <code>[l, r)</code> — <code>sum(2, 5)</code> = a[2] + a[3] + a[4].</p>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call</th>
+<th>What it does / returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>add</code>, <code>prefix</code>, <code>sum</code>, <code>lower_bound</code></td>
+<td><code>Fenwick&lt;T&gt; fw(n)</code></td>
+<td>n zeros; <code>T</code> = <code>long long</code>, <code>int</code>, <code>ModInt</code>… (needs <code>+</code>, <code>-</code>)</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>Fenwick&lt;T&gt; fw(a)</code></td>
+<td>built from a vector</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>fw.add(i, v)</code></td>
+<td>a[i] += v (to <strong>set</strong> a[i] = x, add <code>x − old</code> and keep <code>old</code> yourself)</td>
 <td>O(log n)</td>
 </tr>
 <tr>
-<td>2D <code>add</code>, <code>sum</code></td>
+<td><code>fw.prefix(r)</code></td>
+<td>a[0] + … + a[r−1]</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>fw.sum(l, r)</code></td>
+<td>a[l] + … + a[r−1] (0 if l ≥ r)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>fw.lower_bound(k)</code></td>
+<td>smallest index p with a[0] + … + a[p] ≥ k (all values must be ≥ 0); <strong>n</strong> if the total is &lt; k</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>RangeFenwick&lt;T&gt; rf(n)</code></td>
+<td>n zeros</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>rf.add(l, r, v)</code></td>
+<td>a[i] += v for all i in [l, r)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>rf.sum(l, r)</code>, <code>rf.prefix(r)</code></td>
+<td>range sum / prefix sum</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>Fenwick2D&lt;T&gt; f2(n, m)</code></td>
+<td>n × m zeros (memory n·m)</td>
+<td>O(n·m)</td>
+</tr>
+<tr>
+<td><code>f2.add(x, y, v)</code></td>
+<td>cell (x, y) += v</td>
 <td>O(log n · log m)</td>
 </tr>
 <tr>
-<td>memory</td>
-<td>n + 1 numbers</td>
+<td><code>f2.sum(x1, y1, x2, y2)</code></td>
+<td>sum over rows [x1, x2) × cols [y1, y2)</td>
+<td>O(log n · log m)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotcha.</strong> The interface is 0-indexed with half-open ranges, like the rest of the library; the 1-indexing happens only inside.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Decide what the BIT is indexed by: <strong>positions</strong> (range sums over the array) or <strong>values</strong> (counting how many numbers ≤ x seen so far). For values up to 10⁹, compress first.</li>
+<li>Create it with the right size and type (<code>long long</code> for sums).</li>
+<li>Translate 1-indexed inclusive "l r" to <code>sum(l − 1, r)</code>.</li>
+<li>For "set" updates, keep the current array separately and add the difference.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> array of n numbers; q queries of two types: <code>1 i x</code> sets a[i] = x, <code>2 l r</code> prints the sum of a[l..r] (1-indexed). Finally, print how many pairs i &lt; j have a[i] &gt; a[j] in the final array (counting with a BIT over values ≤ 100).</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>fenwick.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, q;
+    cin &gt;&gt; n &gt;&gt; q;
+    vector&lt;long long&gt; a(n);
+    for (auto&amp; x : a) cin &gt;&gt; x;
+    Fenwick&lt;long long&gt; fw(a);
+    while (q--) {
+        int type;
+        cin &gt;&gt; type;
+        if (type == 1) {
+            int i; long long x;
+            cin &gt;&gt; i &gt;&gt; x;
+            i--;
+            fw.add(i, x - a[i]);      // set = add the difference
+            a[i] = x;
+        } else {
+            int l, r;
+            cin &gt;&gt; l &gt;&gt; r;
+            cout &lt;&lt; fw.sum(l - 1, r) &lt;&lt; &#x27;\n&#x27;;
+        }
+    }
+    Fenwick&lt;int&gt; seen(101);           // indexed by value 0..100
+    long long inversions = 0;
+    for (int i = 0; i &lt; n; i++) {
+        inversions += seen.sum(a[i] + 1, 101);   // earlier values greater than a[i]
+        seen.add(a[i], 1);
+    }
+    cout &lt;&lt; inversions &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>4 4
+5 3 8 6
+2 1 4
+1 2 10
+2 2 3
+2 1 1</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>22
+18
+5
+3</pre></div>
+
+<p>(The final array is 5 10 8 6; its inversions are (10, 8), (10, 6) and (8, 6).)</p>
+<h3>Gotchas</h3>
+<ul>
+<li><code>lower_bound</code> requires non-negative values (it walks down assuming prefix sums only grow).</li>
+<li><code>Fenwick2D</code> uses n·m memory: fine for 2000×2000, impossible for 10⁵×10⁵ (use offline sweeps instead).</li>
+<li>Values used as indices must be in <code>[0, n)</code>: compress large values first.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>The idea.</strong> Each cell <code>tree[i]</code> (1-indexed) stores the sum of a block of the array that <strong>ends at i</strong> and has length <code>lowbit(i) = i &amp; -i</code> (the value of the lowest set bit of i):</p>
 <pre><code>i (binary)   lowbit   tree[i] covers

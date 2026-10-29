@@ -5,21 +5,89 @@ summary: Among all maximum flows (or flows of size k), find the cheapest — ass
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.** Like max flow, but each unit of flow on an edge costs money, and you want the cheapest way: assignment of workers to jobs (Hungarian-type problems), choosing k disjoint paths with minimum total length, transport with costs.
+**In one line:** like max flow, but every unit of flow on an edge has a price; finds the maximum (or a chosen amount of) flow with the **minimum total price**.
 
-```cpp
-MinCostFlow<long long, long long> mcf(n);       // <capacity type, cost type>
-int id = mcf.add_edge(u, v, cap, cost);         // negative costs allowed (no negative cycles)
-auto [flow, cost] = mcf.flow(s, t);             // max flow, min cost among max flows
-auto [f2, c2] = mcf.flow(s, t, k);              // at most k units
-mcf.flow_on(id);
+### When to use it
+
+Whenever a matching/flow problem also asks for the *cheapest* (or most profitable) solution:
+
+- **assignment problem**: n workers, n jobs, cost[i][j]; give every worker one job minimising total cost;
+- choose k disjoint paths from s to t with minimum total length (send k units);
+- transport goods from warehouses (supply) to shops (demand) with per-unit shipping costs;
+- **convex costs**: if putting the x-th item into a bucket costs more and more (1, 3, 5, …), add parallel edges of capacity 1 with increasing costs;
+- maximum profit: use negative costs (cost = −profit).
+
+**Signals in the statement:** "minimum total cost" together with matching/assignment/capacity constraints; n ≤ a few hundred, total flow ≤ ~10⁴–10⁵.
+
+**Use something else when:** no costs → Dinic (faster); n ≤ 20 assignment → bitmask DP may be simpler.
+
+### Interface
+
+| Call | What it does / returns | Time |
+|---|---|---|
+| `MinCostFlow<Cap, Cost> mcf(n)` | empty network, vertices 0..n−1 (e.g. `<int, long long>`) | O(n) |
+| `int id = mcf.add_edge(u, v, cap, cost)` | directed edge; cost per unit may be negative (but no negative cycles) | O(1) |
+| `auto [flow, cost] = mcf.flow(s, t)` | sends as much flow as possible; returns the flow and its minimum total cost | O(F · E log V) |
+| `mcf.flow(s, t, k)` | sends at most k units (cheapest k) | |
+| `mcf.flow_on(id)` | units on edge id | O(1) |
+
+### How to use it, step by step
+
+1. Build the network like for max flow, adding a cost to each edge (0 for source/sink edges usually).
+2. Call `flow(s, t)` — or `flow(s, t, k)` if exactly k units are required (then check that the returned flow equals k).
+3. Read the assignment from `flow_on`.
+4. For maximum profit: cost = −profit, answer = −cost. If you only want profitable units, stop early: the successive paths have increasing cost, so use `flow(s, t, k)` for increasing k or add an s → t bypass edge with cost 0.
+
+### Worked example
+
+*Problem:* n workers and n jobs with cost[i][j]. Assign each worker exactly one job (a perfect matching) with minimum total cost, and print the assignment.
+
+```example
+// paste: min_cost_flow
+int main() {
+    int n;
+    cin >> n;
+    int S = 2 * n, T = 2 * n + 1;
+    MinCostFlow<int, long long> mcf(2 * n + 2);
+    vector<vector<int>> id(n, vector<int>(n));
+    for (int i = 0; i < n; i++) {
+        mcf.add_edge(S, i, 1, 0);          // worker i
+        mcf.add_edge(n + i, T, 1, 0);      // job i
+    }
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++) {
+            long long c;
+            cin >> c;
+            id[i][j] = mcf.add_edge(i, n + j, 1, c);
+        }
+    auto [flow, cost] = mcf.flow(S, T);
+    cout << flow << ' ' << cost << '\n';
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++)
+            if (mcf.flow_on(id[i][j])) cout << i + 1 << "->" << j + 1 << ' ';
+    cout << '\n';
+}
 ```
 
-**Maximising profit:** use cost = −profit. If you want the best flow of *any* size (not maximum), stop when the next path's cost becomes ≥ 0 — or add an edge s→t with capacity ∞ and cost 0.
+```input
+3
+4 1 3
+2 0 5
+3 2 2
+```
 
-| | Time |
-|---|---|
-| `flow` | O(F · E log V) where F = amount of flow (+ one Bellman-Ford) |
+```output
+3 5
+1->2 2->1 3->3
+```
+
+(1 + 2 + 2 = 5; e.g. worker 2 taking job 2 for 0 would force a total of at least 6.)
+
+### Gotchas
+
+- The running time grows with the total flow F; with F = 10⁶ it is too slow.
+- Negative cycles in the input graph are not allowed (negative edges are fine).
+- Costs can overflow: (flow × max cost) must fit in `Cost`.
 
 ## Part 2 — How it works inside
 

@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,36 +66,125 @@ ul.problems li{margin:.35em 0}
 <h1>Euler tour (tree flattening)</h1>
 <p class="lede">Number the vertices in DFS order so that every subtree becomes one contiguous range of an array.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Subtree questions: "add x to every vertex in v's subtree", "sum / max / distinct colours in v's subtree", "is u an ancestor of v?". After flattening, a subtree is a range <code>[tin[v], tout[v])</code>, so any array structure (Fenwick, segment tree, lazy segment tree, Mo) works on trees.</p>
-<pre><code class="language-cpp">EulerTour et(adj, root);            // adj: vector&lt;vector&lt;int&gt;&gt;, undirected tree
-et.tin[v];  et.tout[v];             // subtree of v = positions [tin[v], tout[v])
-et.order[i];                        // vertex at position i
-et.parent[v];  et.depth[v];  et.subtree_size(v);
-et.is_ancestor(u, v);               // u is an ancestor of v (or u == v), O(1)
-
-// subtree sum with point updates:
-Fenwick&lt;long long&gt; fw(n);
-for (int v = 0; v &lt; n; v++) fw.add(et.tin[v], val[v]);
-fw.sum(et.tin[v], et.tout[v]);
-</code></pre>
+<p><strong>In one line:</strong> relabels the vertices of a tree so that <strong>every subtree is one contiguous block</strong> of positions — turning subtree problems into array problems.</p>
+<h3>When to use it</h3>
+<p>Trees are awkward for data structures; arrays are easy. After an Euler tour, "the subtree of v" is exactly the positions <code>[tin[v], tout[v])</code>, so:</p>
+<ul>
+<li>"add x to every vertex in the subtree of v" → range add on an array;</li>
+<li>"sum / max / number of distinct colours in the subtree of v" → range query (Fenwick, segment tree, Mo);</li>
+<li>"is u an ancestor of v?" → compare two intervals, O(1);</li>
+<li>"paint the subtree of v with colour c" → lazy segment tree range assign.</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "subtree" appears in the queries, the tree is rooted (usually at vertex 1), there are updates.</p>
+<p><strong>Use something else when:</strong> the queries are about <strong>paths</strong> between two vertices → LCA (static) or HLD (with updates); you need the answer for <em>every</em> subtree without updates → DSU on tree or a simple DFS.</p>
+<h3>Interface</h3>
+<p>The tree is an undirected adjacency list <code>vector&lt;vector&lt;int&gt;&gt; adj</code> with vertices 0..n−1.</p>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call / field</th>
+<th>Meaning</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>build</td>
-<td>O(n), iterative (no stack overflow on a 10⁶ chain)</td>
+<td><code>EulerTour et(adj, root)</code></td>
+<td>run the (iterative) DFS from <code>root</code> (default 0)</td>
+<td>O(n)</td>
 </tr>
 <tr>
-<td><code>is_ancestor</code>, <code>subtree_size</code></td>
+<td><code>et.tin[v]</code></td>
+<td>position of v in DFS order (0..n−1)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>et.tout[v]</code></td>
+<td>one past the last position of v's subtree</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>et.order[i]</code></td>
+<td>the vertex at position i (inverse of <code>tin</code>)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>et.parent[v]</code></td>
+<td>parent (−1 for the root)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>et.depth[v]</code></td>
+<td>distance from the root</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>et.subtree_size(v)</code></td>
+<td><code>tout[v] − tin[v]</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>et.is_ancestor(u, v)</code></td>
+<td>u is an ancestor of v (or u == v)</td>
 <td>O(1)</td>
 </tr>
 </tbody>
 </table>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Read the tree into <code>adj</code> (convert 1-indexed input to 0-indexed).</li>
+<li>Build <code>EulerTour et(adj, root)</code>.</li>
+<li>Create your array structure of size n and put the value of vertex v at index <code>tin[v]</code>.</li>
+<li>Subtree of v → range <code>[tin[v], tout[v])</code>.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> a tree rooted at 1 with values on vertices. Queries: <code>1 v x</code> adds x to the value of vertex v; <code>2 v</code> prints the sum of values in v's subtree; <code>3 u v</code> prints whether u is an ancestor of v.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>fenwick.cpp</code>, <code>euler_tour.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, q;
+    cin &gt;&gt; n &gt;&gt; q;
+    vector&lt;long long&gt; val(n);
+    for (auto&amp; x : val) cin &gt;&gt; x;
+    vector&lt;vector&lt;int&gt;&gt; adj(n);
+    for (int i = 0; i &lt; n - 1; i++) {
+        int a, b;
+        cin &gt;&gt; a &gt;&gt; b;
+        a--, b--;
+        adj[a].push_back(b), adj[b].push_back(a);
+    }
+    EulerTour et(adj, 0);
+    Fenwick&lt;long long&gt; fw(n);
+    for (int v = 0; v &lt; n; v++) fw.add(et.tin[v], val[v]);
+    while (q--) {
+        int type, v;
+        cin &gt;&gt; type &gt;&gt; v;
+        v--;
+        if (type == 1) { long long x; cin &gt;&gt; x; fw.add(et.tin[v], x); }
+        else if (type == 2) cout &lt;&lt; fw.sum(et.tin[v], et.tout[v]) &lt;&lt; &#x27;\n&#x27;;
+        else { int u; cin &gt;&gt; u; u--; cout &lt;&lt; (et.is_ancestor(v, u) ? &quot;yes&quot; : &quot;no&quot;) &lt;&lt; &#x27;\n&#x27;; }
+    }
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>5 4
+1 2 3 4 5
+1 2
+1 3
+2 4
+2 5
+2 2
+1 4 10
+2 1
+3 2 5</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>11
+25
+yes</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li><code>tout</code> is exclusive (one past the end), matching the library's <code>[l, r)</code> convention.</li>
+<li>Mixing up <code>tin[v]</code> (a position) and <code>v</code> (a vertex) is the classic bug — values go to <code>tin[v]</code>, and <code>order[i]</code> maps back.</li>
+<li>For a forest, build one tour per component or add a virtual root connected to every component.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>DFS order.</strong> Walk the tree depth-first and write each vertex down the first time you arrive (<code>tin</code>). A DFS enters v, then visits <em>all</em> of v's descendants, and only then leaves v. So v's descendants are written down <strong>right after v, consecutively</strong>, before anything else. <code>tout[v]</code> = the position just after the last descendant.</p>
 <pre><code>        0

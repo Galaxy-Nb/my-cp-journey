@@ -6,48 +6,119 @@ file: stl_reference.cpp
 ---
 ## Part 1 — Using it (black box)
 
-The STL (Standard Template Library) is the toolbox that ships with C++. `stl_reference.cpp` is a **runnable** tour: compile it and read the output side by side with the code.
+**In one line:** the containers and algorithms built into C++; knowing which one to pick (and its cost) is half of competitive programming.
 
-### Containers
+### When to use it
 
-| Container | Think of it as | Key operations | Time |
-|---|---|---|---|
-| `vector<T>` | resizable array | `push_back`, `pop_back`, `v[i]`, `size` | O(1) (amortised) |
-| `deque<T>` | array open at both ends | `push_front/back`, `pop_front/back`, `d[i]` | O(1) |
-| `stack<T>` / `queue<T>` | plate pile / waiting line | `push`, `pop`, `top` / `front` | O(1) |
-| `priority_queue<T>` | "always give me the biggest" | `push`, `pop`, `top` | O(log n), top O(1) |
-| `set<T>` | sorted, no duplicates | `insert`, `erase`, `count`, `lower_bound` | O(log n) |
-| `multiset<T>` | sorted, duplicates allowed | same as set | O(log n) |
-| `map<K,V>` | sorted dictionary | `m[k]`, `find`, `erase`, `lower_bound` | O(log n) |
-| `unordered_map/set` | hash table | same, no ordering | O(1) average |
-| `bitset<N>` | N bits packed 64 per word | `&,|,^,<<,>>`, `count`, `test` | O(N/64) |
-| `list<T>` | linked list | insert/erase at an iterator | O(1) |
-| `pair`, `tuple`, `array` | small fixed records | compare lexicographically | — |
+All the time — most Div 2 A–C problems need nothing beyond the STL. The skill is matching the *question you keep asking* to the container that answers it cheaply:
 
-### Algorithms (`<algorithm>`, `<numeric>`)
-
-| Call | Does | Time |
+| You keep asking… | Use | Cost |
 |---|---|---|
-| `sort(b, e)` / `sort(b, e, cmp)` | sort | O(n log n) |
-| `stable_sort` | sort, equal elements keep order | O(n log n) |
-| `lower_bound / upper_bound` | first `≥ x` / first `> x` in a **sorted** range | O(log n) |
-| `binary_search`, `equal_range` | membership / all copies of x | O(log n) |
-| `unique` (+ `erase`) | remove adjacent duplicates | O(n) |
-| `nth_element` | put the k-th smallest at position k | O(n) average |
-| `min_element / max_element / accumulate / count_if` | scans | O(n) |
-| `next_permutation` | next arrangement (loop for all n!) | O(n) |
-| `reverse, rotate, fill, iota, partial_sum` | array utilities | O(n) |
-| `gcd, lcm` (C++17) | number theory | O(log) |
-| `__builtin_popcount / clz / ctz` (GCC) | count / leading / trailing bits | O(1) |
+| "element at index i", append at the end | `vector` | O(1) |
+| add/remove at **both** ends | `deque` | O(1) |
+| last-in-first-out (undo, DFS, brackets) | `stack` | O(1) |
+| first-in-first-out (BFS, simulation) | `queue` | O(1) |
+| "give me the largest / smallest so far", with inserts | `priority_queue` | O(log n) |
+| "is x present?", sorted order, nearest value ≥ x | `set` (`multiset` if duplicates) | O(log n) |
+| value attached to a key, keys sorted | `map` | O(log n) |
+| value attached to a key, order irrelevant, speed matters | `unordered_map` (+ `SafeHash`) | O(1) avg |
+| many bits, AND/OR/shift whole sets at once | `bitset<N>` | O(N/64) |
+| sort, search in sorted data, permutations, sums | `<algorithm>` / `<numeric>` | see below |
 
-> **The five classic traps**
-> 1. `accumulate(v.begin(), v.end(), 0)` sums in **int** and overflows. Write `0LL`.
-> 2. For a `set`, call `s.lower_bound(x)`, **not** `lower_bound(s.begin(), s.end(), x)` — the second is O(n).
-> 3. `multiset::erase(x)` deletes **all** copies. To delete one: `ms.erase(ms.find(x))`.
-> 4. `map[k]` **creates** `k` if missing. Use `count` or `find` just to check.
-> 5. `unordered_map` with default hashing can be hacked on Codeforces (forced collisions → O(n) per operation). Use the `SafeHash` from the file.
->
-> Also: a custom comparator must be **strict** (`<`, never `<=`), or `sort` can crash.
+### Interface
+
+**Containers — the calls you will actually use**
+
+| Container | Create | Core operations (time) |
+|---|---|---|
+| `vector<T>` | `vector<int> v(n, 0);` `vector<vector<int>> g(n, vector<int>(m));` | `push_back`, `pop_back`, `back`, `v[i]`, `size`, `resize`, `clear` — O(1); `insert`/`erase` in the middle O(n) |
+| `deque<T>` | `deque<int> d;` | `push_front`, `push_back`, `pop_front`, `pop_back`, `front`, `back`, `d[i]` — O(1) |
+| `stack<T>` / `queue<T>` | `stack<int> s;` `queue<int> q;` | `push`, `pop` (returns nothing!), `top` / `front`, `empty`, `size` — O(1) |
+| `priority_queue<T>` | max-heap: `priority_queue<int> pq;` min-heap: `priority_queue<int, vector<int>, greater<int>> pq;` | `push`, `pop` O(log n); `top` O(1) |
+| `set<T>` / `multiset<T>` | `set<int> s;` | `insert`, `erase(x)` (multiset: erases **all** copies), `erase(it)`, `count`, `find`, `s.lower_bound(x)` (first ≥ x), `s.upper_bound(x)` (first > x), `*s.begin()` (min), `*s.rbegin()` (max) — O(log n) |
+| `map<K,V>` | `map<string,int> m;` | `m[k]` (creates k with 0 if missing), `count`, `find`, `erase`, `lower_bound`, loop `for (auto& [k, v] : m)` in key order — O(log n) |
+| `unordered_map<K,V,SafeHash>` | `unordered_map<long long,int,SafeHash> m;` | same as map without ordering, O(1) average; call `m.reserve(n)` first for speed |
+| `bitset<N>` | `bitset<1000> b;` (N is a compile-time constant) | `b[i]`, `set`, `reset`, `flip`, `count`, `&`, `|`, `^`, `<<`, `>>` — O(N/64) |
+| `pair` / `tuple` / `array` | `pair<int,int> p = {1, 2};` `auto [a, b] = p;` | compare lexicographically (first, then second) |
+
+**Algorithms** (`b, e` = `v.begin(), v.end()`)
+
+| Call | Returns / does | Time |
+|---|---|---|
+| `sort(b, e)`, `sort(b, e, greater<>())`, `sort(b, e, cmp)` | sorts ascending / descending / custom | O(n log n) |
+| `lower_bound(b, e, x)` | iterator to first element ≥ x (range must be sorted); index = `it - b` | O(log n) |
+| `upper_bound(b, e, x)` | iterator to first element > x | O(log n) |
+| `binary_search(b, e, x)` | `bool` present? | O(log n) |
+| `v.erase(unique(b, e), e)` | removes duplicates (after sorting) | O(n) |
+| `min_element / max_element(b, e)` | iterator to min / max | O(n) |
+| `accumulate(b, e, 0LL)` | sum (the `0LL` sets the type!) | O(n) |
+| `count(b, e, x)`, `count_if(b, e, pred)` | how many | O(n) |
+| `reverse(b, e)`, `fill(b, e, x)`, `iota(b, e, 0)` | reverse / fill / 0,1,2,… | O(n) |
+| `nth_element(b, b + k, e)` | puts the k-th smallest at index k | O(n) avg |
+| `next_permutation(b, e)` | next arrangement; `do { } while (next_permutation(...))` visits all n! | O(n) |
+| `gcd(a, b)`, `lcm(a, b)` | | O(log) |
+| `__builtin_popcount(x)` / `popcountll` | number of set bits | O(1) |
+
+### How to use it, step by step
+
+1. Decide what question you ask repeatedly (table at the top) → pick the container.
+2. Check the cost: with n = 2·10⁵ you can afford O(n log n) total, so every operation should be O(log n) or better.
+3. Compile and run `stl_reference.cpp` once and read its output next to the code: every row above is demonstrated there.
+
+### Worked example
+
+*Problem:* process q commands: `add x`, `del x` (delete one copy of x), `ask x` (print the smallest number ≥ x, or −1), and finally print how many times each distinct number is left. A `multiset` answers "nearest ≥ x" and a `map` counts.
+
+```example
+int main() {
+    int q;
+    cin >> q;
+    multiset<int> ms;
+    while (q--) {
+        string op;
+        int x;
+        cin >> op >> x;
+        if (op == "add") ms.insert(x);
+        else if (op == "del") { auto it = ms.find(x); if (it != ms.end()) ms.erase(it); }  // ONE copy
+        else {
+            auto it = ms.lower_bound(x);                 // member lower_bound: O(log n)
+            cout << (it == ms.end() ? -1 : *it) << '\n';
+        }
+    }
+    map<int, int> cnt;
+    for (int x : ms) cnt[x]++;
+    for (auto& [value, c] : cnt) cout << value << ':' << c << ' ';
+    cout << '\n';
+}
+```
+
+```input
+7
+add 5
+add 5
+add 9
+ask 6
+del 5
+ask 1
+ask 10
+```
+
+```output
+9
+5
+-1
+5:1 9:1
+```
+
+### Gotchas
+
+1. `accumulate(b, e, 0)` sums in **int** and overflows — write `0LL`.
+2. For `set`/`map` call the member `s.lower_bound(x)`; `std::lower_bound(s.begin(), s.end(), x)` is O(n).
+3. `multiset::erase(x)` removes **every** copy; `ms.erase(ms.find(x))` removes one (check `find != end` first).
+4. `m[k]` inserts k if missing — use `m.count(k)` / `m.find(k)` just to check.
+5. Default `unordered_map` can be hacked into O(n) per operation on Codeforces; use `SafeHash` from the file.
+6. A custom comparator must be strict (`<`, never `<=`), otherwise `sort` can crash.
+7. Never `erase` from a container while looping over it with a range-for; use the iterator returned by `erase`.
 
 ## Part 2 — How it works inside
 

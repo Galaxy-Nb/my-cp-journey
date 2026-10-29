@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,44 +66,91 @@ ul.problems li{margin:.35em 0}
 <h1>Binary search on the answer</h1>
 <p class="lede">Find the boundary of a yes/no question that flips only once — in O(log range) checks.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> You have a yes/no question <code>pred(x)</code> that is <strong>monotone</strong>: all <em>false</em> up to some point, then all <em>true</em> (like "can we finish the job in x days?" — if 5 days work, 6 days work too). You want the first <code>x</code> where it becomes true.</p>
-<pre><code class="language-cpp">// smallest x in [lo, hi) with pred(x) true, or hi if none
-long long x = first_true(0LL, (long long)2e18, [&amp;](long long x) { return can_do(x); });
-// largest x in [lo, hi) with pred(x) true (pred is true ... true false ... false), or lo-1 if none
-int y = last_true(0, n, [&amp;](int x) { return ok(x); });
-// real numbers: boundary between false and true on [lo, hi]
-double r = first_true_real(0.0, 1e9, [&amp;](double x) { return f(x) &gt;= target; });
-</code></pre>
+<p><strong>In one line:</strong> finds the exact point where a yes/no answer switches from "no" to "yes", asking only about log₂(range) questions.</p>
+<h3>When to use it</h3>
+<p>Binary search is not only for "find x in a sorted array". Its real power is <strong>binary search on the answer</strong>: many problems ask for the <em>minimum</em> (or maximum) value of something, where computing it directly is hard, but <em>checking</em> a guess is easy.</p>
+<p>The requirement is that the check is <strong>monotone</strong>: once it says yes, it says yes for every larger value. Picture the answers as <code>F F F F T T T T</code> and we want the first <code>T</code>.</p>
+<p><strong>Signals in the statement:</strong></p>
+<ul>
+<li>"find the minimum possible maximum…" / "maximum possible minimum…"</li>
+<li>"minimum time / days / speed / capacity so that…"</li>
+<li>the answer can be huge (up to 10⁹ or 10¹⁸) but checking a candidate takes O(n)</li>
+<li>"the k-th smallest value of something" (check: are there ≥ k values ≤ x?)</li>
+</ul>
+<p><strong>Use something else when:</strong> the check isn't monotone (draw a few values first!) → maybe ternary search, or a direct formula; or you just need a position in a sorted vector → <code>lower_bound</code> from the STL.</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
 <th>Function</th>
+<th>Parameters</th>
 <th>Returns</th>
-<th>Checks of <code>pred</code></th>
+<th>Calls to <code>pred</code></th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>first_true(lo, hi, pred)</code></td>
-<td>first true in <code>[lo, hi)</code>, else <code>hi</code></td>
-<td>⌈log₂(hi−lo)⌉</td>
+<td>integers <code>lo &lt; hi</code> (any integer type), <code>pred(x) -&gt; bool</code> that is false…false, true…true on <code>[lo, hi)</code></td>
+<td>smallest x in <code>[lo, hi)</code> with <code>pred(x)</code> true; <strong><code>hi</code> if none</strong></td>
+<td>⌈log₂(hi − lo)⌉</td>
 </tr>
 <tr>
 <td><code>last_true(lo, hi, pred)</code></td>
-<td>last true in <code>[lo, hi)</code>, else <code>lo − 1</code></td>
+<td><code>pred</code> is true…true, false…false on <code>[lo, hi)</code></td>
+<td>largest x in <code>[lo, hi)</code> with <code>pred(x)</code> true; <strong><code>lo − 1</code> if none</strong></td>
 <td>same</td>
 </tr>
 <tr>
-<td><code>first_true_real(lo, hi, pred, it=100)</code></td>
-<td>boundary, precision (hi−lo)/2¹⁰⁰</td>
-<td><code>it</code></td>
+<td><code>first_true_real(lo, hi, pred, iterations = 100)</code></td>
+<td>doubles, <code>pred</code> false then true on <code>[lo, hi]</code></td>
+<td>the switch point, accuracy (hi − lo)/2¹⁰⁰</td>
+<td><code>iterations</code></td>
 </tr>
 </tbody>
 </table>
-<p>Total time = O(log(range) × cost of one <code>pred</code>).</p>
-<blockquote>
-<p><strong>Gotchas.</strong> The predicate <em>must</em> be monotone — draw it as F F F T T T before coding. Pick <code>hi</code> larger than any possible answer (and make sure <code>pred</code> cannot overflow there). For real numbers, iterate a fixed number of times instead of <code>while (hi - lo &gt; eps)</code>, which can loop forever because of rounding.</p>
-</blockquote>
+<p>Total time = (number of calls) × (cost of one <code>pred</code>). With a 10¹⁸ range that's only 60 calls.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li><strong>Write the check</strong> <code>ok(x)</code>: "is x good enough?" — e.g. "can we finish in x days?". Usually a greedy simulation in O(n).</li>
+<li><strong>Confirm monotonicity:</strong> if x works, does x+1 work too? If yes, you have F…F T…T and want <code>first_true</code>. If it's the reverse (good values are the small ones), use <code>last_true</code>.</li>
+<li><strong>Choose the range</strong> <code>[lo, hi)</code>: <code>lo</code> = smallest value that could ever be the answer, <code>hi</code> = one more than the largest. Make <code>hi</code> safely big, and make sure <code>ok</code> cannot overflow there (use <code>long long</code>, cap intermediate sums).</li>
+<li>Call it and handle "no answer" (<code>hi</code> for <code>first_true</code>, <code>lo − 1</code> for <code>last_true</code>).</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> n books with page counts, k students. Each student reads a contiguous block of books. Minimise the largest number of pages any student reads.</p>
+<p><em>Check:</em> "can every student read at most x pages?" — greedily give books to a student until the next one doesn't fit; count students needed. If x works, any bigger x works → <code>first_true</code>.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>binary_search.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, k;
+    cin &gt;&gt; n &gt;&gt; k;
+    vector&lt;long long&gt; pages(n);
+    for (auto&amp; p : pages) cin &gt;&gt; p;
+    auto ok = [&amp;](long long x) {
+        int students = 1;
+        long long cur = 0;
+        for (long long p : pages) {
+            if (p &gt; x) return false;               // a single book is too big
+            if (cur + p &gt; x) students++, cur = 0;  // start a new student
+            cur += p;
+        }
+        return students &lt;= k;
+    };
+    long long total = accumulate(pages.begin(), pages.end(), 0LL);
+    cout &lt;&lt; first_true(0LL, total + 1, ok) &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>4 2
+12 34 67 90</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>113</pre></div>
+
+<p>(12+34+67 = 113 for the first student, 90 for the second.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li><code>mid</code> is computed as <code>lo + (hi − lo) / 2</code>, so huge ranges don't overflow — but your <code>pred</code> must still be safe for every x in the range.</li>
+<li>If the predicate isn't monotone the answer is garbage, not an error. Print <code>ok(x)</code> for a few x to verify.</li>
+<li>Real numbers: always iterate a fixed number of times; <code>while (hi − lo &gt; 1e-9)</code> can loop forever due to rounding.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>The guessing game.</strong> I think of a number between 1 and 100; you guess, I say "higher/lower". Asking the middle every time halves the possibilities, so after 7 questions only one number is left (2⁷ = 128 ≥ 100). Binary search is exactly this.</p>
 <p><strong>Invariant.</strong> We keep a half-open window <code>[lo, hi)</code> and promise: <em>the answer is somewhere in <code>[lo, hi]</code></em> — everything left of <code>lo</code> is false, <code>hi</code> is true (or "no answer").</p>

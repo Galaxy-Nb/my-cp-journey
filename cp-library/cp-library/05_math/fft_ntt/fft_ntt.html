@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,42 +66,85 @@ ul.problems li{margin:.35em 0}
 <h1>FFT / NTT (fast polynomial multiplication)</h1>
 <p class="lede">Multiply two polynomials (convolution) of size n in O(n log n) — mod 998244353, with doubles, or mod any number.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> You need all sums <code>c[k] = Σ a[i]·b[k−i]</code> — that is polynomial multiplication. It appears in: counting pairs with a given sum, string matching with wildcards, combining generating functions, "number of ways to get total k from two groups".</p>
-<pre><code class="language-cpp">using mint = ModInt&lt;998244353&gt;;
-vector&lt;mint&gt; c = convolution(a, b);                 // mod 998244353 (NTT)
-vector&lt;long long&gt; d = convolution_fft(x, y);        // exact integers while |results| &lt; ~1e15
-vector&lt;long long&gt; e = convolution_mod(x, y, 1000000007);  // ANY modulus (3 NTTs + CRT)
-// result size = |a| + |b| - 1
-</code></pre>
+<p><strong>In one line:</strong> multiplies two polynomials (equivalently: computes all sums c[k] = Σ a[i]·b[k−i]) in O(n log n) instead of O(n²).</p>
+<h3>When to use it</h3>
+<p>The operation c[k] = Σᵢ a[i]·b[k − i] is called a <strong>convolution</strong> — exactly what you get when multiplying polynomials. It appears whenever you combine two independent choices and only the <strong>sum</strong> matters:</p>
+<ul>
+<li>a[i] = number of ways the first part gives value i, b[j] = same for the second part → c[k] = ways the total is k;</li>
+<li>count pairs (x from A, y from B) with x + y = k for every k (a, b are counts of values);</li>
+<li>string matching with wildcards / with up to k mismatches (one convolution per letter);</li>
+<li>raising a generating function to a power (dice sums, lucky tickets);</li>
+<li>big-number multiplication.</li>
+</ul>
+<p><strong>Signals in the statement:</strong> n up to 2·10⁵–10⁶ with "for every k, count pairs with sum k", "number of ways to get total k", polynomials, modulo 998244353 (a strong hint: it's the NTT prime).</p>
+<h3>Interface</h3>
+<p>The result has size |a| + |b| − 1; <code>c[k]</code> = coefficient of xᵏ.</p>
 <table>
 <thead>
 <tr>
-<th>Function</th>
+<th>Call</th>
+<th>Use when</th>
 <th>Time</th>
-<th>Notes</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>convolution</code> (NTT)</td>
+<td><code>convolution(a, b)</code></td>
+<td><code>a, b</code> are <code>vector&lt;ModInt&lt;998244353&gt;&gt;</code> (or another NTT prime) — exact</td>
 <td>O(n log n)</td>
-<td>needs an NTT prime (998244353)</td>
 </tr>
 <tr>
-<td><code>convolution_fft</code></td>
-<td>O(n log n)</td>
-<td>floating point; exact for moderate values</td>
+<td><code>convolution_mod(a, b, m)</code></td>
+<td><code>vector&lt;long long&gt;</code>, <strong>any</strong> modulus m (e.g. 10⁹+7) — exact, via 3 NTTs + CRT</td>
+<td>~3× NTT</td>
 </tr>
 <tr>
-<td><code>convolution_mod</code></td>
-<td>3× NTT</td>
-<td>for 10⁹+7 etc.</td>
+<td><code>convolution_fft(a, b)</code></td>
+<td><code>vector&lt;long long&gt;</code> with small values, no modulus — exact while every result &lt; ~10¹⁵</td>
+<td>O(n log n)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotcha.</strong> <code>convolution_fft</code> with values up to 10⁶ and length 10⁶ gives results up to 10¹⁸ — beyond double precision. Use <code>convolution_mod</code> (with a modulus larger than the answer) when values are big.</p>
-</blockquote>
+<p><strong>Requires:</strong> <code>ModInt</code> (<code>05_math/modint/modint.cpp</code>).</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Turn your data into coefficient vectors (e.g. <code>cnt[v]</code> = how many times value v occurs).</li>
+<li>Pick the variant: answer mod 998244353 → <code>convolution</code>; mod 10⁹+7 → <code>convolution_mod</code>; plain counts that stay below 10¹⁵ → <code>convolution_fft</code>.</li>
+<li>Read <code>c[k]</code>.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> multiply (1 + 2x + 3x²) by (4 + 5x); then, given two lists of numbers, print for every s the number of pairs (one from each list) with sum s.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>modint.cpp</code>, <code>fft_ntt.cpp</code></p><pre><code class="language-cpp">int main() {
+    using mint = ModInt&lt;998244353&gt;;
+    vector&lt;mint&gt; p = {1, 2, 3}, q = {4, 5};
+    for (mint c : convolution(p, q)) cout &lt;&lt; c &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+    int n, m;
+    cin &gt;&gt; n &gt;&gt; m;
+    vector&lt;long long&gt; A(11, 0), B(11, 0);            // values are 0..10
+    for (int i = 0; i &lt; n; i++) { int x; cin &gt;&gt; x; A[x]++; }
+    for (int i = 0; i &lt; m; i++) { int x; cin &gt;&gt; x; B[x]++; }
+    vector&lt;long long&gt; pairs = convolution_fft(A, B);
+    for (int s = 0; s &lt; (int)pairs.size(); s++)
+        if (pairs[s]) cout &lt;&lt; s &lt;&lt; &#x27;:&#x27; &lt;&lt; pairs[s] &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+    cout &lt;&lt; convolution_mod({1000000006, 2}, {1000000006, 3}, 1000000007)[0] &lt;&lt; &#x27;\n&#x27;;   // (-1)*(-1) = 1
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>3 2
+1 2 2
+3 4</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>4 13 22 15
+4:1 5:3 6:2
+1</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li><code>convolution</code> works only with NTT-friendly primes (998244353, 167772161, 469762049, 754974721). For 10⁹+7 use <code>convolution_mod</code>.</li>
+<li><code>convolution_fft</code> loses precision if results exceed ~10¹⁵ — values 10⁶ with length 10⁶ already reach 10¹⁸.</li>
+<li>Sizes are rounded up to a power of two; memory is a few times the input size.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Two ways to describe a polynomial.</strong> By its n coefficients, or by its <strong>values at n points</strong>. Multiplying is O(n²) with coefficients, but with values it's trivial: (A·B)(x) = A(x)·B(x), one multiplication per point. So: evaluate A and B at enough points, multiply pointwise, convert back. The trick is to make evaluating and converting back fast.</p>
 <p><strong>Clever points: roots of unity.</strong> Use the n-th roots of unity w⁰, w¹, …, wⁿ⁻¹ (complex numbers on the unit circle, or, for NTT, numbers mod p with wⁿ = 1). Split A(x) into even and odd coefficients: A(x) = E(x²) + x·O(x²). Squaring the n roots of unity gives only n/2 distinct values (the n/2-th roots), so evaluating A at n points = evaluating E and O at n/2 points + O(n) work. Recursively: T(n) = 2T(n/2) + O(n) = <strong>O(n log n)</strong>. This is the Fast Fourier Transform.</p>

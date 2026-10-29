@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,42 +66,156 @@ ul.problems li{margin:.35em 0}
 <h1>Prefix sums &amp; difference arrays</h1>
 <p class="lede">O(1) range sums after O(n) preparation, and O(1) range additions when you read the array only at the end.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> The array doesn't change and you need many "sum of a[l..r)" answers → <strong>prefix sums</strong>. Or you get many "add v to a[l..r)" updates and only need the final array → <strong>difference array</strong>. Both in 1D and 2D (rectangles).</p>
-<pre><code class="language-cpp">PrefixSum&lt;long long&gt; ps(a);          ps.sum(l, r);                 // a[l] + ... + a[r-1]
-PrefixSum2D&lt;long long&gt; p2(grid);     p2.sum(r1, c1, r2, c2);       // rows [r1,r2) x cols [c1,c2)
-DifferenceArray&lt;long long&gt; d(n);     d.add(l, r, v);  auto a = d.build();
-DifferenceArray2D&lt;long long&gt; d2(n, m);  d2.add(r1, c1, r2, c2, v);  auto g = d2.build();
-</code></pre>
+<p><strong>In one line:</strong> spend O(n) once so that every "sum of a range" afterwards costs O(1) — and the reverse trick for "add to a range".</p>
+<h3>When to use it</h3>
+<p>Four tools for two situations:</p>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Situation</th>
+<th>Tool</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The array is <strong>fixed</strong>, many questions "sum of a[l..r)"</td>
+<td><code>PrefixSum</code></td>
+</tr>
+<tr>
+<td>A <strong>fixed grid</strong>, many questions "sum of a rectangle"</td>
+<td><code>PrefixSum2D</code></td>
+</tr>
+<tr>
+<td>Many updates "add v to a[l..r)", and you only look at the array <strong>at the end</strong></td>
+<td><code>DifferenceArray</code></td>
+</tr>
+<tr>
+<td>Many "add v to a rectangle", then read the final grid</td>
+<td><code>DifferenceArray2D</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Signals in the statement:</strong> "q queries, each asks for the sum / count / number of X in a segment" with no updates; "m operations add to a segment, then print the array"; "count subarrays with sum k" (prefix sums + map); "how many points/cells inside a rectangle".</p>
+<p><strong>Use something else when:</strong> updates and questions are <strong>mixed</strong> (update, ask, update, ask…) → Fenwick tree or segment tree. The query is min/max, not sum → sparse table.</p>
+<h3>Interface</h3>
+<p>All indices are 0-based and all ranges are <strong>half-open</strong> <code>[l, r)</code>: <code>sum(2, 5)</code> means a[2] + a[3] + a[4]. Empty ranges (l ≥ r) give 0.</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>What it does / returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>build prefix sums</td>
-<td>O(n) / O(nm)</td>
+<td><code>PrefixSum&lt;T&gt; ps(a)</code></td>
+<td>build from a <code>vector</code> (any number type); <code>T</code> is the type sums are stored in</td>
+<td>O(n)</td>
 </tr>
 <tr>
-<td><code>sum</code> query</td>
+<td><code>ps.sum(l, r)</code></td>
+<td>a[l] + … + a[r−1]</td>
 <td>O(1)</td>
 </tr>
 <tr>
-<td>difference <code>add</code></td>
+<td><code>ps.pre[i]</code></td>
+<td>sum of the first i elements (<code>pre[0] = 0</code>)</td>
 <td>O(1)</td>
 </tr>
 <tr>
-<td>difference <code>build</code></td>
-<td>O(n) / O(nm)</td>
+<td><code>PrefixSum2D&lt;T&gt; p2(grid)</code></td>
+<td>build from <code>vector&lt;vector&lt;…&gt;&gt;</code></td>
+<td>O(n·m)</td>
+</tr>
+<tr>
+<td><code>p2.sum(r1, c1, r2, c2)</code></td>
+<td>sum over rows <code>[r1, r2)</code> × columns <code>[c1, c2)</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>DifferenceArray&lt;T&gt; d(n)</code></td>
+<td>n zeros</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>d.add(l, r, v)</code></td>
+<td>remember "a[l..r) += v"</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>d.build()</code></td>
+<td>returns the final <code>vector&lt;T&gt;</code> after all adds</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>DifferenceArray2D&lt;T&gt; d2(n, m)</code></td>
+<td>n × m zeros</td>
+<td>O(n·m)</td>
+</tr>
+<tr>
+<td><code>d2.add(r1, c1, r2, c2, v)</code></td>
+<td>rectangle rows <code>[r1, r2)</code> × cols <code>[c1, c2)</code> += v</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>d2.build()</code></td>
+<td>returns the final grid</td>
+<td>O(n·m)</td>
 </tr>
 </tbody>
 </table>
-<p>All ranges are <strong>0-indexed, half-open</strong> <code>[l, r)</code> — the library-wide convention. "Elements 2..5 inclusive" is <code>sum(2, 6)</code>.</p>
-<blockquote>
-<p><strong>Gotchas.</strong> Use <code>long long</code> — 2·10⁵ values of 10⁹ already overflow <code>int</code>. Need updates <em>and</em> queries mixed together? Use a Fenwick tree or segment tree instead.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Paste <code>prefix_sums.cpp</code>.</li>
+<li>Convert the problem's indices: a 1-indexed inclusive query "l r" becomes <code>sum(l − 1, r)</code>.</li>
+<li>Choose <code>T = long long</code> unless values are tiny (2·10⁵ values of 10⁹ overflow <code>int</code>).</li>
+<li>Static queries: build once, answer each query with <code>sum</code>. Range additions: call <code>add</code> for each operation, then <code>build()</code> once.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> an array of n numbers and q queries "l r" (1-indexed, inclusive) asking for the sum. Then m operations "l r v" add v to every element of that range of a separate zero array; print that final array.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>prefix_sums.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, q;
+    cin &gt;&gt; n &gt;&gt; q;
+    vector&lt;long long&gt; a(n);
+    for (auto&amp; x : a) cin &gt;&gt; x;
+    PrefixSum&lt;long long&gt; ps(a);
+    while (q--) {
+        int l, r;
+        cin &gt;&gt; l &gt;&gt; r;
+        cout &lt;&lt; ps.sum(l - 1, r) &lt;&lt; &#x27;\n&#x27;;     // 1-indexed inclusive -&gt; [l-1, r)
+    }
+    int m;
+    cin &gt;&gt; m;
+    DifferenceArray&lt;long long&gt; d(n);
+    while (m--) {
+        int l, r;
+        long long v;
+        cin &gt;&gt; l &gt;&gt; r &gt;&gt; v;
+        d.add(l - 1, r, v);
+    }
+    for (long long x : d.build()) cout &lt;&lt; x &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>5 2
+3 1 4 1 5
+1 3
+2 5
+2
+1 4 10
+3 5 -2</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>8
+11
+10 10 8 8 -2</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>Off-by-one is the main enemy: always translate to <code>[l, r)</code> first.</li>
+<li>Prefix sums also count things: put 1 where a condition holds, 0 elsewhere, and <code>sum(l, r)</code> counts them.</li>
+<li>"Number of subarrays with sum k": two prefix sums with <code>pre[j] − pre[i] = k</code> — count earlier <code>pre</code> values in a <code>map</code> while scanning.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Prefix sums.</strong> Store <code>pre[i] = a[0] + … + a[i−1]</code> (<code>pre[0] = 0</code>). Then the sum of <code>[l, r)</code> is "everything before r" minus "everything before l":</p>
 <pre><code>a   =    3   1   4   1   5

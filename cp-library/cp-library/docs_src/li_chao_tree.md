@@ -5,23 +5,84 @@ summary: Insert lines y = kx + m in any order and ask for the minimum (or maximu
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.** DP transitions of the form `dp[i] = min over j of (k_j · x_i + m_j)` — the **convex hull trick** — when slopes or query points come in arbitrary order. Also "segments" (a line valid only on [l, r]).
+**In one line:** a collection of straight lines y = k·x + m where you can add lines and ask "which line is lowest (or highest) at this x?" in O(log range).
 
-```cpp
-LiChao<long long> lc(-1000000000, 1000000000);   // minimum, integer x in [lo, hi]
-LiChao<long long, true> mx(0, 1000000);          // maximum
-lc.add_line(k, m);              // y = k*x + m
-lc.add_segment(k, m, l, r);     // only for x in [l, r]
-long long y = lc.query(x);      // INF (or -INF for max) if no line covers x
+### When to use it
+
+The classic setting is the **convex hull trick** in dynamic programming. A DP transition looks like
+
+dp[i] = min over j < i of ( dp[j] + b[j]·x[i] + c[j] ) + d[i].
+
+For a fixed j, the bracket is a **line in x[i]**: slope `b[j]`, intercept `dp[j] + c[j]`. So: after computing dp[j], add its line; to compute dp[i], query the minimum at x = x[i]. That turns O(n²) into O(n log C).
+
+Other uses: "for each point, the max of a·x + b over a set of pairs (a, b)", lines that are valid only on an interval (`add_segment`), kinetic-style problems.
+
+**Signals in the statement:** an O(n²) DP whose transition expands into `(something of j) × (something of i) + (only j) + (only i)`; queries "maximise a·x + b".
+
+**Use something else when:** slopes are added in sorted order **and** queries come in sorted order → `MonotoneCHT` in `dp_optimizations` (O(1) amortised, simpler); the function isn't linear in x → think again (maybe Divide & Conquer optimization).
+
+### Interface
+
+x must be an **integer** in `[lo, hi]` (the range can be huge, e.g. ±10⁹; memory grows only with lines added).
+
+| Call | What it does / returns | Time |
+|---|---|---|
+| `LiChao<T> lc(lo, hi)` | empty, answers **minimum** | O(1) |
+| `LiChao<T, true> lc(lo, hi)` | empty, answers **maximum** | O(1) |
+| `lc.add_line(k, m)` | add y = k·x + m (valid everywhere) | O(log(hi − lo)) |
+| `lc.add_segment(k, m, l, r)` | add the line only for x in `[l, r]` | O(log²(hi − lo)) |
+| `lc.query(x)` | min (or max) of all lines covering x; returns `LiChao<T>::INF` (or −INF) if none | O(log(hi − lo)) |
+
+`T` is the type of k, m, x and the answer — usually `long long`; use `__int128`-safe values if `k·x` can overflow.
+
+### How to use it, step by step
+
+1. Expand your DP transition and identify, for each j, the slope and intercept, and for each i, the query point x.
+2. Find the range of all query points → `[lo, hi]`.
+3. Loop i in DP order: query → compute dp[i] → add dp[i]'s line for future states.
+4. For maximisation use `LiChao<long long, true>`.
+
+### Worked example
+
+*Problem:* frog jumps. Stones 1..n with heights h[i]; jumping from j to i (j < i) costs (h[i] − h[j])² + C. Minimise the cost from stone 1 to stone n.
+dp[i] = h[i]² + C + min over j of ( −2·h[j]·h[i] + dp[j] + h[j]² ) — the bracket is a line with slope −2h[j] and intercept dp[j] + h[j]², evaluated at x = h[i].
+
+```example
+// paste: li_chao_tree
+int main() {
+    int n;
+    long long C;
+    cin >> n >> C;
+    vector<long long> h(n);
+    for (auto& x : h) cin >> x;
+    LiChao<long long> lc(0, 1000000);            // heights are in [0, 1e6]
+    vector<long long> dp(n);
+    dp[0] = 0;
+    lc.add_line(-2 * h[0], dp[0] + h[0] * h[0]);
+    for (int i = 1; i < n; i++) {
+        dp[i] = lc.query(h[i]) + h[i] * h[i] + C;
+        lc.add_line(-2 * h[i], dp[i] + h[i] * h[i]);
+    }
+    cout << dp[n - 1] << '\n';
+}
 ```
 
-| Operation | Time |
-|---|---|
-| `add_line`, `query` | O(log(hi − lo)) |
-| `add_segment` | O(log²(hi − lo)) |
-| memory | one node per line (lines) / O(log) per segment |
+```input
+5 6
+1 2 3 4 5
+```
 
-> **Gotchas.** `k * x + m` must fit in `T` for every x in the range — with |k|, |x| ≤ 10⁹ and |m| ≤ 10¹⁸ that overflows `long long`; shrink the range or use `__int128`. Queries must be integers in [lo, hi].
+```output
+20
+```
+
+(Best: 1 → 3 → 5, costs (2² + 6) + (2² + 6) = 20.)
+
+### Gotchas
+
+- Overflow: `k * x` is computed in `T`. With |k|, |x| ≤ 10⁶ and |m| ≤ 10¹⁸ it's fine in `long long`; with |k|, |x| up to 10⁹ and big m it is not.
+- Queries outside `[lo, hi]` are not supported — choose the range from the input bounds.
+- `query` on an empty structure returns INF; check for it if "no line" is possible.
 
 ## Part 2 — How it works inside
 

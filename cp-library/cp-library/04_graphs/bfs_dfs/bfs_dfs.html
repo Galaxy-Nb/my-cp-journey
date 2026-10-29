@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,34 +66,154 @@ ul.problems li{margin:.35em 0}
 <h1>BFS, DFS and graph basics</h1>
 <p class="lede">Shortest paths in unweighted graphs, 0-1 BFS, components, bipartite check, cycle finding, grid BFS.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>Graph format used everywhere in this library:</strong> vertices <code>0..n−1</code>, <code>vector&lt;vector&lt;int&gt;&gt; adj</code> where <code>adj[u]</code> lists neighbours (add both directions for undirected edges). Weighted graphs: <code>vector&lt;vector&lt;pair&lt;int, W&gt;&gt;&gt;</code>.</p>
-<pre><code class="language-cpp">vector&lt;int&gt; d = bfs(adj, {s});                  // d[v] = fewest edges from s (-1 if unreachable)
-vector&lt;int&gt; d2 = bfs(adj, {s1, s2});            // distance to the NEAREST source (multi-source)
-auto [dist, par] = bfs_with_parent(adj, s);
-vector&lt;int&gt; path = restore_path(par, s, t);     // s ... t, or {} if unreachable
-auto d01 = zero_one_bfs(adj01, s);              // weights only 0 or 1
-auto [comp, k] = connected_components(adj);     // comp[v] in 0..k-1
-vector&lt;int&gt; color = bipartite_coloring(adj);    // 0/1 colours, {} if not bipartite
-vector&lt;int&gt; cyc = find_cycle(adj, /*directed=*/true);  // vertices of a cycle, {} if none
-auto g = grid_bfs(grid, sr, sc, '#');           // grid of strings, '#' = wall
-</code></pre>
+<p><strong>In one line:</strong> the basic graph walks — shortest paths when every step costs the same, components, two-colouring, cycle detection, grid mazes.</p>
+<h3>When to use it</h3>
+<p>A graph is "things" (vertices) and "connections" (edges): cities and roads, cells of a grid and moves, states of a puzzle and transitions. Before any clever algorithm, most graph problems need one of these:</p>
 <table>
 <thead>
 <tr>
+<th>Question</th>
 <th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>fewest steps from s to every vertex (all edges cost 1)</td>
+<td><code>bfs</code></td>
+</tr>
+<tr>
+<td>fewest steps from the <strong>nearest</strong> of several sources (fire spreading, nearest shop)</td>
+<td><code>bfs</code> with many sources</td>
+</tr>
+<tr>
+<td>the actual shortest route, not just its length</td>
+<td><code>bfs_with_parent</code> + <code>restore_path</code></td>
+</tr>
+<tr>
+<td>shortest paths when edges cost 0 or 1</td>
+<td><code>zero_one_bfs</code></td>
+</tr>
+<tr>
+<td>which vertices are connected; how many groups</td>
+<td><code>connected_components</code></td>
+</tr>
+<tr>
+<td>can we split vertices into two teams with every edge between teams?</td>
+<td><code>bipartite_coloring</code></td>
+</tr>
+<tr>
+<td>is there a cycle (dependency loop)? print one</td>
+<td><code>find_cycle</code></td>
+</tr>
+<tr>
+<td>shortest path in a maze of <code>.</code> and <code>#</code></td>
+<td><code>grid_bfs</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Signals in the statement:</strong> "minimum number of moves/steps/operations", "grid", "can reach", "connected", "two groups / two colours", "dependency loop".</p>
+<p><strong>Use something else when:</strong> edges have different weights → Dijkstra; negative weights → Bellman-Ford; you need connectivity while edges are being added → DSU.</p>
+<h3>Interface</h3>
+<p>Graphs are adjacency lists with vertices <code>0..n−1</code>: <code>vector&lt;vector&lt;int&gt;&gt; adj</code> (for an undirected edge add both directions). Weighted (0/1) graphs: <code>vector&lt;vector&lt;pair&lt;int,int&gt;&gt;&gt;</code> of <code>(to, weight)</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>all of the above</td>
-<td>O(V + E) (grid: O(R·C))</td>
+<td><code>bfs(adj, {s})</code> / <code>bfs(adj, {s1, s2, …})</code></td>
+<td><code>vector&lt;int&gt; dist</code>, −1 for unreachable</td>
+<td>O(V + E)</td>
+</tr>
+<tr>
+<td><code>bfs_with_parent(adj, s)</code></td>
+<td><code>{dist, parent}</code> (parent −1 for s / unreachable)</td>
+<td>O(V + E)</td>
+</tr>
+<tr>
+<td><code>restore_path(parent, s, t)</code></td>
+<td>vertices s … t, or <code>{}</code> if t is unreachable</td>
+<td>O(path)</td>
+</tr>
+<tr>
+<td><code>zero_one_bfs(adj01, s)</code></td>
+<td><code>vector&lt;W&gt; dist</code> (<code>numeric_limits&lt;W&gt;::max()</code> if unreachable)</td>
+<td>O(V + E)</td>
+</tr>
+<tr>
+<td><code>connected_components(adj)</code></td>
+<td><code>{comp, k}</code>: <code>comp[v]</code> in 0..k−1</td>
+<td>O(V + E)</td>
+</tr>
+<tr>
+<td><code>bipartite_coloring(adj)</code></td>
+<td>colours 0/1 for every vertex, or <code>{}</code> if impossible</td>
+<td>O(V + E)</td>
+</tr>
+<tr>
+<td><code>find_cycle(adj, directed)</code></td>
+<td>vertices of one cycle in order, or <code>{}</code></td>
+<td>O(V + E)</td>
+</tr>
+<tr>
+<td><code>grid_bfs(grid, sr, sc, wall)</code></td>
+<td><code>vector&lt;vector&lt;int&gt;&gt;</code> distances (−1 = unreachable); 4-directional moves</td>
+<td>O(R · C)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotchas.</strong> BFS gives shortest paths only when every edge has the same weight. With 0/1 weights use <code>zero_one_bfs</code>; otherwise Dijkstra. Use iterative DFS (as here) to avoid stack overflow on 10⁶-vertex chains.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Read n, m; build <code>adj</code> (subtract 1 from 1-indexed input; push both directions if undirected).</li>
+<li>Call the function for your question.</li>
+<li>Convert back to 1-indexed when printing vertices.</li>
+<li>For grids, read rows as strings; cells with the <code>wall</code> character are blocked.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> an undirected graph. Print the shortest distance from 1 to n and one shortest path, the number of components, and whether the graph is bipartite.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>bfs_dfs.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, m;
+    cin &gt;&gt; n &gt;&gt; m;
+    vector&lt;vector&lt;int&gt;&gt; adj(n);
+    for (int i = 0; i &lt; m; i++) {
+        int a, b;
+        cin &gt;&gt; a &gt;&gt; b;
+        a--, b--;
+        adj[a].push_back(b), adj[b].push_back(a);
+    }
+    auto [dist, parent] = bfs_with_parent(adj, 0);
+    cout &lt;&lt; dist[n - 1] &lt;&lt; &#x27;\n&#x27;;
+    for (int v : restore_path(parent, 0, n - 1)) cout &lt;&lt; v + 1 &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+    auto [comp, k] = connected_components(adj);
+    cout &lt;&lt; k &lt;&lt; &#x27; &#x27; &lt;&lt; (bipartite_coloring(adj).empty() ? &quot;not bipartite&quot; : &quot;bipartite&quot;) &lt;&lt; &#x27;\n&#x27;;
+    vector&lt;string&gt; grid = {&quot;..#&quot;, &quot;.#.&quot;, &quot;...&quot;};
+    cout &lt;&lt; grid_bfs(grid, 0, 0)[0][2] &lt;&lt; &#x27; &#x27; &lt;&lt; grid_bfs(grid, 0, 0)[1][2] &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>6 5
+1 2
+2 3
+3 5
+1 4
+4 5</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>-1
+
+2 not bipartite
+-1 5</pre></div>
+
+<p>(Vertex 6 is isolated, so it's unreachable from 1 — distance −1 and an empty path line — and forms its own component. The cycle 1 – 2 – 3 – 5 – 4 – 1 has odd length 5, so two colours are impossible. In the 3×3 grid the top-right cell is a wall, and cell (1, 2) is reached in 5 steps around the walls.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>Distances are in <strong>edges</strong>, not vertices.</li>
+<li><code>bfs</code> marks a vertex when it is <em>pushed</em>, so each vertex enters the queue once — don't "fix" this into marking on pop (that can blow up the queue).</li>
+<li>For huge grids (2000×2000 = 4·10⁶ cells) the <code>vector&lt;vector&lt;int&gt;&gt;</code> result is fine (16 MB), but avoid calling <code>grid_bfs</code> twice like the example does with large inputs.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>BFS = ripples in a pond.</strong> Start from the source, visit all vertices at distance 1, then all at distance 2, and so on. A queue does this automatically: vertices are taken out in the order they were discovered, so all distance-d vertices come before distance-(d+1) ones. The first time we reach a vertex is through a shortest path, so we fix its distance right then. Multi-source BFS just starts with several vertices at distance 0.</p>
 <p><strong>0-1 BFS.</strong> Use a deque: an edge of weight 0 keeps the same distance, so push that neighbour to the <strong>front</strong>; weight 1 goes to the <strong>back</strong>. The deque stays sorted by distance, like a Dijkstra priority queue that only ever has two distinct keys — but in O(V + E).</p>

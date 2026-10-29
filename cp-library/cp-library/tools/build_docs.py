@@ -76,6 +76,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -129,7 +135,28 @@ def find_topics():
     return topics
 
 
+def prerender_blocks(text):
+    """```example / ```input / ```output fences -> styled HTML (examples are compiled by tools/check_examples.py)."""
+    def ex(m):
+        code = m.group(1)
+        pastes = re.match(r"// paste:(.*)\n", code)
+        note = ""
+        if pastes:
+            names = [x.strip() for x in pastes.group(1).split(",") if x.strip()]
+            note = ('<p class="paste">Paste first (at the marker in the template): ' +
+                    ", ".join(f"<code>{html.escape(n)}.cpp</code>" for n in names) + "</p>")
+            code = code[pastes.end():]
+        return (f'\n<div class="example">{note}<pre><code class="language-cpp">{html.escape(code.rstrip())}</code></pre></div>\n')
+    def io(m):
+        kind, body = m.group(1), m.group(2)
+        return f'\n<div class="io"><span class="io-label">{kind.capitalize()}</span><pre>{html.escape(body.rstrip())}</pre></div>\n'
+    text = re.sub(r"```example\n(.*?)```", ex, text, flags=re.S)
+    text = re.sub(r"```(input|output)\n(.*?)```", io, text, flags=re.S)
+    return text
+
+
 def render_md(text):
+    text = prerender_blocks(text)
     md = markdown.Markdown(extensions=["fenced_code", "tables", "sane_lists", "attr_list", "md_in_html"])
     out = md.convert(text)
     # tag the two main parts so they stand out

@@ -5,31 +5,83 @@ summary: Buffered reading/writing that is several times faster than cin/cout for
 ---
 ## Part 1 — Using it (black box)
 
-**When you need it.** Usually `cin/cout` with `sync_with_stdio(false)` is enough. Use this when the input has **millions** of numbers (≥ ~5·10⁶ tokens) or the time limit is tight.
+**In one line:** a replacement for `cin`/`cout` that reads and writes numbers several times faster.
 
-**Set up.** Paste `fast_io.cpp`, then use `fio::` functions **instead of** `cin/cout` everywhere in the program.
+### When to use it
 
-```cpp
-int n; fio::read(n);
-vector<long long> a(n); fio::read(a);      // reads all n values
-string s; double d; fio::read(s, d);       // several at once
-fio::println(n, s);                        // "n s\n"  (space separated)
-fio::println(a);                           // vector printed with spaces
-fio::float_precision = 6;  fio::println(d);
+`cin`/`cout` with `sync_with_stdio(false)` (already in the template) handles about 10⁷ numbers per second, which is enough for nearly every problem. Reach for `fio` when:
+
+- the input has **several million** numbers (e.g. n, q ≤ 10⁶ with a value per query), or
+- your solution is correct but gets Time Limit Exceeded and most of the time is spent reading input (common with 10⁶+ tokens and a 1-second limit), or
+- you print millions of numbers.
+
+**Use plain `cin`/`cout` instead** for normal problems (simpler) and for reading whole lines mixed with numbers if you're not comfortable with `read_line`.
+
+### Interface
+
+| Call | What it does / returns | Time |
+|---|---|---|
+| `fio::read(x)` | reads one value into `x`. Works for `int`, `long long`, `unsigned`, `__int128`, `double`, `long double`, `char` (next non-space), `std::string` (next word), and whole containers (`vector<int> a(n); fio::read(a);` reads n values). Returns `false` at end of input. | O(characters) |
+| `fio::read(x, y, z, ...)` | reads several values in order; returns `true` only if all were read | |
+| `fio::read_line(s)` | reads the rest of the current line, spaces included (no `'\n'` stored) | |
+| `fio::print(x, y, ...)` | writes the values separated by single spaces, **no** newline. Containers print their elements space-separated | O(characters) |
+| `fio::println(x, y, ...)` | same as `print`, then `'\n'`; `fio::println()` prints just a newline | |
+| `fio::float_precision` | digits after the decimal point for floats (default 10) | |
+| `fio::flush()` | sends the output buffer now (needed in interactive problems) | |
+
+Output is flushed automatically when the program ends.
+
+### How to use it, step by step
+
+1. Paste `fast_io.cpp` at the marker in the template.
+2. In `main`, you may delete the `ios::sync_with_stdio` / `cin.tie` lines (harmless either way), and replace **every** `cin >>` with `fio::read(...)` and every `cout <<` with `fio::print` / `fio::println`.
+3. Read the test-case count with `fio::read(t)` too.
+4. For interactive problems, call `fio::flush()` after printing each query.
+
+### Worked example
+
+*Problem:* n numbers, then q queries "l r" (1-indexed, inclusive). For each, print the sum of that range. (Up to 10⁶ of each — a fast-I/O situation.)
+
+```example
+// paste: fast_io
+int main() {
+    int n, q;
+    fio::read(n, q);
+    vector<long long> a(n);
+    fio::read(a);                          // reads all n values
+    vector<long long> pre(n + 1, 0);
+    for (int i = 0; i < n; i++) pre[i + 1] = pre[i] + a[i];
+    while (q--) {
+        int l, r;
+        fio::read(l, r);
+        fio::println(pre[r] - pre[l - 1]);
+    }
+    double avg = (double)pre[n] / n;
+    fio::float_precision = 3;
+    fio::println("average", avg);
+}
 ```
 
-| Call | What it does |
-|---|---|
-| `fio::read(x, y, ...)` | read ints (any size, incl. `__int128`), floats, `string` (one word), `char`, or a whole vector/array; returns `false` at end of file |
-| `fio::read_line(s)` | read a whole line, including spaces |
-| `fio::print(x, y, ...)` | write values separated by spaces (no newline) |
-| `fio::println(...)` | same, then `'\n'` |
-| `fio::float_precision` | digits after the decimal point (default 10) |
-| `fio::flush()` | force output now (needed for **interactive** problems after each query) |
+```input
+5 3
+4 -2 7 1 10
+1 5
+2 3
+4 4
+```
 
-**Time:** O(total characters), about 3–5× faster than synced `cin`.
+```output
+20
+5
+1
+average 4.000
+```
 
-> **Gotchas.** Never mix `fio` with `cin`/`scanf` (they have separate buffers). Output is flushed automatically when the program ends; in interactive problems call `fio::flush()` after every query.
+### Gotchas
+
+- **Never mix** `fio` with `cin`/`cout`/`scanf`/`printf` in one program: each has its own buffer and the order of data gets scrambled.
+- `read` into `char` skips spaces; to read a grid row use `std::string`.
+- `read_line` right after reading a number returns the (empty) rest of that number's line — call it once more to get the next line.
 
 ## Part 2 — How it works inside
 

@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,15 +66,22 @@ ul.problems li{margin:.35em 0}
 <h1>Ternary search</h1>
 <p class="lede">Minimum (or maximum) of a function that goes down and then up, without derivatives.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> <code>f(x)</code> is <strong>unimodal</strong>: strictly decreasing, then strictly increasing (a "valley"). You want the bottom. Typical: cost of placing a meeting point, a convex cost in one variable.</p>
-<pre><code class="language-cpp">auto [x, best] = ternary_search_int(0LL, (long long)1e9, [&amp;](long long x) { return cost(x); });
-double xr = ternary_search_real(-1e4, 1e4, [&amp;](double x) { return dist(x); });
-// maximum instead: minimise -f(x)
-</code></pre>
+<p><strong>In one line:</strong> finds the lowest point of a "valley-shaped" function by repeatedly throwing away a third of the range.</p>
+<h3>When to use it</h3>
+<p>You can compute a cost <code>f(x)</code> for any x, and the cost first <strong>goes down, then goes up</strong> (unimodal). You want the x with the smallest cost. Typical sources of such functions:</p>
+<ul>
+<li>"choose a meeting point / final height / threshold x minimising total cost", where cost = sum of convex pieces like |a_i − x| or (a_i − x)²;</li>
+<li>geometry: distance from a moving point to something, as a function of time;</li>
+<li>maximum of a function that rises then falls (just minimise −f).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> a single free parameter, a cost you can evaluate in O(n), and an intuition that "too small is bad, too big is bad, somewhere in the middle is best".</p>
+<p><strong>Use something else when:</strong> the function has <strong>flat stretches</strong> away from the optimum (equal values) — ternary search can pick the wrong side. If f is convex (its differences f(x+1) − f(x) are non-decreasing), use <code>first_true</code> on <code>f(x+1) − f(x) &gt;= 0</code> instead, which is immune to plateaus.</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
 <th>Function</th>
+<th>Parameters</th>
 <th>Returns</th>
 <th>Evaluations</th>
 </tr>
@@ -76,19 +89,55 @@ double xr = ternary_search_real(-1e4, 1e4, [&amp;](double x) { return dist(x); }
 <tbody>
 <tr>
 <td><code>ternary_search_int(lo, hi, f)</code></td>
-<td><code>{argmin, f(argmin)}</code> on <code>[lo, hi]</code></td>
-<td>≈ 2·log₁.₅(range)</td>
+<td>integers, <strong>inclusive</strong> range <code>[lo, hi]</code>; <code>f(x)</code> returns any comparable value</td>
+<td><code>pair{argmin, f(argmin)}</code></td>
+<td>≈ 2·log₁.₅(hi − lo) + 3</td>
 </tr>
 <tr>
-<td><code>ternary_search_real(lo, hi, f, it=200)</code></td>
-<td>argmin (approx.)</td>
-<td>2·<code>it</code></td>
+<td><code>ternary_search_real(lo, hi, f, iterations = 200)</code></td>
+<td>doubles, range <code>[lo, hi]</code></td>
+<td>the argmin (precision far below 1e−9)</td>
+<td>2 · iterations</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotchas.</strong> Flat regions (equal values) away from the minimum break ternary search — the comparison can't tell which side to drop. If <code>f</code> is convex but may have plateaus, binary search on the <em>slope</em> instead: <code>first_true(lo, hi, [&amp;](x){ return f(x+1) - f(x) &gt;= 0; })</code>.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Write the cost function <code>f(x)</code> (often a loop over the input).</li>
+<li>Convince yourself it's unimodal — print f on a few points, or argue "sum of convex functions is convex".</li>
+<li>Pick a range that surely contains the optimum (e.g. between min and max of the input).</li>
+<li>Call the integer or real version; for a maximum, pass <code>[&amp;](auto x) { return -f(x); }</code>.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> n points on a line with weights. Choose an integer position x minimising Σ wᵢ·(aᵢ − x)². Print x and the cost.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>ternary_search.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;long long&gt; a(n), w(n);
+    for (int i = 0; i &lt; n; i++) cin &gt;&gt; a[i] &gt;&gt; w[i];
+    auto cost = [&amp;](long long x) {
+        long long s = 0;
+        for (int i = 0; i &lt; n; i++) s += w[i] * (a[i] - x) * (a[i] - x);
+        return s;
+    };
+    auto [x, best] = ternary_search_int(-1000LL, 1000LL, cost);
+    cout &lt;&lt; x &lt;&lt; &#x27; &#x27; &lt;&lt; best &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>3
+0 1
+10 1
+4 3</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>4 52</pre></div>
+
+<p>Cost(x) = x² + (10 − x)² + 3·(4 − x)². At x = 4 it is 16 + 36 + 0 = 52; at x = 3 it is 61 and at x = 5 it is 53, so 4 is the bottom of the valley.</p>
+<h3>Gotchas</h3>
+<ul>
+<li>The integer version stops at ≤ 3 candidates and tries them all, so off-by-one mistakes can't happen there.</li>
+<li>With several equal minima, any of them may be returned (the integer version returns the leftmost of its final candidates).</li>
+<li>Each evaluation costs O(n) here, so the total is O(n log range) — fine for n ≤ 10⁶.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Idea.</strong> Pick two points that split <code>[lo, hi]</code> into thirds, <code>m1 &lt; m2</code>. Compare <code>f(m1)</code> and <code>f(m2)</code>:</p>
 <ul>

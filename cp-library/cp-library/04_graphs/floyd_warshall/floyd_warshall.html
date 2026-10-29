@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,32 +66,96 @@ ul.problems li{margin:.35em 0}
 <h1>Floyd-Warshall (all-pairs shortest paths)</h1>
 <p class="lede">Shortest distances between every pair of vertices in O(V³) — three nested loops.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> V ≤ ~500 and you need distances between <em>all</em> pairs, or the graph changes by adding vertices one by one.</p>
-<pre><code class="language-cpp">auto d = make_dist_matrix&lt;long long&gt;(n);       // 0 on the diagonal, INF elsewhere
-for (auto [u, v, w] : edges) d[u][v] = min(d[u][v], w);   // (and d[v][u] for undirected)
-floyd_warshall(d);
-d[u][v];                // shortest distance (&gt;= numeric_limits&lt;long long&gt;::max() / 2 means unreachable)
-d[i][i] &lt; 0             // i lies on a negative cycle
-</code></pre>
+<p><strong>In one line:</strong> the shortest distance between <strong>every pair</strong> of vertices, with three nested loops — O(V³).</p>
+<h3>When to use it</h3>
+<p>When V is small (≤ ~500) and you need distances between many different pairs, Floyd-Warshall is the simplest correct tool: it handles negative edges, finds negative cycles, and its code can't really go wrong.</p>
+<p><strong>Signals in the statement:</strong> n ≤ 100–500 cities; queries "distance between u and v" for arbitrary pairs; "after each step, remove/add a vertex and report the sum of all pairwise distances"; transitive closure ("can u reach v?" for all pairs — use booleans).</p>
+<p><strong>Use something else when:</strong> V is large → Dijkstra from each needed source; you need only one source → Dijkstra / BFS.</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th></th>
-<th>Time</th>
-<th>Memory</th>
+<th>Call</th>
+<th>What it does / returns</th>
+<th>Time / memory</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>floyd_warshall</code></td>
-<td>O(V³)</td>
-<td>O(V²)</td>
+<td><code>auto d = make_dist_matrix&lt;W&gt;(n)</code></td>
+<td>n×n matrix with 0 on the diagonal and "infinity" (<code>numeric_limits&lt;W&gt;::max() / 2</code>) elsewhere</td>
+<td>O(n²)</td>
+</tr>
+<tr>
+<td><code>d[u][v] = min(d[u][v], w)</code></td>
+<td>add an edge yourself (use <code>min</code> for parallel edges)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>floyd_warshall(d)</code></td>
+<td>turns <code>d</code> into all-pairs shortest distances in place</td>
+<td>O(n³) / O(n²)</td>
+</tr>
+<tr>
+<td>after the call: <code>d[u][v] &gt;= max/2</code></td>
+<td>v unreachable from u</td>
+<td></td>
+</tr>
+<tr>
+<td>after the call: <code>d[i][i] &lt; 0</code></td>
+<td>i lies on a negative cycle</td>
+<td></td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotcha.</strong> INF is <code>max/2</code> so that <code>INF + INF</code> doesn't overflow; the loop also skips INF entries. Keep the loop order <strong>k outermost</strong>.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li><code>auto d = make_dist_matrix&lt;long long&gt;(n);</code></li>
+<li>For each edge, <code>d[u][v] = min(d[u][v], w)</code> (and <code>d[v][u]</code> too if undirected).</li>
+<li><code>floyd_warshall(d);</code></li>
+<li>Read <code>d[u][v]</code>; compare with <code>numeric_limits&lt;long long&gt;::max() / 2</code> to detect "no path".</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> n cities, m roads (undirected, with lengths), q queries "u v": print the shortest distance or −1.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>floyd_warshall.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, m, q;
+    cin &gt;&gt; n &gt;&gt; m &gt;&gt; q;
+    auto d = make_dist_matrix&lt;long long&gt;(n);
+    for (int i = 0; i &lt; m; i++) {
+        int a, b; long long w;
+        cin &gt;&gt; a &gt;&gt; b &gt;&gt; w;
+        a--, b--;
+        d[a][b] = min(d[a][b], w);
+        d[b][a] = min(d[b][a], w);
+    }
+    floyd_warshall(d);
+    const long long INF = numeric_limits&lt;long long&gt;::max() / 2;
+    while (q--) {
+        int u, v;
+        cin &gt;&gt; u &gt;&gt; v;
+        long long x = d[u - 1][v - 1];
+        cout &lt;&lt; (x &gt;= INF ? -1 : x) &lt;&lt; &#x27;\n&#x27;;
+    }
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>4 3 3
+1 2 5
+2 3 2
+1 3 9
+1 3
+3 1
+1 4</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>7
+7
+-1</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>Loop order matters: the "intermediate vertex" k must be the <strong>outer</strong> loop (the code does this).</li>
+<li>500³ = 1.25·10⁸ — fine; 1000³ = 10⁹ — usually too slow.</li>
+<li>Memory n² <code>long long</code>: 5000² would be 200 MB. Floyd is for small n anyway.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>DP over allowed stopovers.</strong> Let <code>d_k[i][j]</code> = shortest path from i to j that only uses vertices <code>0..k−1</code> as intermediate stops. Allowing one more vertex k, the best path either doesn't use k (<code>d_k[i][j]</code>) or goes i → k → j (<code>d_k[i][k] + d_k[k][j]</code>). So</p>
 <p><code>d[i][j] = min(d[i][j], d[i][k] + d[k][j])</code> for k = 0, 1, …, n−1.</p>

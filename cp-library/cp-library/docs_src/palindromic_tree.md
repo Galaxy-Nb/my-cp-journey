@@ -5,18 +5,76 @@ summary: One node per distinct palindromic substring, built online in O(n) — c
 ---
 ## Part 1 — Using it (black box)
 
-```cpp
-PalindromicTree<26, 'a'> pt(s);      // or pt.add(c) one character at a time
-pt.distinct();                       // number of distinct palindromic substrings
-pt.ends_here[i];                     // how many palindromes end at position i
-auto occ = pt.occurrences();         // occ[v] = occurrences of palindrome v in s
-pt.node[v].len;  pt.node[v].link;  pt.node[v].next[c];   // raw tree for DP (palindromic factorisation...)
-// node 0: imaginary root of length -1, node 1: empty string; real palindromes are nodes 2, 3, ...
+**In one line:** stores every **distinct** palindromic substring as one node, built online in O(n) — giving distinct counts, occurrence counts and "palindromes ending here" for every position.
+
+### When to use it
+
+Manacher tells you palindrome *radii*; the palindromic tree (eertree) organises the palindromes themselves:
+
+- number of **distinct** palindromic substrings (at most n);
+- how many times each palindrome occurs; sums over distinct palindromes of f(length, occurrences);
+- number of palindromes **ending at each position** (and, on the reversed string, starting at each position) → count pairs of crossing/non-overlapping palindromes;
+- palindromic factorisation DP (minimum number of palindromes to split a string), using the nodes' suffix links.
+
+**Signals in the statement:** "distinct palindromic substrings", "for each prefix, the number of new palindromes", "split into palindromes", "pairs of palindromes", n up to 10⁵–10⁶.
+
+**Use something else when:** you only need the longest palindrome or O(1) palindrome checks → Manacher (simpler).
+
+### Interface
+
+| Call / field | Meaning | Time |
+|---|---|---|
+| `PalindromicTree<26, 'a'> pt(s)` | build for s (or start empty and `add`) | O(n) amortised |
+| `pt.add(c)` | append character c; returns the node of the longest palindromic suffix | amortised O(1) |
+| `pt.distinct()` | number of distinct non-empty palindromic substrings | O(1) |
+| `pt.ends_here[i]` | number of palindromes (with multiplicity of position) ending at index i | O(1) |
+| `pt.occurrences()` | `vector<long long> occ`: occ[v] = number of occurrences of palindrome v in s | O(n) |
+| `pt.node[v].len`, `.link`, `.next[c]` | length, longest proper palindromic suffix, child "c + palindrome + c" (0 = none) | O(1) |
+
+Nodes 0 and 1 are the two roots (lengths −1 and 0); real palindromes are nodes 2, 3, …
+
+### How to use it, step by step
+
+1. Build `PalindromicTree<26, 'a'> pt(s);`
+2. Read `distinct()` / `ends_here` directly.
+3. For per-palindrome statistics, take `occ = pt.occurrences()` and loop over nodes v ≥ 2 using `node[v].len`.
+
+### Worked example
+
+*Problem:* print the number of distinct palindromic substrings, the number of palindromes ending at each position, and every distinct palindrome's length with its number of occurrences.
+
+```example
+// paste: palindromic_tree
+int main() {
+    string s;
+    cin >> s;
+    PalindromicTree<26, 'a'> pt(s);
+    cout << pt.distinct() << '\n';
+    for (int c : pt.ends_here) cout << c << ' ';
+    cout << '\n';
+    auto occ = pt.occurrences();
+    for (size_t v = 2; v < pt.node.size(); v++) cout << pt.node[v].len << 'x' << occ[v] << ' ';
+    cout << '\n';
+}
 ```
 
-| | Time | Memory |
-|---|---|---|
-| build | O(n) amortised | ≤ n + 2 nodes × ALPHA ints |
+```input
+abaaba
+```
+
+```output
+6
+1 1 2 2 2 3
+1x4 1x2 3x2 2x1 4x1 6x1
+```
+
+(The palindromes are a (×4), b (×2), aba (×2), aa, baab and abaaba, in the order they first appear.)
+
+### Gotchas
+
+- `ends_here[i]` counts palindromes *ending at i*, i.e. it equals the depth of the longest palindromic suffix in the suffix-link tree.
+- Memory: (n + 2) × ALPHA ints.
+- Characters must be in `[BASE, BASE + ALPHA)`.
 
 ## Part 2 — How it works inside
 

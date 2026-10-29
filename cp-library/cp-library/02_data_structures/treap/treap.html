@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,42 +66,119 @@ ul.problems li{margin:.35em 0}
 <h1>Implicit treap (rope)</h1>
 <p class="lede">A sequence you can cut and glue anywhere — insert, delete, reverse, add and sum on ranges in O(log n).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> The array itself changes shape: insert/delete in the middle, <strong>reverse a range</strong>, move a block to another place (cut &amp; paste), rotate a range — while also asking range sums/minimums. A segment tree can't do insertions or reversals; a treap can.</p>
-<pre><code class="language-cpp">ImplicitTreap&lt;long long&gt; tr(a);    // or empty: ImplicitTreap&lt;long long&gt; tr;
-tr.insert(pos, x);                 // x becomes element number pos
-tr.erase(pos);
-tr.get(pos);  tr.set(pos, x);
-tr.reverse(l, r);                  // reverse a[l..r)
-tr.add(l, r, v);                   // a[i] += v on [l, r)
-tr.sum(l, r);  tr.min(l, r);
-tr.size();  tr.to_vector();
-
-// cut &amp; paste block [l, r) to the front:
-auto [A, BC] = tr.split(tr.root, l);
-auto [B, C] = tr.split(BC, r - l);
-tr.root = tr.merge(B, tr.merge(A, C));
-</code></pre>
+<p><strong>In one line:</strong> a sequence (like a <code>vector</code>) where you can insert, delete, <strong>reverse a range</strong> and <strong>cut/paste blocks</strong> anywhere, while asking range sums/minimums — all in O(log n).</p>
+<h3>When to use it</h3>
+<p>A segment tree assumes the positions never change. As soon as the problem changes the <em>order or length</em> of the array, you need a treap (an "implicit treap", also called a rope):</p>
+<ul>
+<li>insert an element at position p, delete the element at position p;</li>
+<li>reverse a[l..r];</li>
+<li>cyclic shift / rotate a[l..r], move a block to the front or the end ("cut and paste");</li>
+<li>all of that mixed with range sum, range min, range add.</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "reverse the segment", "move the segment to the beginning", "insert x after position p", "the k-th element after some deletions", text-editor simulations.</p>
+<p><strong>Use something else when:</strong> the array's shape never changes → segment tree / lazy segment tree (3–5× faster); you only insert/erase by <em>value</em> and need order statistics → ordered set.</p>
+<h3>Interface</h3>
+<p>Positions are 0-indexed; ranges are <code>[l, r)</code>. <code>T</code> needs <code>+</code>, <code>*</code> (by size), <code>min</code> and <code>numeric_limits</code> — use <code>long long</code> or <code>int</code>.</p>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call</th>
+<th>What it does / returns</th>
 <th>Time (expected)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>every operation above</td>
+<td><code>ImplicitTreap&lt;T&gt; tr;</code> / <code>ImplicitTreap&lt;T&gt; tr(vec);</code></td>
+<td>empty / built from a vector</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><code>tr.size()</code></td>
+<td>number of elements</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>tr.insert(pos, x)</code></td>
+<td>x becomes the element at index pos (0 ≤ pos ≤ size)</td>
 <td>O(log n)</td>
 </tr>
 <tr>
-<td><code>to_vector</code></td>
+<td><code>tr.erase(pos)</code></td>
+<td>delete the element at index pos</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>tr.get(pos)</code> / <code>tr.set(pos, x)</code></td>
+<td>read / overwrite one element</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>tr.reverse(l, r)</code></td>
+<td>reverse a[l..r)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>tr.add(l, r, v)</code></td>
+<td>a[i] += v for i in [l, r)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>tr.sum(l, r)</code> / <code>tr.min(l, r)</code></td>
+<td>range sum / minimum (non-empty range for min)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>tr.to_vector()</code></td>
+<td>the whole sequence</td>
 <td>O(n)</td>
+</tr>
+<tr>
+<td><code>auto [A, B] = tr.split(tr.root, k)</code></td>
+<td><strong>low level</strong>: cut the tree into the first k elements (A) and the rest (B) — node ids</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td><code>tr.root = tr.merge(A, B)</code></td>
+<td>glue A then B; you must assign the result back to <code>tr.root</code></td>
+<td>O(log n)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotchas.</strong> Constant factor is ~5× a segment tree; for n = 2·10⁵ and 2·10⁵ operations expect ≈ 0.3–1 s. The recursion depth is O(log n) on average, so no stack problems. Add your own fields (max, hash…) in <code>Node</code>, <code>pull</code>, <code>push</code>.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Build from the initial array.</li>
+<li>For standard operations call the methods directly.</li>
+<li>For "move block [l, r) somewhere else", use <code>split</code> twice to get three pieces, then <code>merge</code> them in the new order and store the result in <code>tr.root</code> (see the example).</li>
+<li>To add your own range statistic (e.g. max), add a field to <code>Node</code> and update <code>pull</code> and <code>apply_add</code>.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> start with 1 2 3 4 5 6. Apply: reverse positions 2..5 (1-indexed), move the block 1..2 to the end, insert 100 at the front, add 10 to positions 1..3. Print the array and the sum of positions 2..4.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>treap.cpp</code></p><pre><code class="language-cpp">int main() {
+    ImplicitTreap&lt;long long&gt; tr(vector&lt;long long&gt;{1, 2, 3, 4, 5, 6});
+    tr.reverse(1, 5);                                   // 1-indexed 2..5 -&gt; [1, 5)
+    {   // move block [0, 2) to the end
+        auto [A, rest] = tr.split(tr.root, 2);
+        tr.root = tr.merge(rest, A);
+    }
+    tr.insert(0, 100);
+    tr.add(0, 3, 10);
+    for (long long x : tr.to_vector()) cout &lt;&lt; x &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27; &lt;&lt; tr.sum(1, 4) &lt;&lt; &#x27; &#x27; &lt;&lt; tr.min(0, tr.size()) &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre></pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>110 14 13 2 6 1 5
+29 1</pre></div>
+
+<p>(After reverse: 1 5 4 3 2 6 → move [1 5] to the end: 4 3 2 6 1 5 → insert 100: 100 4 3 2 6 1 5 → add 10 to the first three: 110 14 13 2 6 1 5.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>After a manual <code>split</code>/<code>merge</code> you <strong>must</strong> write <code>tr.root = ...</code>, otherwise the tree is lost.</li>
+<li>Expected O(log n) relies on random priorities; it's randomised by the clock, so worst cases are practically impossible.</li>
+<li>It's the slowest structure here (≈ 1 s for 4·10⁵ operations); avoid when a segment tree suffices.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Treap = tree + heap.</strong> Each node gets a random <em>priority</em>. The tree is ordered like a binary search tree by <strong>position</strong> (in-order traversal gives the array), and like a heap by priority (parent's priority &gt; children's). Random priorities make the tree look like a random BST, whose height is O(log n) with high probability.</p>
 <p><strong>Implicit keys.</strong> We never store positions — they would all shift after an insertion. Instead each node stores the <strong>size</strong> of its subtree; the position of a node = size of everything to its left. That's why it's called <em>implicit</em>.</p>

@@ -131,4 +131,7 @@ if [ "$got" == "$expected" ]; then echo "fast I/O OK"; else echo "fast I/O MISMA
 echo "== 4. template + STL reference run =="
 $CXX $FLAGS 00_setup/template/template.cpp -o "$OUT/tmpl" && printf '1\n3\n1 2 3\n' | "$OUT/tmpl"
 $CXX $FLAGS 00_setup/stl/stl_reference.cpp -o "$OUT/stl" && "$OUT/stl" > /dev/null && echo "stl_reference runs"
-exit $fail
+
+
+echo "== 5. worked examples in the guides =="
+python3 tools/check_examples.py "$OUT/examples"

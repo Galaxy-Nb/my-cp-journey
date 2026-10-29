@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,41 +66,108 @@ ul.problems li{margin:.35em 0}
 <h1>Modular arithmetic (ModInt)</h1>
 <p class="lede">A number type that automatically stays &quot;mod p&quot; — write normal formulas and never forget a % again.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> "Print the answer modulo 10⁹+7 / 998244353" — i.e. almost every counting problem.</p>
-<pre><code class="language-cpp">using mint = ModInt&lt;998244353&gt;;     // or ModInt&lt;1000000007&gt;
-mint a = 5, b = -3;                 // negative values are fine
-mint c = a * b + a / b - 1;         // + - * / all work; division needs a PRIME modulus
-c.pow(1000000000000LL);  c.inv();  c.val();
-cin &gt;&gt; a;  cout &lt;&lt; c &lt;&lt; '\n';
-
-DynamicModInt::set_mod(m);          // modulus known only at runtime (from input)
-DynamicModInt x = 7;  x.inv();      // inverse via extended Euclid: works for any m if gcd(x, m) = 1
-</code></pre>
+<p><strong>In one line:</strong> a number type that automatically keeps every result "modulo p", so you can write normal formulas (including division) and never forget a <code>% MOD</code>.</p>
+<h3>When to use it</h3>
+<p>Counting problems often have astronomically large answers (number of paths, arrangements, probabilities), so the statement asks for the answer <strong>modulo</strong> a prime, usually 10⁹ + 7 or 998244353. Doing <code>% MOD</code> by hand after every operation is error-prone (forgotten mods, negative results, overflow in <code>a * b</code>). <code>ModInt</code> does it for you, and also supports <strong>division</strong>, which is not obvious modulo p.</p>
+<p>It is also the standard way to output <strong>probabilities/expected values as fractions</strong>: "print P · Q⁻¹ mod p" simply means compute the fraction with <code>ModInt</code> and print it.</p>
+<p><strong>Signals in the statement:</strong> "print the answer modulo 10⁹+7 / 998244353", "the answer can be represented as P/Q, print P·Q⁻¹ mod …".</p>
+<p><strong>Use <code>DynamicModInt</code></strong> when the modulus comes from the input (it may even be non-prime, then division works only for numbers coprime to it).</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call</th>
+<th>Meaning</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>+ − *</code></td>
+<td><code>using mint = ModInt&lt;998244353&gt;;</code></td>
+<td>choose the (prime) modulus at compile time</td>
+<td></td>
+</tr>
+<tr>
+<td><code>mint a = x;</code></td>
+<td>from any integer, also negative or ≥ MOD (<code>mint(-1)</code> = MOD − 1)</td>
 <td>O(1)</td>
 </tr>
 <tr>
-<td><code>/</code>, <code>inv</code></td>
+<td><code>a + b</code>, <code>a - b</code>, <code>a * b</code>, <code>a / b</code>, <code>-a</code>, <code>+=</code>, <code>-=</code>, <code>*=</code>, <code>/=</code>, <code>==</code>, <code>!=</code></td>
+<td>modular arithmetic; division requires b ≢ 0</td>
+<td>O(1); <code>/</code> is O(log MOD)</td>
+</tr>
+<tr>
+<td><code>a.pow(e)</code></td>
+<td>aᵉ for <code>long long</code> e (negative e = inverse power)</td>
+<td>O(log e)</td>
+</tr>
+<tr>
+<td><code>a.inv()</code></td>
+<td>1 / a</td>
 <td>O(log MOD)</td>
 </tr>
 <tr>
-<td><code>pow(e)</code></td>
-<td>O(log e)</td>
+<td><code>a.val()</code></td>
+<td>the value in <code>[0, MOD)</code> as an <code>unsigned</code></td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>cin &gt;&gt; a</code>, <code>cout &lt;&lt; a</code></td>
+<td>read / print</td>
+<td></td>
+</tr>
+<tr>
+<td><code>DynamicModInt::set_mod(m)</code></td>
+<td>set the runtime modulus (before creating values)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>DynamicModInt x = 5;</code></td>
+<td>same interface as <code>ModInt</code></td>
+<td></td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotchas.</strong> <code>mint(a) / mint(b)</code> is only meaningful if <code>b</code> is not a multiple of the (prime) modulus. Read big inputs as <code>long long</code> before converting. For ModInt, <code>==</code> compares residues, so <code>mint(p) == mint(0)</code>.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li><code>using mint = ModInt&lt;1000000007&gt;;</code> (exactly the modulus from the statement).</li>
+<li>Declare your DP arrays / answers as <code>mint</code> instead of <code>long long</code>.</li>
+<li>Write formulas normally. For fractions, <code>mint(p) / mint(q)</code>.</li>
+<li>Print with <code>cout &lt;&lt; ans</code> (or <code>ans.val()</code>).</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> print (a + b) · c, then a / b, then 2¹⁰⁰⁰, then the probability of getting exactly 1 head in 3 fair coin tosses (3/8), all modulo 10⁹ + 7.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>modint.cpp</code></p><pre><code class="language-cpp">int main() {
+    using mint = ModInt&lt;1000000007&gt;;
+    long long a, b, c;
+    cin &gt;&gt; a &gt;&gt; b &gt;&gt; c;
+    mint A = a, B = b, C = c;
+    cout &lt;&lt; (A + B) * C &lt;&lt; &#x27;\n&#x27;;
+    cout &lt;&lt; A / B &lt;&lt; &#x27;\n&#x27;;                       // the x with x * b ≡ a (mod p)
+    cout &lt;&lt; mint(2).pow(1000) &lt;&lt; &#x27;\n&#x27;;
+    mint prob = mint(3) / mint(8);
+    cout &lt;&lt; prob &lt;&lt; &#x27; &#x27; &lt;&lt; (prob * 8).val() &lt;&lt; &#x27;\n&#x27;;   // multiplying back gives 3
+    DynamicModInt::set_mod(10);
+    DynamicModInt x = 7;
+    cout &lt;&lt; x * x &lt;&lt; &#x27; &#x27; &lt;&lt; x.inv() &lt;&lt; &#x27;\n&#x27;;     // 49 mod 10 = 9, 7*3 = 21 ≡ 1
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>1000000006 3 5</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>10
+666666671
+688423210
+375000003 3
+9 3</pre></div>
+
+<p>(1000000006 ≡ −1, so a / b is the inverse of −3: indeed 666666671 · 3 ≡ −1. The fraction 3/8 is stored as 375000003, and multiplying it by 8 gives back 3.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li><code>mint(a) / mint(0)</code> is meaningless (no inverse); with a prime modulus everything else is fine.</li>
+<li>Comparisons like <code>&lt;</code> are not defined on purpose — residues have no meaningful order.</li>
+<li>To get the value as a normal integer (e.g. for an index), use <code>.val()</code>.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Storage.</strong> The value is kept in <code>[0, MOD)</code> as an <code>unsigned</code>. Addition: add, subtract MOD once if needed (no slow <code>%</code>). Multiplication: multiply in 64 bits (the product of two values &lt; 2³⁰ fits easily) and take <code>%</code>.</p>
 <p><strong>Division = multiplying by an inverse.</strong> We need <code>b⁻¹</code> with <code>b · b⁻¹ ≡ 1 (mod p)</code>. <strong>Fermat's little theorem</strong>: for prime p and b not divisible by p, <code>b^(p−1) ≡ 1</code>, so <code>b^(p−2)</code> is the inverse.</p>

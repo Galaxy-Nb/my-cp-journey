@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,44 +66,119 @@ ul.problems li{margin:.35em 0}
 <h1>Suffix automaton</h1>
 <p class="lede">A tiny automaton (≤ 2n states) recognising every substring — distinct substrings, occurrence counts, longest common substring, all online.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<pre><code class="language-cpp">SuffixAutomaton&lt;26, 'a'&gt; sam(s);       // build in O(n)
-sam.contains(t);                        // is t a substring?            O(|t|)
-sam.occurrences(t);                     // how many times t occurs      O(|t|)
-sam.distinct_substrings();              // number of distinct substrings
-auto [len, end] = sam.longest_common_substring(t);   // LCS is t.substr(end - len, len)
-sam.extend(c);  sam.compute_counts();   // add characters online, refresh occurrence counts
-sam.st[v].len, sam.st[v].link, sam.st[v].next[c], sam.occ[v]   // raw states for custom DP
-</code></pre>
+<p><strong>In one line:</strong> a small automaton (≤ 2n states) that recognises exactly the substrings of s — answering "is t a substring?", "how many times does t occur?", "how many distinct substrings?" and "longest common substring" in time proportional to the query.</p>
+<h3>When to use it</h3>
+<p>The suffix automaton is the most powerful single-string structure:</p>
+<ul>
+<li><strong>is t a substring of s?</strong> / <strong>how many times does t occur in s?</strong> — O(|t|) per query, after O(n) building;</li>
+<li><strong>number of distinct substrings</strong>, total length of all distinct substrings, k-th distinct substring (DP on the automaton);</li>
+<li><strong>longest common substring</strong> of s and t in O(|s| + |t|);</li>
+<li>sums over all distinct substrings of f(occurrences) — e.g. Σ occ² — each state contributes <code>(len − len[link]) · f(occ)</code>;</li>
+<li>characters can be appended <strong>online</strong> (<code>extend</code>).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> many queries "how many times does pattern t occur in s", "distinct substrings", "longest common substring", sums over all substrings, n up to 10⁵–10⁶.</p>
+<p><strong>Use something else when:</strong> you need sorted suffixes / lexicographic order of positions → suffix array; palindromes → Manacher / eertree.</p>
+<h3>Interface</h3>
+<p><code>SuffixAutomaton&lt;26, 'a'&gt;</code> for lowercase letters.</p>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Call / field</th>
+<th>Meaning</th>
 <th>Time</th>
-<th>Memory</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>build</td>
+<td><code>SuffixAutomaton&lt;26, 'a'&gt; sam(s)</code></td>
+<td>build for s (also computes occurrence counts)</td>
 <td>O(n · ALPHA)</td>
-<td>≤ 2n states × ALPHA ints</td>
 </tr>
 <tr>
-<td>queries above</td>
+<td><code>sam.contains(t)</code></td>
+<td>is t a substring of s?</td>
 <td>O(</td>
-<td>t</td>
+</tr>
+<tr>
+<td><code>sam.occurrences(t)</code></td>
+<td>number of occurrences of t in s (overlapping), 0 if absent</td>
+<td>O(</td>
+</tr>
+<tr>
+<td><code>sam.distinct_substrings()</code></td>
+<td>number of distinct non-empty substrings</td>
+<td>O(states)</td>
+</tr>
+<tr>
+<td><code>sam.longest_common_substring(t)</code></td>
+<td><code>pair{length, end}</code>; the substring is <code>t.substr(end − length, length)</code></td>
+<td>O(</td>
+</tr>
+<tr>
+<td><code>sam.extend(c)</code> then <code>sam.compute_counts()</code></td>
+<td>append letter index c online; refresh <code>occ</code></td>
+<td>amortised O(1) / O(states)</td>
+</tr>
+<tr>
+<td><code>sam.st[v].len</code>, <code>.link</code>, <code>.next[c]</code>; <code>sam.occ[v]</code></td>
+<td>raw states: longest length, suffix link, transitions (−1 = none), occurrence count</td>
+<td></td>
 </tr>
 </tbody>
 </table>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Build once from s.</li>
+<li>Answer substring queries by walking <code>next</code> from state 0 (that's what <code>contains</code>/<code>occurrences</code> do).</li>
+<li>For sums over all distinct substrings, loop over states v ≥ 1: they represent <code>st[v].len − st[st[v].link].len</code> distinct substrings, each occurring <code>occ[v]</code> times.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> for s, print the number of distinct substrings and Σ over distinct substrings of occ²; then for each query t print its number of occurrences; finally the longest common substring with another string.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>suffix_automaton.cpp</code></p><pre><code class="language-cpp">int main() {
+    string s;
+    int q;
+    cin &gt;&gt; s &gt;&gt; q;
+    SuffixAutomaton&lt;26, &#x27;a&#x27;&gt; sam(s);
+    long long sq = 0;
+    for (size_t v = 1; v &lt; sam.st.size(); v++)
+        sq += (long long)(sam.st[v].len - sam.st[sam.st[v].link].len) * sam.occ[v] * sam.occ[v];
+    cout &lt;&lt; sam.distinct_substrings() &lt;&lt; &#x27; &#x27; &lt;&lt; sq &lt;&lt; &#x27;\n&#x27;;
+    while (q--) {
+        string t;
+        cin &gt;&gt; t;
+        cout &lt;&lt; t &lt;&lt; &#x27;:&#x27; &lt;&lt; sam.occurrences(t) &lt;&lt; &#x27; &#x27;;
+    }
+    string other;
+    cin &gt;&gt; other;
+    auto [len, end] = sam.longest_common_substring(other);
+    cout &lt;&lt; &#x27;\n&#x27; &lt;&lt; other.substr(end - len, len) &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>abcbc 3
+bc c cb
+xbcbz</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>12 21
+bc:2 c:2 cb:1
+bcb</pre></div>
+
+<p>("abcbc" has 12 distinct substrings; b, c and bc occur twice (4 each → 12) and the other 9 once, so Σ occ² = 21. The longest common substring with "xbcbz" is "bcb".)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>Memory: ≤ 2n states × ALPHA ints — 2·10⁶ × 26 × 4 bytes ≈ 200 MB for n = 10⁶; use <code>map</code> transitions for large alphabets/strings.</li>
+<li>After calling <code>extend</code> manually you must call <code>compute_counts()</code> before using <code>occ</code>/<code>occurrences</code>.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>States = groups of substrings with the same endings.</strong> For a substring t, let endpos(t) be the set of positions where its occurrences end. Substrings with the <strong>same</strong> endpos set behave identically when you append characters later, so they share one state. Each state holds a range of lengths: all suffixes of its longest string down to length <code>len[link] + 1</code>. The number of states is ≤ 2n − 1 — that is the surprising fact that makes it practical.</p>
 <p><strong>Suffix link.</strong> <code>link[v]</code> points to the state of the longest suffix of v's strings that has a <em>bigger</em> endpos set (it occurs in more places). The links form a tree.</p>
-<p><strong>Adding a character c</strong> (online, <code>extend</code>):
-1. Create state <code>cur</code> for the whole new string (len = old len + 1).
-2. Walk the suffix links from the old last state, adding the transition <code>c → cur</code> wherever it is missing — these suffixes didn't have an occurrence followed by c before.
-3. At the first state p that already has a c-transition to q:
+<p><strong>Adding a character c</strong> (online, <code>extend</code>):</p>
+<ol>
+<li>Create state <code>cur</code> for the whole new string (len = old len + 1).</li>
+<li>Walk the suffix links from the old last state, adding the transition <code>c → cur</code> wherever it is missing — these suffixes didn't have an occurrence followed by c before.</li>
+<li>At the first state p that already has a c-transition to q:
    - if <code>len[p] + 1 == len[q]</code>, q is exactly right: <code>link[cur] = q</code>;
-   - otherwise q mixes strings of different endpos — <strong>clone</strong> q into a state for the shorter strings, redirect the relevant transitions to the clone, and link both q and cur to the clone.</p>
+   - otherwise q mixes strings of different endpos — <strong>clone</strong> q into a state for the shorter strings, redirect the relevant transitions to the clone, and link both q and cur to the clone.</li>
+</ol>
 <p>Amortised analysis shows the total work is O(n).</p>
 <p><strong>Counting occurrences.</strong> Each non-clone state created by <code>extend</code> is one end position (count 1). A state's endpos is the union over its children in the link tree, so summing counts up the link tree (in decreasing <code>len</code> order, via a counting sort) gives occurrences per state.</p>
 <p><strong>Distinct substrings.</strong> Every distinct substring belongs to exactly one state, and state v contributes <code>len[v] − len[link[v]]</code> of them.</p>

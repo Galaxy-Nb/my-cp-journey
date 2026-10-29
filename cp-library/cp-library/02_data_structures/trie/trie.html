@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,36 +66,111 @@ ul.problems li{margin:.35em 0}
 <h1>Trie (prefix tree)</h1>
 <p class="lede">Store many strings so that &quot;how many words start with p?&quot; and &quot;is w present?&quot; take O(|p|).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Prefix questions over a dictionary: count words with a given prefix, autocomplete, longest common prefix, DP over a dictionary (word break), XOR problems (see the binary trie).</p>
-<pre><code class="language-cpp">Trie&lt;&gt; t;                 // alphabet 'a'..'z'.   Trie&lt;10, '0'&gt; for digits, Trie&lt;26, 'A'&gt; for capitals
-t.insert(&quot;apple&quot;);        // duplicates are counted
-t.count(&quot;apple&quot;);         // how many times &quot;apple&quot; was inserted
-t.count_prefix(&quot;app&quot;);    // how many inserted words start with &quot;app&quot;
-t.erase(&quot;apple&quot;);         // remove one copy (false if absent)
-t.size();                 // number of words
-int v = t.walk(&quot;ap&quot;);     // node id for custom DP (-1 if not present); t.nodes[v].next[c]
-</code></pre>
+<p><strong>In one line:</strong> stores a dictionary of strings as a tree of letters, so "how many words start with p?" and "is w in the set?" cost O(length of the word), not O(number of words).</p>
+<h3>When to use it</h3>
+<p>A trie shines when questions are about <strong>prefixes</strong>:</p>
+<ul>
+<li>count / list the words that begin with a given prefix (autocomplete);</li>
+<li>longest common prefix of a set of words;</li>
+<li>"word break" DP: from position i of a text, walk the trie to find every dictionary word that starts there;</li>
+<li>games played by building a string letter by letter (each trie node is a game state);</li>
+<li>counting distinct substrings of a short string (insert every suffix; number of nodes − 1).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> a dictionary of words with total length ≤ 10⁶, prefix queries, "starts with", "the string is built one character at a time".</p>
+<p><strong>Use something else when:</strong> you only need exact membership → <code>set&lt;string&gt;</code> / hashing; many patterns searched inside a long text → Aho-Corasick (a trie plus failure links); XOR questions on numbers → binary trie.</p>
+<h3>Interface</h3>
+<p>The alphabet is a template parameter: <code>Trie&lt;26, 'a'&gt;</code> (default, lowercase), <code>Trie&lt;26, 'A'&gt;</code> uppercase, <code>Trie&lt;10, '0'&gt;</code> digits, <code>Trie&lt;2, '0'&gt;</code> binary strings.</p>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call</th>
+<th>What it does / returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>insert</code>, <code>count</code>, <code>count_prefix</code>, <code>erase</code>, <code>walk</code></td>
-<td>O(length)</td>
+<td><code>Trie&lt;&gt; t;</code></td>
+<td>empty trie (just the root)</td>
+<td>O(1)</td>
 </tr>
 <tr>
-<td>memory</td>
-<td>(total characters + 1) × ALPHA ints</td>
+<td><code>t.insert(s)</code> / <code>t.insert(s, times)</code></td>
+<td>add one (or <code>times</code>) copies of s</td>
+<td>O(</td>
+</tr>
+<tr>
+<td><code>t.count(s)</code></td>
+<td>how many copies of exactly s were inserted</td>
+<td>O(</td>
+</tr>
+<tr>
+<td><code>t.count_prefix(p)</code></td>
+<td>how many inserted words start with p (<code>count_prefix("")</code> = all words)</td>
+<td>O(</td>
+</tr>
+<tr>
+<td><code>t.erase(s)</code></td>
+<td>remove one copy; returns <code>false</code> if s isn't present</td>
+<td>O(</td>
+</tr>
+<tr>
+<td><code>t.size()</code></td>
+<td>number of words stored</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>t.walk(s)</code></td>
+<td>node id reached by spelling s, or −1</td>
+<td>O(</td>
+</tr>
+<tr>
+<td><code>t.nodes[v].next[c]</code>, <code>.pass</code>, <code>.end</code></td>
+<td>raw node data: child for letter index c (−1 if none), #words through v, #words ending at v</td>
+<td>O(1)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotcha.</strong> Memory: 10⁶ total characters × 26 children × 4 bytes ≈ 104 MB. If that's too much, use a smaller alphabet or <code>map&lt;char,int&gt;</code> children.</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Pick the alphabet (characters must be in <code>[BASE, BASE + ALPHA)</code>, otherwise memory is corrupted).</li>
+<li>Insert all words.</li>
+<li>Ask <code>count</code> / <code>count_prefix</code>, or walk the raw nodes for custom DP (start at node 0, follow <code>next[ch − BASE]</code>).</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> a contact list; commands <code>add name</code>, <code>find prefix</code> (print how many contacts start with it), <code>del name</code>.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>trie.cpp</code></p><pre><code class="language-cpp">int main() {
+    int q;
+    cin &gt;&gt; q;
+    Trie&lt;&gt; t;
+    while (q--) {
+        string op, s;
+        cin &gt;&gt; op &gt;&gt; s;
+        if (op == &quot;add&quot;) t.insert(s);
+        else if (op == &quot;del&quot;) t.erase(s);
+        else cout &lt;&lt; t.count_prefix(s) &lt;&lt; &#x27;\n&#x27;;
+    }
+    cout &lt;&lt; &quot;total &quot; &lt;&lt; t.size() &lt;&lt; &quot;, exact &#x27;hack&#x27;: &quot; &lt;&lt; t.count(&quot;hack&quot;) &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>6
+add hack
+add hackerrank
+add hacker
+find hac
+del hacker
+find hacke</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>3
+1
+total 2, exact &#x27;hack&#x27;: 1</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>Memory: (total inserted characters + 1) × ALPHA × 4 bytes. 10⁶ characters × 26 ≈ 104 MB — check the limit.</li>
+<li><code>erase</code> never frees nodes; counters just drop to 0, which is what <code>count_prefix</code> reads.</li>
+<li>Characters outside the alphabet (e.g. uppercase in a lowercase trie) are not checked — convert input first.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p>A trie is a tree where each edge is a letter and each node is a <strong>prefix</strong>. The root is the empty string; following edges a → p → p spells "app". Words sharing a prefix share the same path, like folders: <code>a/p/p/l/e</code> and <code>a/p/p/l/y</code> share <code>a/p/p/l</code>.</p>
 <p>Each node keeps:</p>

@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,29 +66,84 @@ ul.problems li{margin:.35em 0}
 <h1>Miller-Rabin &amp; Pollard&#x27;s rho (64-bit factorisation)</h1>
 <p class="lede">Test primality of numbers up to 1.8·10¹⁹ deterministically and factorise them in about n^(1/4) steps.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Numbers up to 10¹⁸ (too big for √n trial division, which would be 10⁹ steps): is it prime? what are its factors / divisors?</p>
-<pre><code class="language-cpp">is_prime_u64(n);          // deterministic for all n &lt; 2^64
-factor_u64(n);            // sorted primes with repetition: 360 -&gt; {2,2,2,3,3,5}
-factor_pairs(n);          // {(2,3), (3,2), (5,1)}
-</code></pre>
+<p><strong>In one line:</strong> tells whether a number up to 1.8·10¹⁹ is prime (deterministically) and splits it into prime factors in a fraction of a millisecond.</p>
+<h3>When to use it</h3>
+<p>Trial division up to √n needs 10⁹ steps for n ≈ 10¹⁸ — far too slow. These two algorithms handle 64-bit numbers:</p>
+<ul>
+<li><strong>Miller-Rabin</strong> — "is n prime?" with 7 fixed checks that are proven correct for every n &lt; 2⁶⁴;</li>
+<li><strong>Pollard's rho</strong> — finds a factor of a composite n in about n^(1/4) steps, applied recursively to get the full factorisation.</li>
+</ul>
+<p>Uses: number of divisors of a 10¹⁸ number, "is this huge number prime", randomised gcd tricks (factor a few random candidates, try each prime), totients of huge numbers, primitive roots of big moduli.</p>
+<p><strong>Signals in the statement:</strong> n up to 10¹⁸ with "prime", "divisors", "factorise"; only a few hundred numbers (each factorisation takes ~0.03 ms but with a noticeable constant).</p>
+<p><strong>Use something else when:</strong> numbers ≤ 10⁷ → sieve; ≤ 10¹² and only a few → trial division (<code>number_theory::factorize</code>).</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th>Function</th>
+<th>Call</th>
+<th>Returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>is_prime_u64</code></td>
-<td>~ 7 modular exponentiations (≈ 500 multiplications)</td>
+<td><code>is_prime_u64(n)</code></td>
+<td><code>bool</code>, exact for all <code>unsigned long long</code> n</td>
+<td>~7 modular exponentiations</td>
 </tr>
 <tr>
-<td><code>factor_u64</code></td>
-<td>expected O(n^(1/4)) — about 0.03 ms for n ≈ 10¹⁸</td>
+<td><code>factor_u64(n)</code></td>
+<td>sorted <code>vector&lt;unsigned long long&gt;</code> of prime factors <strong>with repetition</strong> (<code>factor_u64(12) = {2, 2, 3}</code>); empty for n = 1</td>
+<td>expected O(n^(1/4))</td>
+</tr>
+<tr>
+<td><code>factor_pairs(n)</code></td>
+<td><code>vector&lt;pair&lt;prime, exponent&gt;&gt;</code> (<code>12 → {(2,2), (3,1)}</code>)</td>
+<td>same</td>
 </tr>
 </tbody>
 </table>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Paste <code>miller_rabin_pollard.cpp</code>.</li>
+<li>Read the number as <code>unsigned long long</code> (or <code>long long</code> if ≤ 9·10¹⁸).</li>
+<li>Call <code>factor_pairs(n)</code>; the number of divisors is Π (eᵢ + 1), their sum Π (pᵢ^(eᵢ+1) − 1)/(pᵢ − 1).</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> for each number print whether it is prime, its factorisation and its number of divisors.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>miller_rabin_pollard.cpp</code></p><pre><code class="language-cpp">int main() {
+    int t;
+    cin &gt;&gt; t;
+    while (t--) {
+        unsigned long long n;
+        cin &gt;&gt; n;
+        cout &lt;&lt; (is_prime_u64(n) ? &quot;prime&quot; : &quot;composite&quot;) &lt;&lt; &quot; :&quot;;
+        unsigned long long divisors = 1;
+        for (auto [p, e] : factor_pairs(n)) {
+            cout &lt;&lt; &#x27; &#x27; &lt;&lt; p &lt;&lt; &#x27;^&#x27; &lt;&lt; e;
+            divisors *= e + 1;
+        }
+        cout &lt;&lt; &quot; | divisors &quot; &lt;&lt; divisors &lt;&lt; &#x27;\n&#x27;;
+    }
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>4
+1000000007
+600851475143
+1000000000000000000
+999999999999999989</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>prime : 1000000007^1 | divisors 2
+composite : 71^1 839^1 1471^1 6857^1 | divisors 16
+composite : 2^18 5^18 | divisors 361
+prime : 999999999999999989^1 | divisors 2</pre></div>
+
+<h3>Gotchas</h3>
+<ul>
+<li>Pollard's rho is randomised; the seed is fixed, so results are reproducible, and hacking it is impractical.</li>
+<li>Each factorisation of a ~10¹⁸ number with two large prime factors costs ~10⁴–10⁵ multiplications — fine for 100s of numbers, not for 10⁶ of them.</li>
+<li>n = 0 and n = 1 are neither prime nor factorisable (<code>factor_u64(1)</code> is empty).</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Fermat test idea.</strong> For prime p, a^(p−1) ≡ 1 (mod p). If it fails for some a, n is composite. Some composites fool it (Carmichael numbers), so Miller-Rabin uses a stronger version.</p>
 <p><strong>Miller-Rabin.</strong> Write n − 1 = d·2ˢ with d odd. For prime n, the sequence a^d, a^(2d), a^(4d), …, a^(n−1) must end at 1, and the first time it becomes 1 it must come from −1 (because x² ≡ 1 mod a prime means x ≡ ±1). If the sequence doesn't start at 1 and never hits −1, n is definitely composite. Testing the 7 specific bases {2, 325, 9375, 28178, 450775, 9780504, 1795265022} has been proven to catch <strong>every</strong> composite below 2⁶⁴ — so the test is deterministic.</p>
@@ -172,6 +233,7 @@ inline bool is_prime_u64(unsigned long long n) { return pollard::is_prime_u64(n)
 
 inline std::vector&lt;unsigned long long&gt; factor_u64(unsigned long long n) {
     std::vector&lt;unsigned long long&gt; res;
+    res.reserve(64);  // a 64-bit number has at most 63 prime factors
     for (unsigned long long p : {2ULL, 3ULL, 5ULL, 7ULL, 11ULL, 13ULL})
         while (n % p == 0) res.push_back(p), n /= p;
     pollard::factor_rec(n, res);
@@ -180,10 +242,11 @@ inline std::vector&lt;unsigned long long&gt; factor_u64(unsigned long long n) {
 }
 
 inline std::vector&lt;std::pair&lt;unsigned long long, int&gt;&gt; factor_pairs(unsigned long long n) {
+    const std::vector&lt;unsigned long long&gt; f = factor_u64(n);
     std::vector&lt;std::pair&lt;unsigned long long, int&gt;&gt; res;
-    for (auto p : factor_u64(n)) {
-        if (!res.empty() &amp;&amp; res.back().first == p) res.back().second++;
-        else res.push_back({p, 1});
+    for (size_t i = 0; i &lt; f.size(); i++) {
+        if (!res.empty() &amp;&amp; res.back().first == f[i]) res.back().second++;
+        else res.push_back({f[i], 1});
     }
     return res;
 }

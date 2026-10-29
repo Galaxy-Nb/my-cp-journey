@@ -5,24 +5,78 @@ summary: Solve A·x = b with doubles, modulo a prime, or over GF(2) with bitsets
 ---
 ## Part 1 — Using it (black box)
 
-**When to use.** n linear equations in m unknowns: probability/expected value systems (random walks), counting solutions mod p, XOR equation systems (light-switch puzzles), determinants (counting spanning trees — Kirchhoff's theorem).
+**In one line:** solves systems of linear equations A·x = b — with real numbers, modulo a prime, or over XOR (bits) — and computes determinants and ranks.
 
-```cpp
-auto [status, x] = gauss<double>(A, b);       // or gauss<mint>(A, b) for exact mod-p
-// status 0: no solution, 1: unique, 2: infinitely many (x = one solution, free vars = 0)
-determinant(A);  rank_of(A);
+### When to use it
 
-// XOR system: row = m coefficient bits + bit m = right-hand side
-vector<bitset<1001>> rows(n);
-auto [st, xs] = gauss_xor(rows, m);
+Whenever the unknowns are tied together by **linear** equations:
+
+- **expected values / probabilities** in random processes: E[state] = 1 + Σ p · E[next state] gives one equation per state (random walks, games with cycles);
+- counting solutions of a system **mod p** (the number is p^(free variables) if consistent);
+- **XOR systems**: "pressing a button toggles some lights; can all lights be turned off?" — each light is an equation over GF(2);
+- recovering a polynomial's coefficients from values (interpolation as a linear system);
+- determinant (e.g. number of spanning trees via Kirchhoff's theorem).
+
+**Signals in the statement:** n ≤ 100–500 unknowns (n³ must fit), "each state's expectation depends on others", "toggle", "modulo a small prime", "system of equations".
+
+**Use something else when:** the system is a chain/tree (often solvable directly or by DP); n is large and sparse (special structure needed).
+
+### Interface
+
+`A` is `vector<vector<T>>` (n equations × m unknowns), `b` is `vector<T>` (n values). `T` = `double` / `long double` (pivoting, EPS = 1e−9) or `ModInt` (exact).
+
+| Call | Returns | Time |
+|---|---|---|
+| `auto [status, x] = gauss<T>(A, b)` | `status` 0 = no solution, 1 = unique, 2 = infinitely many; `x` = one solution (free variables set to 0) | O(n·m·min(n, m)) |
+| `determinant<T>(A)` | det of a square matrix | O(n³) |
+| `rank_of<T>(A)` | rank (exact types recommended) | O(n·m·min(n, m)) |
+| `auto [status, x] = gauss_xor<MAXB>(rows, m)` | XOR system: each row is a `bitset<MAXB>` with coefficient bits 0..m−1 and the right-hand side in bit m (MAXB > m); `x` is a `bitset` | O(n·m·min(n,m)/64) |
+
+### How to use it, step by step
+
+1. Number the unknowns 0..m−1 and write one row per equation: coefficients in `A[i]`, constant in `b[i]` (move everything with unknowns to the left).
+2. Choose `T`: answers asked mod p → `ModInt<p>`; real answers → `double`/`long double`; on/off puzzles → `gauss_xor`.
+3. Call and check `status` before using `x`.
+
+### Worked example
+
+*Problem:* solve 2x + y − z = 8, −3x − y + 2z = −11, −2x + y + 2z = −3 with doubles; print its determinant; then solve the lights puzzle "button 0 toggles lights 0, 1; button 1 toggles lights 1, 2; button 2 toggles light 2 — lights 0 and 2 are on, light 1 is off".
+
+```example
+// paste: gaussian_elimination
+int main() {
+    vector<vector<double>> A = {{2, 1, -1}, {-3, -1, 2}, {-2, 1, 2}};
+    vector<double> b = {8, -11, -3};
+    auto [status, x] = gauss(A, b);
+    cout << status << fixed << setprecision(3);
+    for (double v : x) cout << ' ' << v;
+    cout << '\n' << determinant(A) << '\n';
+    // XOR system: unknown j = "press button j"; row i = light i; bit 3 = light is on (must be toggled odd times)
+    vector<bitset<8>> rows(3);
+    rows[0][0] = 1;                    rows[0][3] = 1;   // light 0: button 0           , on
+    rows[1][0] = 1; rows[1][1] = 1;    rows[1][3] = 0;   // light 1: buttons 0 and 1    , off
+    rows[2][1] = 1; rows[2][2] = 1;    rows[2][3] = 1;   // light 2: buttons 1 and 2    , on
+    auto [st, press] = gauss_xor(rows, 3);
+    cout << st << ' ' << press[0] << press[1] << press[2] << '\n';
+}
 ```
 
-| Function | Time |
-|---|---|
-| `gauss`, `determinant`, `rank_of` | O(n · m · min(n, m)) |
-| `gauss_xor` | O(n · m · min(n, m) / 64) |
+```input
+```
 
-> **Gotchas.** With doubles, the code uses partial pivoting (largest pivot) and EPS = 1e−9; badly conditioned systems may still lose precision — prefer modular arithmetic when the problem allows. For n ≈ 2000 over GF(2) the bitset version is essential.
+```output
+1 2.000 3.000 -1.000
+-1.000
+1 110
+```
+
+(Press buttons 0 and 1: light 0 toggles once, light 1 twice, light 2 once — exactly the lights that were on.)
+
+### Gotchas
+
+- Floating point: answers are approximate; print with enough digits and never compare with `==`.
+- Status 2 returns *one* solution; the number of solutions mod p is p^(m − rank).
+- `gauss_xor`'s `MAXB` is a compile-time constant (`bitset` size): it must be > m.
 
 ## Part 2 — How it works inside
 

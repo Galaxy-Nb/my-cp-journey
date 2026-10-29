@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,30 +66,83 @@ ul.problems li{margin:.35em 0}
 <h1>Fast Walsh-Hadamard transform (XOR / AND / OR convolution)</h1>
 <p class="lede">Like FFT, but combining indices with XOR, AND or OR instead of +: c[i ⊕ j] += a[i]·b[j] in O(n log n).</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Count pairs/combinations by the XOR (or AND/OR) of their masks: "number of pairs whose XOR is k for every k", combining independent choices where results combine by XOR (Nim games!), subset convolutions.</p>
-<pre><code class="language-cpp">auto cx = xor_convolution(a, b);   // cx[k] = Σ_{i ^ j = k} a[i] * b[j]
-auto ca = and_convolution(a, b);   // i &amp; j = k
-auto co = or_convolution(a, b);    // i | j = k
-// T = long long or ModInt; sizes are padded to a power of two
-fwht_xor(v, false);  fwht_xor(v, true);   // the raw transforms (also fwht_and, fwht_or)
-</code></pre>
+<p><strong>In one line:</strong> like FFT, but combines indices with XOR, AND or OR instead of addition: computes c[k] = Σ over (i ⊕ j = k) of a[i]·b[j] for all k in O(n log n).</p>
+<h3>When to use it</h3>
+<p>When two independent choices combine by a <strong>bitwise</strong> operation and you need the distribution of the result:</p>
+<ul>
+<li>for every k, the number of pairs (x ∈ A, y ∈ B) with x ⊕ y = k (or x &amp; y = k, x | y = k);</li>
+<li><strong>Nim</strong>: the XOR of several piles' Grundy values — the distribution of the total XOR after choosing each pile independently (raise one transform to the n-th power);</li>
+<li>counting subsets/tuples whose AND or OR equals something (AND/OR transforms are SOS DP);</li>
+<li>probability of each XOR outcome in a game.</li>
+</ul>
+<p><strong>Signals in the statement:</strong> values &lt; 2²⁰ (so arrays of size 2²⁰ fit), "XOR of the chosen numbers", "how many ways the result is k", many independent choices combined by XOR.</p>
+<p><strong>Use something else when:</strong> values combine by <strong>+</strong> → FFT/NTT; you need the XOR of a subset, not its distribution → XOR basis.</p>
+<h3>Interface</h3>
+<p>Vectors are padded to the next power of two n ≥ max(|a|, |b|); results have size n. <code>T</code> = <code>long long</code> (counts, watch overflow) or <code>ModInt</code>.</p>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Call</th>
+<th>Returns</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>any convolution of size n = 2ᵏ</td>
+<td><code>xor_convolution(a, b)</code></td>
+<td><code>c[k] = Σ_{i ⊕ j = k} a[i]·b[j]</code></td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><code>and_convolution(a, b)</code></td>
+<td><code>c[k] = Σ_{i &amp; j = k} a[i]·b[j]</code></td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><code>or_convolution(a, b)</code></td>
+<td><code>c[k] = Σ_{i | j = k} a[i]·b[j]</code></td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><code>fwht_xor(v, invert)</code>, <code>fwht_and(v, invert)</code>, <code>fwht_or(v, invert)</code></td>
+<td>the raw transforms in place (size must already be a power of two)</td>
 <td>O(n log n)</td>
 </tr>
 </tbody>
 </table>
-<blockquote>
-<p><strong>Gotcha.</strong> Raising to a power (combining the same distribution k times): transform once, raise each entry to the k-th power, inverse transform — O(n log n + n log k).</p>
-</blockquote>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Build count vectors: <code>a[v]</code> = how many ways the first choice gives value v (likewise <code>b</code>).</li>
+<li>Call the convolution matching your operation.</li>
+<li>For "combine k independent copies": <code>fwht_xor(v, false)</code>, raise each entry to the k-th power (ModInt <code>.pow</code>), <code>fwht_xor(v, true)</code>.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> two lists A and B (values &lt; 8). For every k print how many pairs (x from A, y from B) have x ⊕ y = k; then the number of pairs with x &amp; y = 0.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>fwht.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n, m;
+    cin &gt;&gt; n &gt;&gt; m;
+    vector&lt;long long&gt; A(8, 0), B(8, 0);
+    for (int i = 0; i &lt; n; i++) { int x; cin &gt;&gt; x; A[x]++; }
+    for (int i = 0; i &lt; m; i++) { int x; cin &gt;&gt; x; B[x]++; }
+    auto c = xor_convolution(A, B);
+    for (int k = 0; k &lt; 8; k++) cout &lt;&lt; c[k] &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27; &lt;&lt; and_convolution(A, B)[0] &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>3 3
+1 2 3
+1 1 4</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>2 0 2 2 0 1 1 1
+5</pre></div>
+
+<p>(For example k = 0 comes from (1, 1) twice; pairs with x &amp; y = 0 are (1,4), (2,1), (2,1), (2,4), (3,4).)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>Size grows to a power of two ≥ the largest value + 1 — values up to 10⁶ mean 2²⁰-sized arrays (fine), up to 10⁹ is impossible.</li>
+<li>With <code>long long</code>, counts multiply: n ≤ 2·10⁵ per side gives ≤ 4·10¹⁰ — fine; raising to large powers needs <code>ModInt</code>.</li>
+<li>The inverse XOR transform divides by n; with <code>ModInt</code> this uses a modular inverse (n is a power of two, so the modulus must be odd).</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Same plan as FFT.</strong> Find a transform T where the convolution becomes pointwise multiplication: T(a ⊛ b) = T(a) · T(b). Transform both, multiply, transform back.</p>
 <p><strong>OR convolution — subset sums.</strong> Let <code>Â[S] = Σ_{i ⊆ S} a[i]</code>. If i ⊆ S and j ⊆ S then i | j ⊆ S, and conversely; so <code>(a ⊛ b)^[S] = Â[S] · B̂[S]</code>. The transform is the SOS (sum over subsets) DP; the inverse subtracts instead of adds (Möbius). AND is the same with supersets.</p>

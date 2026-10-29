@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,35 +66,105 @@ ul.problems li{margin:.35em 0}
 <h1>Suffix array + LCP</h1>
 <p class="lede">All suffixes in sorted order and the common prefix of neighbours — distinct substrings, LCP of any two suffixes, substring search.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<pre><code class="language-cpp">SuffixArray sa(s);           // string or vector&lt;int&gt;
-sa.sa[i];                    // starting index of the i-th smallest suffix
-sa.rank[p];                  // where suffix p is in the sorted order
-sa.lcp[i];                   // longest common prefix of suffixes sa[i] and sa[i+1]
-sa.distinct_substrings();
-
-// Requires SparseTable for O(1) LCP of ANY two suffixes:
-SuffixLCP q(sa);
-q.query(p1, p2);             // LCP of s[p1..] and s[p2..]
-</code></pre>
+<p><strong>In one line:</strong> lists all suffixes of a string in sorted order (plus the common-prefix length of neighbours), which answers "distinct substrings", "longest repeated substring", "LCP of any two suffixes" and substring search.</p>
+<h3>When to use it</h3>
+<p>Sorting all suffixes puts similar substrings next to each other — every substring is a prefix of some suffix, and equal substrings are prefixes of <em>neighbouring</em> sorted suffixes. With the LCP array (common prefix of neighbours) you get:</p>
+<ul>
+<li>number of <strong>distinct substrings</strong> = n(n+1)/2 − Σ lcp;</li>
+<li><strong>longest repeated substring</strong> = max lcp;</li>
+<li><strong>longest common substring</strong> of A and B: build on <code>A + '#' + B</code>, take the max lcp between neighbours coming from different parts;</li>
+<li>LCP of <strong>any two</strong> suffixes in O(1) (<code>SuffixLCP</code>) → compare substrings lexicographically, count occurrences via LCP intervals;</li>
+<li>k-th smallest distinct substring, number of occurrences of a pattern (binary search over <code>sa</code>).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "distinct substrings", "lexicographically k-th substring", "longest substring that occurs at least twice / k times", n up to 2·10⁵–5·10⁵.</p>
+<p><strong>Use something else when:</strong> you need online extension or occurrence counts of arbitrary substrings → suffix automaton (often simpler); single pattern search → KMP.</p>
+<h3>Interface</h3>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call / field</th>
+<th>Meaning</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>build (SA + LCP)</td>
+<td><code>SuffixArray sa(s)</code></td>
+<td>build for a <code>std::string</code> or <code>vector&lt;int&gt;</code></td>
 <td>O(n log n)</td>
 </tr>
 <tr>
-<td><code>SuffixLCP</code> build / query</td>
-<td>O(n log n) / O(1)</td>
+<td><code>sa.sa[i]</code></td>
+<td>start index of the i-th smallest suffix</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>sa.rank[p]</code></td>
+<td>position of suffix p in the sorted order (inverse of <code>sa</code>)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>sa.lcp[i]</code></td>
+<td>longest common prefix of suffixes <code>sa[i]</code> and <code>sa[i+1]</code> (size n − 1)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>sa.distinct_substrings()</code></td>
+<td>number of distinct non-empty substrings</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td><code>SuffixLCP q(sa)</code></td>
+<td>O(1) LCP queries (builds a sparse table)</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td><code>q.query(p1, p2)</code></td>
+<td>LCP of the suffixes starting at p1 and p2</td>
+<td>O(1)</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Typical uses.</strong> Number of distinct substrings = n(n+1)/2 − Σ lcp. Longest repeated substring = max lcp. Longest common substring of A and B: build on <code>A + '#' + B</code>, take max lcp between neighbours from different sides. Find a pattern: binary search over <code>sa</code>.</p>
+<p><strong>Requires:</strong> <code>SparseTable</code> (<code>02_data_structures/sparse_table/sparse_table.cpp</code>) for <code>SuffixLCP</code>.</p>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Build <code>SuffixArray sa(s)</code>.</li>
+<li>Use <code>sa.sa</code> / <code>sa.lcp</code> directly for counting; build <code>SuffixLCP</code> only if you need LCPs of non-neighbouring suffixes.</li>
+<li>For two strings, concatenate with a separator character that occurs in neither.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> print the suffix array (1-indexed starts), the LCP array, the number of distinct substrings, the longest repeated substring, and the LCP of the suffixes starting at positions 2 and 4.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>sparse_table.cpp</code>, <code>suffix_array.cpp</code></p><pre><code class="language-cpp">int main() {
+    string s;
+    cin &gt;&gt; s;
+    SuffixArray sa(s);
+    for (int p : sa.sa) cout &lt;&lt; p + 1 &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27;;
+    for (int x : sa.lcp) cout &lt;&lt; x &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27; &lt;&lt; sa.distinct_substrings() &lt;&lt; &#x27;\n&#x27;;
+    int best = 0, where = 0;
+    for (int i = 0; i + 1 &lt; (int)s.size(); i++)
+        if (sa.lcp[i] &gt; best) best = sa.lcp[i], where = sa.sa[i];
+    cout &lt;&lt; s.substr(where, best) &lt;&lt; &#x27;\n&#x27;;
+    SuffixLCP q(sa);
+    cout &lt;&lt; q.query(1, 3) &lt;&lt; &#x27;\n&#x27;;           // &quot;anana&quot; vs &quot;ana&quot;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>banana</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>6 4 2 1 5 3
+1 3 0 0 2
+15
+ana
+3</pre></div>
+
+<p>(Sorted suffixes: a, ana, anana, banana, na, nana.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li><code>lcp</code> has n − 1 entries (between neighbours), not n.</li>
+<li>For multiple strings choose separators smaller than all letters if lexicographic order matters (e.g. <code>'#'</code> &lt; <code>'a'</code>), and make each separator unique when concatenating 3+ strings.</li>
+<li>Memory for <code>SuffixLCP</code>: n log n ints.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>Sorting suffixes by doubling.</strong> Comparing suffixes directly is slow. Instead sort them by their first 1 character, then first 2, then 4, 8, … Each round uses the previous ranks: the first 2k characters of suffix i are described by the pair <code>(rank_k[i], rank_k[i + k])</code> — the ranks of its two halves. Sorting pairs of numbers is easy, and after ⌈log n⌉ rounds all ranks are different.</p>
 <p><strong>Radix sort per round.</strong> The second key order comes for free: suffixes whose second half is empty (i ≥ n − k) come first, then the rest in the previous sorted order shifted by k. One stable counting sort by the first key finishes the round in O(n). Total O(n log n), and the loop stops early once all ranks are distinct.</p>

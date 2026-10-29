@@ -48,6 +48,12 @@ svg text{font-family:"Inter",system-ui,sans-serif}
 .figure svg{max-width:100%;height:auto}
 .figure figcaption{font-size:.9rem;color:var(--muted)}
 ul.problems li{margin:.35em 0}
+.example{margin:1em 0}.example pre{margin:0}
+.paste{font:600 13px "Inter",system-ui,sans-serif;color:var(--muted);margin:0 0 6px}
+.io{display:inline-block;vertical-align:top;margin:0 12px 12px 0;min-width:160px}
+.io pre{margin:0;padding:10px 14px}
+.io-label{display:block;font:700 11px "Inter",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+h3{border-left:3px solid var(--accent);padding-left:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:1em 0 2em}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
 .card:hover{border-color:var(--accent)}
@@ -60,34 +66,105 @@ ul.problems li{margin:.35em 0}
 <h1>XOR basis (linear basis over GF(2))</h1>
 <p class="lede">Keep ≤ 60 numbers that generate every subset-XOR of what you inserted: max XOR, k-th XOR, &quot;can I make x?&quot;.</p>
 <h2><span class="part">Part 1 · black box</span>Using it (black box)</h2>
-<p><strong>When to use.</strong> Questions about XORs of <strong>subsets</strong> (not just pairs): maximum subset XOR, whether a value is a subset XOR, how many distinct subset XORs, XOR of cycles in a graph (path XOR problems).</p>
-<pre><code class="language-cpp">XorBasis&lt;long long, 60&gt; xb;     // numbers &lt; 2^60
-xb.insert(x);                   // true if x added something new
-xb.can_make(x);                 // is x the XOR of some subset?
-xb.max_xor();  xb.max_xor(s);   // max subset XOR (or of s ^ subset)
-xb.min_xor_nonzero();
-xb.kth(k);                      // k-th smallest distinct subset XOR (k = 0 -&gt; 0), -1 if too big
-xb.rank;                        // 2^rank distinct subset XORs
-xb.merge(other);
-</code></pre>
+<p><strong>In one line:</strong> compresses any set of numbers into at most 60 "independent" ones that generate exactly the same XORs of subsets — then answers max subset XOR, "can I make x?", k-th XOR, and counts.</p>
+<h3>When to use it</h3>
+<p>Problems where you may XOR together <strong>any subset</strong> of the given numbers:</p>
+<ul>
+<li>maximum XOR of a subset (classic);</li>
+<li>can a target x be obtained as the XOR of some subset? how many subsets give x? (2^(n − rank) if possible, else 0);</li>
+<li>number of distinct values obtainable = 2^rank;</li>
+<li>the k-th smallest obtainable XOR;</li>
+<li><strong>path XOR in graphs</strong>: XOR of a path from u to v = XOR of any fixed path ⊕ any combination of cycle XORs → put cycle XORs into a basis, then minimise/maximise;</li>
+<li>splitting into segments with "no non-empty subset of segments has XOR 0" (answer = rank).</li>
+</ul>
+<p><strong>Signals in the statement:</strong> "XOR of a subset/subsequence", "any number of elements", "maximum XOR you can obtain", values &lt; 2⁶⁰.</p>
+<p><strong>Use something else when:</strong> XOR of a <strong>pair</strong> or of a <strong>subarray</strong> → binary trie.</p>
+<h3>Interface</h3>
+<p><code>XorBasis&lt;T, BITS&gt;</code> handles values in <code>[0, 2^BITS)</code> — <code>&lt;long long, 60&gt;</code> for ≤ 10¹⁸, <code>&lt;int, 30&gt;</code> for ≤ 10⁹.</p>
 <table>
 <thead>
 <tr>
-<th>Operation</th>
+<th>Call / field</th>
+<th>Meaning</th>
 <th>Time</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>insert</code>, <code>can_make</code>, <code>max_xor</code></td>
+<td><code>XorBasis&lt;long long, 60&gt; xb;</code></td>
+<td>empty basis</td>
+<td></td>
+</tr>
+<tr>
+<td><code>xb.insert(x)</code></td>
+<td>add x; returns <code>true</code> if x was independent (rank grew)</td>
 <td>O(BITS)</td>
 </tr>
 <tr>
-<td><code>kth</code></td>
+<td><code>xb.can_make(x)</code></td>
+<td>is x the XOR of some subset of inserted numbers? (0 is always makeable)</td>
+<td>O(BITS)</td>
+</tr>
+<tr>
+<td><code>xb.max_xor()</code> / <code>xb.max_xor(s)</code></td>
+<td>maximum subset XOR / maximum of s ⊕ (subset XOR)</td>
+<td>O(BITS)</td>
+</tr>
+<tr>
+<td><code>xb.min_xor_nonzero()</code></td>
+<td>smallest positive subset XOR (0 if nothing inserted)</td>
+<td>O(BITS)</td>
+</tr>
+<tr>
+<td><code>xb.kth(k)</code></td>
+<td>k-th smallest distinct subset XOR, k = 0 → 0; −1 if k ≥ 2^rank</td>
+<td>O(BITS²)</td>
+</tr>
+<tr>
+<td><code>xb.rank</code></td>
+<td>number of independent values; 2^rank distinct XORs</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td><code>xb.merge(other)</code></td>
+<td>insert all of another basis</td>
 <td>O(BITS²)</td>
 </tr>
 </tbody>
 </table>
+<h3>How to use it, step by step</h3>
+<ol>
+<li>Insert every number.</li>
+<li>Ask what you need. Counting subsets that produce x: if <code>can_make(x)</code>, the answer is 2^(n − rank) (n = numbers inserted, the empty subset included), else 0.</li>
+</ol>
+<h3>Worked example</h3>
+<p><em>Problem:</em> n numbers. Print the rank, the maximum subset XOR, whether 1 and 6 can be made, all distinct obtainable XORs in increasing order, and how many subsets XOR to 6.</p>
+<div class="example"><p class="paste">Paste first (at the marker in the template): <code>xor_basis.cpp</code></p><pre><code class="language-cpp">int main() {
+    int n;
+    cin &gt;&gt; n;
+    XorBasis&lt;long long, 60&gt; xb;
+    for (int i = 0; i &lt; n; i++) { long long x; cin &gt;&gt; x; xb.insert(x); }
+    cout &lt;&lt; xb.rank &lt;&lt; &#x27; &#x27; &lt;&lt; xb.max_xor() &lt;&lt; &#x27;\n&#x27;;
+    cout &lt;&lt; xb.can_make(1) &lt;&lt; &#x27; &#x27; &lt;&lt; xb.can_make(6) &lt;&lt; &#x27;\n&#x27;;
+    for (long long k = 0; k &lt; (1LL &lt;&lt; xb.rank); k++) cout &lt;&lt; xb.kth(k) &lt;&lt; &#x27; &#x27;;
+    cout &lt;&lt; &#x27;\n&#x27; &lt;&lt; (xb.can_make(6) ? (1LL &lt;&lt; (n - xb.rank)) : 0) &lt;&lt; &#x27;\n&#x27;;
+}</code></pre></div>
+
+<div class="io"><span class="io-label">Input</span><pre>4
+3 5 6 9</pre></div>
+
+<div class="io"><span class="io-label">Output</span><pre>3 15
+0 1
+0 3 5 6 9 10 12 15
+2</pre></div>
+
+<p>(6 = 3 ⊕ 5, so only three of the four numbers are independent. The subsets with XOR 6 are {6} and {3, 5}.)</p>
+<h3>Gotchas</h3>
+<ul>
+<li>The empty subset (XOR 0) is counted by <code>kth(0)</code> and by the 2^(n − rank) formula; subtract it if the problem wants non-empty subsets and x = 0.</li>
+<li>Values must be &lt; 2^BITS; with <code>BITS = 60</code> and <code>long long</code> that covers 10¹⁸.</li>
+<li>Insertion order doesn't matter for the span, but the stored basis vectors may differ.</li>
+</ul>
 <h2><span class="part">Part 2 · inside the box</span>How it works inside</h2>
 <p><strong>XOR is addition of bit-vectors mod 2.</strong> The subset XORs of a set of numbers form a <em>vector space</em> over GF(2) (the field {0, 1}). Every vector space has a <em>basis</em>: a few independent vectors whose combinations give everything. With 60 bits, a basis has at most 60 vectors.</p>
 <p><strong>Row-echelon form.</strong> We keep <code>b[i]</code> = a basis vector whose highest set bit is i (or 0). To insert x, scan from the top bit: if bit i is set and <code>b[i]</code> exists, XOR it away; if <code>b[i]</code> doesn't exist, store x there. If x becomes 0, it was already representable. This is Gaussian elimination, one row at a time.</p>
